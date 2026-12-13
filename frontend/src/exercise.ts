@@ -1,0 +1,45 @@
+import {Component,computed,signal,input,OnInit,OnDestroy} from '@angular/core';
+import {PixelGrid} from './grid';
+export interface Session {code:string;id:string;name:string;group:number;token?:string}
+interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:string;test:boolean}
+interface Neuron {group:number;weights:number[];bias:number;count:number}
+interface Progress {phase:number;done:Record<number,boolean>}
+interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number}[]}
+const zeros=(n:number)=>Array<number>(n).fill(0);
+const sum=(w:number[],x:number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
+const winner=(a:number[])=>a.indexOf(Math.max(...a));
+@Component({selector:'class-exercise',imports:[PixelGrid],templateUrl:'./exercise.html'})
+export class Exercise implements OnInit,OnDestroy {
+ session=input.required<Session>(); teacher=input(false);
+ names=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
+ questions=['Quelles informations avons-nous gardées ou perdues ?','Comment les poids influencent-ils la décision ?','Pourquoi ne corrige-t-on que les entrées actives ?','Deux animaux différents peuvent-ils avoir les mêmes entrées ?','Pourquoi faut-il des exemples positifs et négatifs ?','Pourquoi le cerveau peut-il encore se tromper ?'];
+ challenges=['Trouve deux animaux que les mêmes entrées ne distinguent pas.','Reconnais un chat sans le poids des poils.','Pourquoi un poids négatif est-il utile ?','Trouve un animal qui trompe les neurones.','Teste une écriture différente.','Dessine un chiffre décalé.'];
+ groups=Array.from({length:10},(_,i)=>i); features=['Des poils','Des plumes','Aboie','Oreilles pointues et moustaches'];
+ animals=[{icon:'🐱',name:'Chat',x:[1,0,0,1],kind:0},{icon:'🐶',name:'Chien',x:[1,0,1,0],kind:1},{icon:'🐦',name:'Oiseau',x:[0,1,0,0],kind:2},{icon:'🐰',name:'Lapin',x:[1,0,0,0],kind:3}];
+ state=signal<State>({phase:1,groups:{},neurons:{},samples:[],participants:[]}); phase=computed(()=>this.state().phase); group=computed(()=>this.session().group); idx=signal(0); animal=computed(()=>this.animals[this.idx()%4]); checks=signal(zeros(4)); w=signal(zeros(4)); b=signal(0); multi=signal(Array.from({length:4},()=>zeros(4))); scores=computed(()=>this.multi().map(w=>sum(w,this.animal().x))); winning=computed(()=>winner(this.scores())); animalScore=computed(()=>sum(this.w(),this.animal().x,this.b()));
+ pixels=signal(zeros(64)); mode=signal(1); label=signal(0); current=signal<string|null>(null); history=computed(()=>this.state().samples.filter(s=>s.group===this.group()&&s.id)); at=computed(()=>this.history().findIndex(s=>s.id===this.current())); neuron=computed(()=>this.state().neurons[this.group()]); weights=computed(()=>this.neuron()?.weights??zeros(64)); bias=computed(()=>this.neuron()?.bias??0); score=computed(()=>sum(this.weights(),this.pixels(),this.bias())); ranking=computed(()=>Object.values(this.state().neurons).map(n=>({g:n.group,s:sum(n.weights,this.pixels(),n.bias)/Math.max(1,Math.hypot(...n.weights))})).sort((a,b)=>b.s-a.s));
+ msg=signal(''); busy=signal(false); done=signal<Record<number,boolean>>({}); seen=0; eyesCount=0; private timer?:ReturnType<typeof setInterval>; private polling=false; private destroyed=false;
+ async ngOnInit(){this.label.set(this.group());await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll(),1500);}
+ ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);}
+ private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
+ private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
+ async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.idx.set(0);this.checks.set(zeros(4));this.msg.set('');this.fresh();if(s.phase===3){this.w.set(zeros(4));this.b.set(0);this.seen=0;}if(!this.teacher())void this.report();}}
+ async poll(){if(this.polling||this.busy())return;this.polling=true;try{await this.refresh();}catch{this.msg.set('Connexion perdue. Nouvelle tentative automatique.');}finally{this.polling=false;}}
+ async report(){try{await this.post('progress',{group:this.group(),phase:this.phase(),done:this.done(),seen:this.seen});}catch{this.msg.set('Progression non enregistrée.');}}
+ async openPhase(phase:number){try{await this.post('phase',{phase});await this.refresh();}catch{this.msg.set('Changement de phase impossible.');}}
+ complete(){this.done.update(d=>({...d,[this.phase()]:true}));void this.report();this.msg.set('Mission terminée ! Attendez la mise en commun ou essayez le défi bonus.');}
+ next(){this.idx.update(i=>i+1);this.checks.set(zeros(4));this.msg.set('');}
+ check(i:number,v:boolean){this.checks.update(a=>a.map((x,j)=>j===i?Number(v):x));}
+ eyes(){if(this.checks().every((v,i)=>v===this.animal().x[i])){if(++this.eyesCount>=4)this.complete();else{this.next();this.msg.set('Bravo ! Animal suivant.');}}else this.msg.set('Observe encore les caractéristiques.');}
+ adjust(i:number,d:number){this.w.update(a=>a.map((v,j)=>v+(i===j?d:0)));}
+ animalOK(){return this.animals.every(a=>(sum(this.w(),a.x,this.b())>0)===(a.kind===0));}
+ testAnimal(){if(this.animalOK())this.complete();else this.msg.set('Certains animaux sont encore mal reconnus.');}
+ learnAnimal(d:number){const a=this.animal();if(d!==Number(a.kind===0)-Number(this.animalScore()>0)){this.msg.set('Faut-il augmenter ou diminuer le score ?');return;}this.w.update(w=>w.map((v,i)=>v+d*a.x[i]));this.b.update(b=>b+d);if(++this.seen>=4&&this.animalOK())this.complete();else{this.next();this.msg.set('Correction validée.');}}
+ learnMulti(t:number){const a=this.animal(),p=this.winning();if(t!==a.kind){this.msg.set('Quel est vraiment cet animal ?');return;}if(p!==t)this.multi.update(m=>m.map((w,j)=>w.map((v,i)=>v+(j===t?1:j===p?-1:0)*a.x[i])));this.next();}
+ testMulti(){if(this.animals.every(a=>winner(this.multi().map(w=>sum(w,a.x)))===a.kind))this.complete();else this.msg.set('Continue à entraîner les neurones.');}
+ fresh(){this.current.set(null);this.pixels.set(zeros(64));this.label.set(this.group());}
+ browse(d:number){const h=this.history(),i=Math.max(0,(this.at()<0?h.length:this.at())+d);if(i>=h.length||!h.length){this.fresh();return;}const e=h[i];this.current.set(e.id??null);this.pixels.set([...e.pixels]);this.label.set(e.digit);}
+ async editExample(del:boolean){if(this.busy()||!this.current()||(del&&!confirm('Supprimer ce dessin ?')))return;this.busy.set(true);try{await this.post('edit-example',{id:this.current(),digit:this.label(),delete:del});await this.refresh();this.fresh();this.msg.set('Neurone recalculé.');}catch{this.msg.set('Modification non enregistrée.');}finally{this.busy.set(false);}}
+ async learnDigit(d:number){if(this.busy()||this.current())return;if(!this.pixels().some(Boolean)){this.msg.set('Dessine d’abord.');return;}if(d!==Number(this.label()===this.group())-Number(this.score()>0)){this.msg.set('Ce n’est pas le bon sens de correction.');return;}this.busy.set(true);try{await this.post('train',{digit:this.label(),pixels:this.pixels(),correction:d});await this.refresh();this.seen++;this.fresh();this.msg.set('Exemple enregistré ! Dessine le suivant.');void this.report();}catch{await this.refresh().catch(()=>{});this.msg.set('Vérifie le nouveau score : enregistrement impossible ou neurone modifié.');}finally{this.busy.set(false);}}
+ participants(g:number){return this.state().participants.filter(p=>p.group===g);}
+}

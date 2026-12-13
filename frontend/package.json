@@ -1,0 +1,23 @@
+{
+  "name": "cerveau-classe",
+  "private": true,
+  "scripts": {
+    "build": "ng build"
+  },
+  "dependencies": {
+    "@angular/core": "latest",
+    "@angular/common": "latest",
+    "@angular/platform-browser": "latest",
+    "rxjs": "latest",
+    "tslib": "latest",
+    "qrcode": "latest"
+  },
+  "devDependencies": {
+    "@angular/cli": "latest",
+    "@angular/build": "latest",
+    "@angular/compiler": "latest",
+    "@angular/compiler-cli": "latest",
+    "typescript": "latest",
+    "@types/qrcode": "latest"
+  }
+}

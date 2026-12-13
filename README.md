@@ -1,0 +1,36 @@
+# Construisons un cerveau artificiel
+
+Un atelier en six étapes pour découvrir comment un neurone artificiel
+apprend. L’animateur crée une classe et affiche son QR code. Les élèves
+rejoignent l’une des dix équipes avec un pseudonyme.
+
+- [Atelier](https://cerveau.valuya.be/)
+- [Espace animateur](https://cerveau.valuya.be/?animateur)
+
+Axum sert l’API et l’application Angular. Les appareils synchronisent
+leur état toutes les 1,5 secondes. Les classes et les dessins restent en
+mémoire et disparaissent au redémarrage du serveur.
+
+## Build et lancement local
+
+```sh
+docker build -t cerveau-classe:0.1.0 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.0
+```
+
+Le build exécute les tests Rust et compile Angular en mode production.
+L’atelier est disponible sur <http://localhost:8080/>. Pour les tablettes,
+ouvrir l’atelier depuis une adresse accessible sur le réseau de la classe.
+
+## Déploiement k3s
+
+Le chart dans `deploy/chart` utilise une seule réplique, Traefik et
+cert-manager. La zone DNS doit pointer vers l’adresse de Traefik.
+Sur le cluster Valuya à un seul nœud, l’image est importée dans containerd.
+Utiliser un nouveau tag pour chaque version.
+
+```sh
+docker save cerveau-classe:0.1.0 | ssh <hote-k3s> 'k3s ctr images import -'
+helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
+  --namespace cerveau-classe --create-namespace --wait
+```
