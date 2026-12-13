@@ -18,7 +18,13 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
 
 @Component({selector:'app-root',imports:[Exercise],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>10 équipes, une IA</div></header><main>
 @if(!joined()){<section><h2>{{teacher?'Créer une classe':'Rejoindre une classe'}}</h2>
-@if(!teacher){<label>Code de classe <input #c [value]="code" maxlength="12" autocomplete="off"></label><label>Pseudonyme <input #n maxlength="40" autocomplete="off"></label><label>Groupe <select #g>@for(i of groups;track i){<option [value]="i" [selected]="i===suggestedGroup">{{i}}</option>}</select></label><button class="primary" (click)="join(c.value,n.value,+g.value)">Commencer</button><p><a href="/?animateur">Espace animateur</a></p>}
+@if(!teacher){
+  <form (submit)="$event.preventDefault(); join(c.value)">
+    <label>Code de classe <input #c [value]="code" maxlength="6" inputmode="numeric" autocomplete="off"></label>
+    <button class="primary" type="submit" [disabled]="busy()">Commencer</button>
+  </form>
+  <p><a href="/?animateur">Espace animateur</a></p>
+}
 @else{
   @if(saved();as previous){<button class="primary" [disabled]="busy()" (click)="resume(previous)">Reprendre la classe {{previous.code}}</button>}
   <button [class.primary]="!saved()" [disabled]="busy()" (click)="create()">Créer une classe</button>
@@ -34,7 +40,6 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
 class App {
   readonly session = signal<Session | null>(null);
   readonly teacher = new URLSearchParams(location.search).has('animateur') || location.hash === '#animateur';
-  readonly groups = Array.from({length: 10}, (_, i) => i);
   readonly joined = signal(false);
   readonly error = signal('');
   readonly qr = signal('');
@@ -44,7 +49,7 @@ class App {
   readonly showRecovery = signal(false);
   code = new URLSearchParams(location.search).get('classe') || '';
   link = '';
-  suggestedGroup = 0;
+  private readonly participantIds = new Map<string, string>();
 
   constructor() {
     if (!this.teacher) {
@@ -75,6 +80,7 @@ class App {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(data),
     });
+    if (response.status === 409) throw Error('Les dix groupes de cette classe sont déjà attribués.');
     if (!response.ok) throw Error('Classe introuvable ou données invalides.');
     return response.json();
   }
@@ -152,27 +158,51 @@ class App {
       const previous = JSON.parse(localStorage.getItem(studentStorageKey) ?? 'null');
       if (typeof previous?.code !== 'string' || !/^\d{6}$/.test(previous.code)) return;
       this.code ||= previous.code;
-      if (this.code === previous.code && this.groups.includes(previous.group)) {
-        this.suggestedGroup = previous.group;
-      }
     } catch {
       // The form remains available when browser storage is disabled.
     }
   }
 
-  async join(code: string, name: string, group: number) {
+  private participantId(code: string) {
+    const key = `${studentStorageKey}.${code}`;
+    const current = this.participantIds.get(code);
+    if (current) return current;
+
+    let participant: string = crypto.randomUUID();
     try {
-      code = code.trim().toUpperCase();
-      const session = await this.request('/api/classes/' + encodeURIComponent(code) + '/join', {name, group});
+      participant = localStorage.getItem(key) || participant;
+      localStorage.setItem(key, participant);
+    } catch {
+      // Preserve the same request ID for retries in this tab.
+    }
+    this.participantIds.set(code, participant);
+    return participant;
+  }
+
+  async join(value: string) {
+    if (this.busy()) return;
+    this.error.set('');
+    const code = value.trim();
+    if (!/^\d{6}$/.test(code)) {
+      this.error.set('Saisis le code à six chiffres de la classe.');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      const session = await this.request(`/api/classes/${code}/join`, {
+        participant: this.participantId(code),
+      });
+      this.session.set({...session, code});
       this.joined.set(true);
-      this.session.set({...session, code, name, group});
       try {
-        localStorage.setItem(studentStorageKey, JSON.stringify({code, group}));
+        localStorage.setItem(studentStorageKey, JSON.stringify({code, group: session.group}));
       } catch {
         // Joining has already succeeded.
       }
     } catch (error) {
-      this.error.set(String(error));
+      this.error.set(error instanceof Error ? error.message : 'Impossible de rejoindre la classe.');
+    } finally {
+      this.busy.set(false);
     }
   }
 }

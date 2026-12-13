@@ -213,19 +213,70 @@ async fn update(
     Ok(response)
 }
 
-fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
-    let teacher = d["token"].as_str() == Some(r.token.as_str());
-    if a == "join" {
-        let g = num(&d, "group", 0, 9)?;
-        let name = d["name"]
-            .as_str()
-            .filter(|n| !n.trim().is_empty() && n.chars().count() <= 40)
-            .ok_or(BAD)?;
-        let i = id();
-        r.participants
-            .insert(i.clone(), json!({"name":name,"group":g,"phase":r.phase}));
-        return Ok(Json(json!({"id":i})));
+const TEAM_NAMES: [&str; 10] = [
+    "Les Renards futés",
+    "Les Hiboux curieux",
+    "Les Loutres malignes",
+    "Les Castors bricoleurs",
+    "Les Lynx discrets",
+    "Les Pies bavardes",
+    "Les Blaireaux tenaces",
+    "Les Geais observateurs",
+    "Les Hérissons en éclaireurs",
+    "Les Écureuils agiles",
+];
+
+fn join_group(room: &mut Room, participant: Option<&str>) -> ResultJson {
+    let participant = match participant {
+        Some(value) => Uuid::parse_str(value)
+            .ok()
+            .filter(|id| id.get_version() == Some(uuid::Version::Random))
+            .ok_or(BAD)?
+            .to_string(),
+        None => id(),
+    };
+    if participant == room.token {
+        return Err(BAD);
     }
+    if let Some(existing) = room.participants.get(&participant) {
+        return Ok(Json(json!({
+            "id": participant, "group": existing["group"], "name": existing["name"]
+        })));
+    }
+
+    let group = (0..TEAM_NAMES.len())
+        .find(|&group| {
+            !room
+                .participants
+                .values()
+                .any(|entry| entry["group"] == group)
+        })
+        .ok_or(StatusCode::CONFLICT)?;
+    let base_name = TEAM_NAMES[group];
+    let mut name = base_name.to_owned();
+    let mut suffix = 2;
+    while room
+        .participants
+        .values()
+        .any(|entry| entry["name"] == name)
+    {
+        name = format!("{base_name} {suffix}");
+        suffix += 1;
+    }
+    room.participants.insert(
+        participant.clone(),
+        json!({"name": name, "group": group, "phase": room.phase}),
+    );
+    Ok(Json(
+        json!({"id": participant, "group": group, "name": name}),
+    ))
+}
+
+fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
+    if a == "join" {
+        return join_group(r, d["participant"].as_str());
+    }
+    let teacher = d["token"].as_str() == Some(r.token.as_str());
     if a == "phase" {
         if !teacher {
             return Err(FORBIDDEN);

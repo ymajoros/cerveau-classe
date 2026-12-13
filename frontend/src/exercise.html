@@ -1,4 +1,4 @@
-<p>Classe {{session().code}} · {{teacher()?'Animateur':'Groupe '+group()}}</p>
+<p>Classe {{session().code}} · {{teacher()?'Animateur':'Groupe '+group()+' · '+session().name}}</p>
 @if(teacher()){
 <section><h2>Tableau de bord</h2><p>Phase ouverte : {{phase()}} — {{names[phase()-1]}}</p>
 @for(n of names;track $index){<button [class.primary]="phase()===$index+1" (click)="openPhase($index+1)">{{$index+1}}. {{n}}</button>}
