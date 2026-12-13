@@ -14,8 +14,8 @@ mémoire et disparaissent au redémarrage du serveur.
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.0 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.0
+docker build -t cerveau-classe:0.1.1 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.1
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -31,7 +31,7 @@ Utiliser un nouveau tag pour chaque version.
 
 ```sh
 K3S_SSH=root@cerveau.valuya.be
-docker save cerveau-classe:0.1.0 | ssh "$K3S_SSH" 'k3s ctr images import -'
+docker save cerveau-classe:0.1.1 | ssh "$K3S_SSH" 'k3s ctr images import -'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```

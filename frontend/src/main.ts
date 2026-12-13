@@ -2,7 +2,7 @@ import {Component, signal, provideZonelessChangeDetection} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
 import QRCode from 'qrcode';
 import {Exercise,Session} from './exercise';
-@Component({selector:'app-root',imports:[Exercise],template:`<header><h1>Construisons un cerveau artificiel</h1>10 équipes, une IA</header><main>
+@Component({selector:'app-root',imports:[Exercise],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>10 équipes, une IA</div></header><main>
 @if(!joined()){<section><h2>{{teacher?'Créer une classe':'Rejoindre une classe'}}</h2>
 @if(!teacher){<label>Code de classe <input #c [value]="code" maxlength="12" autocomplete="off"></label><label>Pseudonyme <input #n maxlength="40" autocomplete="off"></label><label>Groupe <select #g>@for(i of groups;track i){<option>{{i}}</option>}</select></label><button class="primary" (click)="join(c.value,n.value,+g.value)">Commencer</button><p><a href="/?animateur">Espace animateur</a></p>}
 @else{<button class="primary" (click)="create()">Créer une classe</button>}
