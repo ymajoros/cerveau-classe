@@ -7,15 +7,82 @@ use axum::{
 use serde_json::{Value as V, json};
 use std::{
     collections::HashMap,
+    fs::{self, File, OpenOptions},
+    io,
+    os::unix::fs::OpenOptionsExt,
+    path::PathBuf,
     sync::{Arc, Mutex},
 };
 use tower_http::services::ServeDir;
 use uuid::Uuid;
-type Store = Arc<Mutex<HashMap<String, Room>>>;
+type Store = Arc<RoomStore>;
+
+struct RoomStore {
+    rooms: Mutex<HashMap<String, Room>>,
+    directory: Option<PathBuf>,
+}
+
+impl RoomStore {
+    fn open(directory: Option<PathBuf>) -> io::Result<Self> {
+        let mut rooms = HashMap::new();
+        if let Some(directory) = &directory {
+            fs::create_dir_all(directory)?;
+            for entry in fs::read_dir(directory)? {
+                let path = entry?.path();
+                if path.extension().and_then(|ext| ext.to_str()) != Some("json") {
+                    continue;
+                }
+                let code = path
+                    .file_stem()
+                    .and_then(|stem| stem.to_str())
+                    .filter(|code| {
+                        code.len() == 6 && code.bytes().all(|byte| byte.is_ascii_digit())
+                    })
+                    .ok_or_else(|| io::Error::other("invalid classroom file name"))?;
+                rooms.insert(
+                    code.to_owned(),
+                    serde_json::from_reader(File::open(&path)?)?,
+                );
+            }
+        }
+        Ok(Self {
+            rooms: Mutex::new(rooms),
+            directory,
+        })
+    }
+
+    fn save(&self, code: &str, room: &Room) -> Result<(), StatusCode> {
+        let Some(directory) = &self.directory else {
+            return Ok(());
+        };
+        let pending = directory.join(format!(".{code}.tmp"));
+        let target = directory.join(format!("{code}.json"));
+        let result = (|| -> io::Result<()> {
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&pending)?;
+            serde_json::to_writer(&mut file, room)?;
+            file.sync_all()?;
+            fs::rename(&pending, target)?;
+            if let Err(error) = File::open(directory).and_then(|dir| dir.sync_all()) {
+                eprintln!("Could not sync classroom directory: {error}");
+            }
+            Ok(())
+        })();
+        result.map_err(|error| {
+            eprintln!("Could not save classroom: {error}");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })
+    }
+}
 type ResultJson = Result<Json<V>, StatusCode>;
 const BAD: StatusCode = StatusCode::BAD_REQUEST;
 const FORBIDDEN: StatusCode = StatusCode::FORBIDDEN;
 const NOT_FOUND: StatusCode = StatusCode::NOT_FOUND;
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct Room {
     phase: i64,
     token: String,
@@ -68,7 +135,7 @@ fn replay(r: &mut Room, g: i64) {
     }
 }
 async fn create(State(s): State<Store>) -> ResultJson {
-    let mut rooms = s.lock().unwrap();
+    let mut rooms = s.rooms.lock().unwrap();
     let code = loop {
         let c = format!("{:06}", rand::random_range(0..1_000_000));
         if !rooms.contains_key(&c) {
@@ -76,26 +143,22 @@ async fn create(State(s): State<Store>) -> ResultJson {
         }
     };
     let token = id();
-    rooms.insert(
-        code.clone(),
-        Room {
-            phase: 1,
-            token: token.clone(),
-            groups: HashMap::new(),
-            neurons: HashMap::new(),
-            participants: HashMap::new(),
-            samples: vec![],
-        },
-    );
+    let room = Room {
+        phase: 1,
+        token: token.clone(),
+        groups: HashMap::new(),
+        neurons: HashMap::new(),
+        participants: HashMap::new(),
+        samples: vec![],
+    };
+    s.save(&code, &room)?;
+    rooms.insert(code.clone(), room);
     Ok(Json(json!({"code":code,"token":token,"id":"teacher"})))
 }
 async fn state(State(s): State<Store>, Path(c): Path<String>, headers: HeaderMap) -> ResultJson {
-    let rooms = s.lock().unwrap();
+    let rooms = s.rooms.lock().unwrap();
     let r = rooms.get(&c).ok_or(NOT_FOUND)?;
-    let authorized = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer "))
+    let authorized = bearer(&headers)
         .is_some_and(|credential| credential == r.token || r.participants.contains_key(credential));
     if !authorized {
         return Err(FORBIDDEN);
@@ -113,13 +176,44 @@ async fn state(State(s): State<Store>, Path(c): Path<String>, headers: HeaderMap
         json!({"phase":r.phase,"groups":r.groups,"neurons":r.neurons,"samples":samples,"participants":r.participants.values().collect::<Vec<_>>()}),
     ))
 }
+fn bearer(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get(header::AUTHORIZATION)?
+        .to_str()
+        .ok()?
+        .strip_prefix("Bearer ")
+}
+
+async fn dashboard(
+    State(s): State<Store>,
+    Path(code): Path<String>,
+    headers: HeaderMap,
+) -> StatusCode {
+    let rooms = s.rooms.lock().unwrap();
+    let Some(room) = rooms.get(&code) else {
+        return NOT_FOUND;
+    };
+    if bearer(&headers) == Some(room.token.as_str()) {
+        StatusCode::NO_CONTENT
+    } else {
+        FORBIDDEN
+    }
+}
+
 async fn update(
     State(s): State<Store>,
     Path((c, a)): Path<(String, String)>,
-    Json(mut d): Json<V>,
+    Json(d): Json<V>,
 ) -> ResultJson {
-    let mut rooms = s.lock().unwrap();
-    let r = rooms.get_mut(&c).ok_or(NOT_FOUND)?;
+    let mut rooms = s.rooms.lock().unwrap();
+    let mut room = rooms.get(&c).ok_or(NOT_FOUND)?.clone();
+    let response = apply_update(&mut room, &a, d)?;
+    s.save(&c, &room)?;
+    rooms.insert(c, room);
+    Ok(response)
+}
+
+fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
     let teacher = d["token"].as_str() == Some(r.token.as_str());
     if a == "join" {
         let g = num(&d, "group", 0, 9)?;
@@ -193,7 +287,7 @@ async fn update(
         for k in ["participant", "token", "name"] {
             obj.remove(k);
         }
-        match a.as_str() {
+        match a {
             "progress" => {
                 let phase = num(&d, "phase", 1, 6)?;
                 r.participants.get_mut(&participant).unwrap()["phase"] = json!(phase);
@@ -219,12 +313,15 @@ async fn update(
 }
 #[tokio::main]
 async fn main() {
+    let directory = std::env::var_os("CLASSROOM_DATA_DIR").map(PathBuf::from);
+    let store = Arc::new(RoomStore::open(directory).expect("Could not load classroom data"));
     let app = Router::new()
         .route("/api/classes", post(create))
         .route("/api/classes/{code}/state", get(state))
+        .route("/api/classes/{code}/dashboard", get(dashboard))
         .route("/api/classes/{code}/{action}", post(update))
         .fallback_service(ServeDir::new("public"))
-        .with_state(Store::default());
+        .with_state(store);
     let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }

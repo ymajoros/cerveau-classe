@@ -95,7 +95,7 @@ class App {
     this.busy.set(true);
     this.error.set('');
     try {
-      const response = await fetch(`/api/classes/${access.code}/state`, {
+      const response = await fetch(`/api/classes/${access.code}/dashboard`, {
         headers: {Authorization: `Bearer ${access.token}`},
       });
       if (response.status === 404 || response.status === 403) {

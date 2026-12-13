@@ -10,14 +10,16 @@ Sur le même navigateur, l’espace animateur retrouve la dernière classe ouver
 - [Espace animateur](https://cerveau.valuya.be/?animateur)
 
 Axum sert l’API et l’application Angular. Les appareils synchronisent
-leur état toutes les 1,5 secondes. Les classes et les dessins restent en
-mémoire et disparaissent au redémarrage du serveur.
+leur état toutes les 1,5 secondes. Sur k3s, le volume persistant conserve
+les classes, leurs dessins et les liens privés après redémarrage. En local,
+monter un volume inscriptible et définir `CLASSROOM_DATA_DIR` sur son chemin
+pour activer la persistance.
 
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.2 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.2
+docker build -t cerveau-classe:0.1.3 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.3
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -33,7 +35,7 @@ Utiliser un nouveau tag pour chaque version.
 
 ```sh
 K3S_SSH=root@cerveau.valuya.be
-docker save cerveau-classe:0.1.2 | ssh "$K3S_SSH" 'k3s ctr images import -'
+docker save cerveau-classe:0.1.3 | ssh "$K3S_SSH" 'k3s ctr images import -'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```
