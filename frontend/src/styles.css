@@ -12,3 +12,12 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .bonus-portraits animal-portrait{width:min(50%,180px)}
 
 .button-icon{display:inline-block;margin-inline-end:.42em;min-width:.85em;text-align:center;line-height:1}
+
+.feature-value{font-weight:600;margin:.5em 0}
+.animal-test-results{margin-top:16px;padding:14px;border:1px solid #dedfd6;border-radius:8px}
+.animal-test-results h3{margin:0 0 8px}
+.animal-test-results ul{list-style:none;padding:0;margin:0}
+.animal-test-results li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 0}
+.animal-test-results li+li{border-top:1px solid #dedfd6}
+.animal-test-results li img{border-radius:4px}
+.animal-test-results li div span{display:block;font-size:.9em}
