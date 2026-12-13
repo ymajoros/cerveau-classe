@@ -10,3 +10,5 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .animal-portrait figcaption span{color:#176b63;margin-left:6px}
 .bonus-portraits{display:flex;gap:12px}
 .bonus-portraits animal-portrait{width:min(50%,180px)}
+
+.button-icon{display:inline-block;margin-inline-end:.42em;min-width:.85em;text-align:center;line-height:1}

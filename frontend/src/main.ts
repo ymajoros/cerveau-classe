@@ -17,21 +17,29 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
 }
 
 @Component({selector:'app-root',imports:[Exercise],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>10 équipes, une IA</div></header><main>
-@if(!joined()){<section><h2>{{teacher?'Créer une classe':'Rejoindre une classe'}}</h2>
+@if(!joined()){<section><h2>{{teacher?'Créer une classe':pendingGroup()?'Nom de l’équipe':'Rejoindre une classe'}}</h2>
 @if(!teacher){
-  <form (submit)="$event.preventDefault(); join(c.value)">
-    <label>Code de classe <input #c [value]="code" maxlength="6" inputmode="numeric" autocomplete="off"></label>
-    <button class="primary" type="submit" [disabled]="busy()">Commencer</button>
-  </form>
-  <p><a href="/?animateur">Espace animateur</a></p>
+  @if(pendingGroup(); as team){
+    <p>Groupe {{team.group}}</p>
+    <form (submit)="$event.preventDefault(); confirmGroup(n.value)">
+      <label>Nom du groupe <input #n [value]="team.name" maxlength="40" required autocomplete="off"></label>
+      <button class="primary" type="submit" [disabled]="busy()"><span class="button-icon" aria-hidden="true">→</span>Commencer l’atelier</button>
+    </form>
+  } @else {
+    <form (submit)="$event.preventDefault(); join(c.value)">
+      <label>Code de classe <input #c [value]="code" maxlength="6" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" type="submit" [disabled]="busy()"><span class="button-icon" aria-hidden="true">→</span>Commencer</button>
+    </form>
+    <p><a href="/?animateur">Espace animateur</a></p>
+  }
 }
 @else{
-  @if(saved();as previous){<button class="primary" [disabled]="busy()" (click)="resume(previous)">Reprendre la classe {{previous.code}}</button>}
-  <button [class.primary]="!saved()" [disabled]="busy()" (click)="create()">Créer une classe</button>
+  @if(saved();as previous){<button class="primary" [disabled]="busy()" (click)="resume(previous)"><span class="button-icon" aria-hidden="true">↪</span>Reprendre la classe {{previous.code}}</button>}
+  <button [class.primary]="!saved()" [disabled]="busy()" (click)="create()"><span class="button-icon" aria-hidden="true">+</span>Créer une classe</button>
 }
 <p role="alert">{{error()}}</p></section>}
 @if(qr()){<section><h2>Code : {{code}}</h2><img [src]="qr()" width="220" alt="QR code pour rejoindre la classe"><p><a [href]="link">{{link}}</a></p>
-  <button (click)="copyRecovery()">Copier le lien privé de reprise</button>
+  <button (click)="copyRecovery()"><span class="button-icon" aria-hidden="true">⧉</span>Copier le lien privé de reprise</button>
   <p>Garde ce lien pour rouvrir le tableau de bord sur un autre appareil. Partage le QR code avec les élèves.</p>
   @if(showRecovery()){<label>Lien privé de reprise <input readonly [value]="recoveryLink()" (focus)="$any($event.target).select()"></label>}
   <p role="status">{{copyStatus()}}</p>
@@ -41,6 +49,7 @@ class App {
   readonly session = signal<Session | null>(null);
   readonly teacher = new URLSearchParams(location.search).has('animateur') || location.hash === '#animateur';
   readonly joined = signal(false);
+  readonly pendingGroup = signal<Session | null>(null);
   readonly error = signal('');
   readonly qr = signal('');
   readonly saved = signal<TeacherAccess | null>(null);
@@ -74,13 +83,13 @@ class App {
     }
   }
 
-  private async request(url: string, data: unknown) {
+  private async request(url: string, data: unknown, conflict = 'Les dix groupes de cette classe sont déjà attribués.') {
     const response = await fetch(url, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(data),
     });
-    if (response.status === 409) throw Error('Les dix groupes de cette classe sont déjà attribués.');
+    if (response.status === 409) throw Error(conflict);
     if (!response.ok) throw Error('Classe introuvable ou données invalides.');
     return response.json();
   }
@@ -192,15 +201,49 @@ class App {
       const session = await this.request(`/api/classes/${code}/join`, {
         participant: this.participantId(code),
       });
-      this.session.set({...session, code});
-      this.joined.set(true);
-      try {
-        localStorage.setItem(studentStorageKey, JSON.stringify({code, group: session.group}));
-      } catch {
-        // Joining has already succeeded.
-      }
+      const team = {...session, code};
+      this.rememberGroup(team);
+      if (session.confirmed) this.openGroup(team);
+      else this.pendingGroup.set(team);
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Impossible de rejoindre la classe.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private rememberGroup(team: Session) {
+    try {
+      localStorage.setItem(studentStorageKey, JSON.stringify({code: team.code, group: team.group}));
+    } catch {
+      // The form still works without browser storage.
+    }
+  }
+
+  private openGroup(team: Session) {
+    this.session.set(team);
+    this.joined.set(true);
+    this.pendingGroup.set(null);
+  }
+
+  async confirmGroup(value: string) {
+    const team = this.pendingGroup();
+    if (!team || this.busy()) return;
+    this.error.set('');
+    const name = value.trim();
+    if (!name) {
+      this.error.set('Saisis un nom de groupe.');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      const updated = await this.request(`/api/classes/${team.code}/rename-group`, {
+        participant: team.id,
+        name,
+      }, 'Ce nom est déjà utilisé par une autre équipe. Choisis-en un autre.');
+      this.openGroup({...team, name: updated.name});
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Impossible d’enregistrer le nom.');
     } finally {
       this.busy.set(false);
     }

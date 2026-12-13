@@ -39,10 +39,13 @@ impl RoomStore {
                         code.len() == 6 && code.bytes().all(|byte| byte.is_ascii_digit())
                     })
                     .ok_or_else(|| io::Error::other("invalid classroom file name"))?;
-                rooms.insert(
-                    code.to_owned(),
-                    serde_json::from_reader(File::open(&path)?)?,
-                );
+                let mut room: Room = serde_json::from_reader(File::open(&path)?)?;
+                for participant in room.participants.values_mut() {
+                    if !participant["assignment"].is_string() {
+                        participant["assignment"] = json!(id());
+                    }
+                }
+                rooms.insert(code.to_owned(), room);
             }
         }
         Ok(Self {
@@ -240,7 +243,8 @@ fn join_group(room: &mut Room, participant: Option<&str>) -> ResultJson {
     }
     if let Some(existing) = room.participants.get(&participant) {
         return Ok(Json(json!({
-            "id": participant, "group": existing["group"], "name": existing["name"]
+            "id": participant, "group": existing["group"], "name": existing["name"],
+            "confirmed": existing["confirmed"].as_bool().unwrap_or(true)
         })));
     }
 
@@ -255,21 +259,45 @@ fn join_group(room: &mut Room, participant: Option<&str>) -> ResultJson {
     let base_name = TEAM_NAMES[group];
     let mut name = base_name.to_owned();
     let mut suffix = 2;
-    while room
-        .participants
-        .values()
-        .any(|entry| entry["name"] == name)
-    {
+    while group_name_taken(room, &name, &participant) {
         name = format!("{base_name} {suffix}");
         suffix += 1;
     }
     room.participants.insert(
         participant.clone(),
-        json!({"name": name, "group": group, "phase": room.phase}),
+        json!({"name": name, "group": group, "phase": room.phase, "assignment": id(), "confirmed": false}),
     );
     Ok(Json(
-        json!({"id": participant, "group": group, "name": name}),
+        json!({"id": participant, "group": group, "name": name, "confirmed": false}),
     ))
+}
+
+fn group_name_taken(room: &Room, name: &str, participant: &str) -> bool {
+    let candidate = name.to_lowercase();
+    room.participants.iter().any(|(id, entry)| {
+        id != participant
+            && entry["name"]
+                .as_str()
+                .is_some_and(|existing| existing.to_lowercase() == candidate)
+    })
+}
+
+fn rename_group(room: &mut Room, d: &V) -> ResultJson {
+    let participant = d["participant"].as_str().ok_or(FORBIDDEN)?;
+    let name = d["name"].as_str().ok_or(BAD)?.trim();
+    if name.is_empty() || name.chars().count() > 40 || name.chars().any(char::is_control) {
+        return Err(BAD);
+    }
+    if !room.participants.contains_key(participant) {
+        return Err(FORBIDDEN);
+    }
+    if group_name_taken(room, name, participant) {
+        return Err(StatusCode::CONFLICT);
+    }
+    let entry = room.participants.get_mut(participant).unwrap();
+    entry["name"] = json!(name);
+    entry["confirmed"] = json!(true);
+    Ok(Json(json!({"name": name})))
 }
 
 fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
@@ -277,6 +305,29 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
         return join_group(r, d["participant"].as_str());
     }
     let teacher = d["token"].as_str() == Some(r.token.as_str());
+    if a == "rename-group" {
+        return rename_group(r, &d);
+    }
+    if a == "remove-group" {
+        if !teacher {
+            return Err(FORBIDDEN);
+        }
+        let group = num(&d, "group", 0, 9)?;
+        let assignment = d["assignment"].as_str().ok_or(BAD)?;
+        if !r.participants.values().any(|entry| {
+            entry["group"].as_i64() == Some(group)
+                && entry["assignment"].as_str() == Some(assignment)
+        }) {
+            return Err(StatusCode::CONFLICT);
+        }
+        r.participants
+            .retain(|_, entry| entry["group"].as_i64() != Some(group));
+        r.groups.remove(&group);
+        r.neurons.remove(&group);
+        r.samples
+            .retain(|entry| entry["group"].as_i64() != Some(group));
+        return Ok(Json(json!({"ok": true})));
+    }
     if a == "phase" {
         if !teacher {
             return Err(FORBIDDEN);

@@ -7,7 +7,7 @@ export interface Session {code:string;id:string;name:string;group:number;token?:
 interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:string;test:boolean}
 interface Neuron {group:number;weights:number[];bias:number;count:number}
 interface Progress {phase:number;done:Record<number,boolean>}
-interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number}[]}
+interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number;assignment:string}[]}
 const zeros=(n:number)=>Array<number>(n).fill(0);
 const sum=(w:number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
@@ -29,6 +29,15 @@ export class Exercise implements OnInit,OnDestroy {
  async poll(){if(this.polling||this.busy())return;this.polling=true;try{await this.refresh();}catch{this.msg.set('Connexion perdue. Nouvelle tentative automatique.');}finally{this.polling=false;}}
  async report(){try{await this.post('progress',{group:this.group(),phase:this.phase(),done:this.done(),seen:this.seen});}catch{this.msg.set('Progression non enregistrée.');}}
  async openPhase(phase:number){try{await this.post('phase',{phase});await this.refresh();}catch{this.msg.set('Changement de phase impossible.');}}
+ async removeGroup(group:number){
+  const assignment=this.participants(group)[0]?.assignment;
+  if(!assignment||!confirm(`Supprimer le groupe ${group} ? Son numéro sera libéré et sa progression, ses dessins et son neurone seront effacés.`))return;
+  try {
+   await this.post('remove-group',{group,assignment});
+   await this.refresh();
+   this.msg.set(`Le groupe ${group} peut être réattribué.`);
+  }catch{this.msg.set('Suppression du groupe impossible.');}
+ }
  complete(){this.done.update(d=>({...d,[this.phase()]:true}));void this.report();this.msg.set('Mission terminée ! Attendez la mise en commun ou essayez le défi bonus.');}
  resetCorrection(){this.weightCorrection.set(null);this.bonusCorrection.set(null);}
  next(){this.resetCorrection();this.idx.update(i=>i+1);this.checks.set(zeros(this.features.length));this.msg.set('');}

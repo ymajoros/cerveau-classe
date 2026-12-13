@@ -25,7 +25,7 @@
         @if (firstAnimal(); as animal) {<animal-portrait [animal]="animal"/>}
         @if (secondAnimal(); as animal) {<animal-portrait [animal]="animal"/>}
       </div>
-      <button class="primary" (click)="verifyPair()">Vérifier la paire</button>
+      <button class="primary" (click)="verifyPair()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier la paire</button>
     }
     @case (2) {
       @switch (currentLevel) {
@@ -42,7 +42,7 @@
           </label>
         }
       }
-      <button class="primary" (click)="verifyCat()">Tester les quatre animaux</button>
+      <button class="primary" (click)="verifyCat()"><span class="button-icon" aria-hidden="true">▷</span>Tester les quatre animaux</button>
     }
     @case (3) {
       @switch (currentLevel) {
@@ -63,7 +63,7 @@
           </select>
         </label>
       }
-      <button class="primary" (click)="verifyNegative()">Vérifier le poids</button>
+      <button class="primary" (click)="verifyNegative()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier le poids</button>
     }
     @case (4) {
       @if (currentLevel===3) {
@@ -73,7 +73,7 @@
             <option value="2">+2</option><option value="1">+1</option><option value="0">0</option><option value="-1">−1</option>
           </select>
         </label>
-        <button class="primary" (click)="verifyClassifier()">Tester le réglage</button>
+        <button class="primary" (click)="verifyClassifier()"><span class="button-icon" aria-hidden="true">▷</span>Tester le réglage</button>
       } @else {
         <p>{{currentLevel===1 ? 'Le robot se trompe sur l’un des quatre animaux. Trouve lequel.' : 'Le robot a changé de réglage et confond maintenant deux animaux. Trouve les deux.'}}</p>
         <label>Animal à présenter
@@ -91,7 +91,7 @@
           </label>
         }
         @if (testAnimal(); as candidate) {<animal-portrait [animal]="candidate"/>}
-        <button class="primary" [disabled]="!animal()" (click)="verifyClassifier()">Tester le robot</button>
+        <button class="primary" [disabled]="!animal()" (click)="verifyClassifier()"><span class="button-icon" aria-hidden="true">▷</span>Tester le robot</button>
       }
     }
     @case (5) {
@@ -112,8 +112,8 @@
 
   @if (phase() >= 5) {
     <div>
-      <button [attr.aria-pressed]="drawingMode()===1" (click)="drawingMode.set(1)">Crayon du défi</button>
-      <button [attr.aria-pressed]="drawingMode()===0" (click)="drawingMode.set(0)">Gomme du défi</button>
+      <button [attr.aria-pressed]="drawingMode()===1" (click)="drawingMode.set(1)"><span class="button-icon" aria-hidden="true">✎</span>Crayon du défi</button>
+      <button [attr.aria-pressed]="drawingMode()===0" (click)="drawingMode.set(0)"><span class="button-icon" aria-hidden="true">⌫</span>Gomme du défi</button>
     </div>
     <div class="row">
       <div class="tile">
@@ -135,16 +135,16 @@
       </div>
     </div>
     @if (phase()===5) {
-      <button class="primary" (click)="verifyWriting()">Comparer les deux écritures</button>
+      <button class="primary" (click)="verifyWriting()"><span class="button-icon" aria-hidden="true">⇄</span>Comparer les deux écritures</button>
     } @else {
-      <button class="primary" (click)="verifyShift()">Vérifier le décalage</button>
+      <button class="primary" (click)="verifyShift()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier le décalage</button>
     }
   }
 
   @if (feedback(); as result) {
     <p role="status" [class.good]="result.ok" [class.bad]="!result.ok"><strong>{{result.ok ? 'Validé.' : 'À réessayer.'}}</strong> {{result.message}}</p>
     @if (result.ok && level()<3) {
-      <button class="primary" (click)="nextChallenge()">Défi suivant</button>
+      <button class="primary" (click)="nextChallenge()"><span class="button-icon" aria-hidden="true">→</span>Défi suivant</button>
     }
   }
   }
