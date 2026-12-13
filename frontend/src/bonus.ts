@@ -26,11 +26,15 @@ export class Bonus {
   group = input.required<number>();
   neurons = input.required<Neuron[]>();
 
+  level = signal(1);
+  completed = signal(false);
   first = signal('');
   second = signal('');
   animal = signal('');
   weights = signal<Record<number, number>>({});
   barkWeight = signal(0);
+  biasChange = signal(0);
+  furWeight = signal(2);
   original = signal(blank());
   alternate = signal(blank());
   drawingMode = signal(1);
@@ -51,6 +55,21 @@ export class Bonus {
     });
     return result;
   });
+
+  nextChallenge() {
+    if (this.level() >= 3 || !this.feedback()?.ok) return;
+    this.first.set('');
+    this.second.set('');
+    this.animal.set('');
+    this.weights.set({});
+    this.barkWeight.set(0);
+    this.biasChange.set(0);
+    this.furWeight.set(2);
+    this.draw('original', blank());
+    this.draw('alternate', blank());
+    this.drawingMode.set(1);
+    this.level.update(level => level + 1);
+  }
 
   changeWeight(index: number, weight: number) {
     this.weights.update(weights => ({...weights, [index]: weight}));
@@ -85,39 +104,69 @@ export class Bonus {
       this.result(false, 'Choisis deux animaux différents.');
       return;
     }
-    const same = a.x.every((bit, i) => bit === b.x[i]);
-    this.result(same, same ? 'Bien vu ! Le robot reçoit exactement les mêmes réponses.'
-      : 'Le robot peut les distinguer. Les réponses diffèrent pour ' +
-        this.features().filter((_, i) => a.x[i] !== b.x[i]).join(', ') + '.');
+    const differences = this.features().filter((_, i) => a.x[i] !== b.x[i]);
+    const level = this.level();
+    const ok = level === 1 ? differences.length === 0 : level === 2 ? differences.length === 1
+      : differences.length === 1 && differences[0] === 'Oreilles pointues';
+    const names = differences.join(', ');
+    this.result(ok, !differences.length
+      ? 'Les cinq réponses sont identiques.'
+      : `${differences.length} critère(s) diffèrent : ${names}.`);
   }
 
   verifyCat() {
+    const targets = this.level() === 1 ? [0] : this.level() === 2 ? [0, 2] : [0, 1, 3];
     const errors = this.animals().filter(animal => {
       const score = animal.x.reduce((sum, bit, i) => sum + bit * (this.weights()[i] ?? 0), 0);
-      return (score > 0) !== (animal.kind === 0);
+      return (score > 0) !== targets.includes(animal.kind);
     });
     this.result(errors.length === 0, errors.length === 0
-      ? 'Bravo ! Le neurone reconnaît le chat même avec le poids des poils à zéro.'
+      ? 'Bravo ! Tous les animaux visés ont un score positif et les autres ont un score nul ou négatif.'
       : 'À revoir pour ' + errors.map(animal => animal.name.toLowerCase()).join(', ') +
-        '. Seul le chat doit obtenir un score positif.');
+        '. Vérifie quels animaux doivent obtenir un score positif.');
   }
 
   verifyNegative() {
-    const score = 1 + this.barkWeight();
-    this.result(score <= 0, score <= 0
-      ? `Bingo ! Le chien obtient ${score} et le chat garde 1. Le poids négatif a corrigé l’erreur.`
-      : `Le chien obtient encore ${score}. Choisis un poids qui ramène son score à zéro ou en dessous.`);
+    const level = this.level();
+    const dog = level + this.barkWeight() + this.biasChange();
+    const cat = (level === 3 ? 2 : 1) + this.biasChange();
+    const rabbit = 1 + this.biasChange();
+    const ok = dog <= 0 && cat > 0 && (level < 3 || rabbit <= 0);
+    const scores = level === 3 ? `Chat : ${cat}. Chien : ${dog}. Lapin : ${rabbit}.`
+      : `Chat : ${cat}. Chien : ${dog}.`;
+    this.result(ok, ok ? `Correction réussie. ${scores}`
+      : `${scores} Le chat doit rester positif, les animaux à écarter à zéro ou moins.`);
+  }
+
+  private predictAnimal(animal: Animal, furWeight: number, barkWeight: number) {
+    const [fur, feathers, bark, ears, whiskers] = animal.x;
+    const scores = [furWeight * fur + ears, barkWeight * bark, 3 * feathers, whiskers];
+    return this.animals()[scores.indexOf(Math.max(...scores))];
   }
 
   verifyClassifier() {
+    if (this.level() === 3) {
+      const error = this.animals().find(animal => this.predictAnimal(animal, this.furWeight(), 1).kind !== animal.kind);
+      this.result(!error, error
+        ? `Le robot confond encore ${error.name.toLowerCase()} avec ${this.predictAnimal(error, this.furWeight(), 1).name.toLowerCase()}.`
+        : 'Robot réparé ! Les quatre animaux sont reconnus.');
+      return;
+    }
     const animal = this.testAnimal();
     if (!animal) return;
-    const [fur, feathers, bark, ears, whiskers] = animal.x;
-    const scores = [2 * fur + ears, 3 * bark, 3 * feathers, whiskers];
-    const winner = scores.indexOf(Math.max(...scores));
-    this.result(winner !== animal.kind, winner !== animal.kind
-      ? `Tu as piégé le robot ! Pour ${animal.name.toLowerCase()}, il répond « ${this.animals()[winner].name.toLowerCase()} ».`
-      : `Le robot répond « ${animal.name.toLowerCase()} ». Essaie un autre animal.`);
+    const prediction = this.predictAnimal(animal, 2, this.level() === 1 ? 3 : 1);
+    if (this.level() === 1) {
+      this.result(prediction.kind !== animal.kind, `Pour ${animal.name.toLowerCase()}, le robot répond « ${prediction.name.toLowerCase()} ».`);
+      return;
+    }
+    const other = this.animals().find(candidate => candidate.name === this.second());
+    if (!other || animal === other) {
+      this.result(false, 'Choisis deux animaux différents.');
+      return;
+    }
+    const second = this.predictAnimal(other, 2, 1);
+    this.result(prediction.kind !== animal.kind && second.kind !== other.kind,
+      `${animal.name} → ${prediction.name}. ${other.name} → ${second.name}.`);
   }
 
   verifyWriting() {
@@ -125,6 +174,15 @@ export class Bonus {
     const second = this.alternate();
     if (!first.includes(1) || !second.includes(1) || first.every((v, i) => v === second[i])) {
       this.result(false, 'Dessine deux versions différentes du même chiffre.');
+      return;
+    }
+    const ink = (pixels: number[]) => pixels.reduce((total, pixel) => total + pixel, 0);
+    if (this.level() === 2 && ink(first) !== ink(second)) {
+      this.result(false, `Tes dessins utilisent ${ink(first)} et ${ink(second)} pixels. Il en faut autant dans les deux.`);
+      return;
+    }
+    if (this.level() === 3 && ink(second) >= ink(first)) {
+      this.result(false, `Tes dessins utilisent ${ink(first)} et ${ink(second)} pixels. Allège le deuxième dessin.`);
       return;
     }
     const neuron = this.neurons().find(model => model.group === this.group());
@@ -142,6 +200,14 @@ export class Bonus {
       this.result(false, 'Dessine un chiffre, puis décale-le avec une flèche.');
       return;
     }
+    if (this.level() === 2 && (!x || !y)) {
+      this.result(false, 'Décale le dessin horizontalement et verticalement pour obtenir une diagonale.');
+      return;
+    }
+    if (this.level() === 3 && Math.abs(x) + Math.abs(y) < 3) {
+      this.result(false, 'Éloigne le dessin d’au moins trois cases au total, sans couper de pixels.');
+      return;
+    }
     if (this.neurons().length < 10) {
       this.result(true, 'Décalage réussi sans perdre de pixels. Les prédictions seront comparables quand les dix neurones seront entraînés.');
       return;
@@ -155,5 +221,6 @@ export class Bonus {
 
   private result(ok: boolean, message: string) {
     this.feedback.set({ok, message});
+    if (ok && this.level() === 3) this.completed.set(true);
   }
 }

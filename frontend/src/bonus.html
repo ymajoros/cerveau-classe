@@ -1,8 +1,14 @@
 <section aria-labelledby="bonus-heading">
-  <h2 id="bonus-heading">Défi bonus</h2>
+  <h2 id="bonus-heading">Défis bonus</h2>
+  <p>Défi {{level()}} sur 3</p>
+  @for (currentLevel of [level()]; track currentLevel) {
   @switch (phase()) {
     @case (1) {
-      <p>Trouve deux animaux qui donnent exactement les mêmes réponses aux cinq critères du robot.</p>
+      @switch (currentLevel) {
+        @case (1) {<p>Trouve deux animaux qui donnent exactement les mêmes réponses aux cinq critères du robot.</p>}
+        @case (2) {<p>Trouve deux animaux que le robot peut distinguer grâce à un seul critère.</p>}
+        @case (3) {<p>Trouve deux animaux qui diffèrent uniquement par le critère « Oreilles pointues ».</p>}
+      }
       <label>Premier animal
         <select #a (change)="first.set(a.value); feedback.set(null)">
           <option value="">Choisir</option>
@@ -22,7 +28,11 @@
       <button class="primary" (click)="verifyPair()">Vérifier la paire</button>
     }
     @case (2) {
-      <p>Règle les poids pour que seul le chat obtienne un score positif. Le poids des poils est bloqué à zéro.</p>
+      @switch (currentLevel) {
+        @case (1) {<p>Règle les poids pour que seul le chat obtienne un score positif. Le poids des poils est bloqué à zéro.</p>}
+        @case (2) {<p>Cette fois, le chat et l’oiseau doivent obtenir un score positif. Le chien et le lapin doivent rester à zéro ou en dessous.</p>}
+        @case (3) {<p>Fais reconnaître tous les animaux à poils sans utiliser le poids des poils. Cherche un autre indice qu’ils ont tous en commun.</p>}
+      }
       @for (feature of features(); track feature; let index = $index) {
         @if (index > 0) {
           <label>{{feature}}
@@ -35,30 +45,68 @@
       <button class="primary" (click)="verifyCat()">Tester les quatre animaux</button>
     }
     @case (3) {
-      <p>Le chat et le chien partent avec un score de 1. Seul le chien aboie. Choisis le poids du critère « Aboie » pour que le chien ne soit plus reconnu comme un chat.</p>
+      @switch (currentLevel) {
+        @case (1) {<p>Le chat et le chien partent avec un score de 1. Seul le chien aboie. Choisis le poids d’« Aboie » pour écarter le chien.</p>}
+        @case (2) {<p>Le chat part de 1 et le chien de 2. Essaie un poids assez négatif pour écarter le chien.</p>}
+        @case (3) {<p>Le chat part de 2, le chien de 3 et le lapin de 1. Garde le chat positif et ramène les deux autres à zéro ou moins. Le bonus s’ajoute à chaque score.</p>}
+      }
       <label>Poids du critère « Aboie »
         <select #bark (change)="barkWeight.set(+bark.value); feedback.set(null)">
           <option value="0">0</option><option value="-1">−1</option><option value="1">+1</option>
+          @if (currentLevel >= 2) {<option value="-2">−2</option>}
         </select>
       </label>
+      @if (currentLevel===3) {
+        <label>Correction du bonus
+          <select #bonus (change)="biasChange.set(+bonus.value); feedback.set(null)">
+            <option value="0">0</option><option value="-1">−1</option><option value="1">+1</option>
+          </select>
+        </label>
+      }
       <button class="primary" (click)="verifyNegative()">Vérifier le poids</button>
     }
     @case (4) {
-      <p>Ce robot a déjà été entraîné, mais il se trompe sur l’un des quatre animaux. À toi de trouver lequel.</p>
-      <label>Animal à présenter
-        <select #animalChoice (change)="animal.set(animalChoice.value); feedback.set(null)">
-          <option value="">Choisir</option>
-          @for (candidate of animals(); track candidate.kind) {<option>{{candidate.name}}</option>}
-        </select>
-      </label>
-      @if (testAnimal(); as candidate) {<animal-portrait [animal]="candidate"/>}
-      <button class="primary" [disabled]="!animal()" (click)="verifyClassifier()">Tester le robot</button>
+      @if (currentLevel===3) {
+        <p>Le robot donne trop d’importance aux poils. Règle leur poids pour qu’il reconnaisse les quatre animaux.</p>
+        <label>Poids des poils
+          <select #fur (change)="furWeight.set(+fur.value); feedback.set(null)">
+            <option value="2">+2</option><option value="1">+1</option><option value="0">0</option><option value="-1">−1</option>
+          </select>
+        </label>
+        <button class="primary" (click)="verifyClassifier()">Tester le réglage</button>
+      } @else {
+        <p>{{currentLevel===1 ? 'Le robot se trompe sur l’un des quatre animaux. Trouve lequel.' : 'Le robot a changé de réglage et confond maintenant deux animaux. Trouve les deux.'}}</p>
+        <label>Animal à présenter
+          <select #animalChoice (change)="animal.set(animalChoice.value); feedback.set(null)">
+            <option value="">Choisir</option>
+            @for (candidate of animals(); track candidate.kind) {<option>{{candidate.name}}</option>}
+          </select>
+        </label>
+        @if (currentLevel===2) {
+          <label>Deuxième animal à présenter
+            <select #other (change)="second.set(other.value); feedback.set(null)">
+              <option value="">Choisir</option>
+              @for (candidate of animals(); track candidate.kind) {<option>{{candidate.name}}</option>}
+            </select>
+          </label>
+        }
+        @if (testAnimal(); as candidate) {<animal-portrait [animal]="candidate"/>}
+        <button class="primary" [disabled]="!animal()" (click)="verifyClassifier()">Tester le robot</button>
+      }
     }
     @case (5) {
-      <p>Dessine le chiffre {{group()}} de deux façons et teste les deux écritures avec ton neurone.</p>
+      @switch (currentLevel) {
+        @case (1) {<p>Dessine le chiffre {{group()}} de deux façons et teste les deux écritures avec ton neurone.</p>}
+        @case (2) {<p>Dessine deux versions différentes du {{group()}} avec exactement le même nombre de pixels. Compare leurs scores.</p>}
+        @case (3) {<p>Redessine le {{group()}} en utilisant moins de pixels dans le deuxième dessin. Est-ce que le neurone le reconnaît encore ?</p>}
+      }
     }
     @case (6) {
-      <p>Dessine un chiffre, puis décale le dessin avec les flèches. Compare les prédictions avant et après.</p>
+      @switch (currentLevel) {
+        @case (1) {<p>Dessine un chiffre, puis décale-le avec une flèche. Compare les prédictions avant et après.</p>}
+        @case (2) {<p>Déplace ton chiffre en diagonale. Utilise une flèche horizontale et une flèche verticale.</p>}
+        @case (3) {<p>Décale ton chiffre d’au moins trois cases au total sans perdre de pixels. Tu peux te déplacer dans plusieurs directions.</p>}
+      }
     }
   }
 
@@ -94,6 +142,11 @@
   }
 
   @if (feedback(); as result) {
-    <p role="status" [class.good]="result.ok" [class.bad]="!result.ok">{{result.message}}</p>
+    <p role="status" [class.good]="result.ok" [class.bad]="!result.ok"><strong>{{result.ok ? 'Validé.' : 'À réessayer.'}}</strong> {{result.message}}</p>
+    @if (result.ok && level()<3) {
+      <button class="primary" (click)="nextChallenge()">Défi suivant</button>
+    }
   }
+  }
+  @if (completed()) {<p class="good" role="status">Série terminée : 3 défis sur 3 réussis !</p>}
 </section>
