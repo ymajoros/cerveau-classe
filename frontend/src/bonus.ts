@@ -33,7 +33,7 @@ export class Bonus {
   animal = signal('');
   weights = signal<Record<number, number>>({});
   barkWeight = signal(0);
-  biasChange = signal(0);
+  minimum = signal(1);
   furWeight = signal(2);
   original = signal(blank());
   alternate = signal(blank());
@@ -63,7 +63,7 @@ export class Bonus {
     this.animal.set('');
     this.weights.set({});
     this.barkWeight.set(0);
-    this.biasChange.set(0);
+    this.minimum.set(1);
     this.furWeight.set(2);
     this.draw('original', blank());
     this.draw('alternate', blank());
@@ -128,14 +128,14 @@ export class Bonus {
 
   verifyNegative() {
     const level = this.level();
-    const dog = level + this.barkWeight() + this.biasChange();
-    const cat = (level === 3 ? 2 : 1) + this.biasChange();
-    const rabbit = 1 + this.biasChange();
-    const ok = dog <= 0 && cat > 0 && (level < 3 || rabbit <= 0);
-    const scores = level === 3 ? `Chat : ${cat}. Chien : ${dog}. Lapin : ${rabbit}.`
+    const dog = level + this.barkWeight();
+    const cat = level === 3 ? 2 : 1;
+    const threshold = this.minimum();
+    const ok = dog < threshold && cat >= threshold && (level < 3 || 1 < threshold);
+    const scores = level === 3 ? `Chat : ${cat}. Chien : ${dog}. Lapin : 1.`
       : `Chat : ${cat}. Chien : ${dog}.`;
     this.result(ok, ok ? `Correction réussie. ${scores}`
-      : `${scores} Le chat doit rester positif, les animaux à écarter à zéro ou moins.`);
+      : `${scores} Le chat doit atteindre le seuil de ${threshold} et les autres rester en dessous.`);
   }
 
   private predictAnimal(animal: Animal, furWeight: number, barkWeight: number) {
@@ -190,8 +190,9 @@ export class Bonus {
       this.result(false, 'Deux écritures différentes. Entraîne d’abord le neurone de ton groupe pour les comparer.');
       return;
     }
-    const scores = [first, second].map(pixels => dot(neuron.weights, pixels, neuron.bias));
-    this.result(true, `Le neurone reconnaît le ${this.group()} sur ${scores.filter(score => score > 0).length} dessin(s) sur 2. Scores : ${scores.join(' et ')}.`);
+    const threshold = 1 - neuron.bias;
+    const scores = [first, second].map(pixels => dot(neuron.weights, pixels, 0));
+    this.result(true, `Le neurone reconnaît le ${this.group()} sur ${scores.filter(score => score >= threshold).length} dessin(s) sur 2. Points : ${scores.join(' et ')}. Seuil : ${threshold}.`);
   }
 
   verifyShift() {

@@ -47,9 +47,9 @@
       }
       @case (3) {
         @switch (currentLevel) {
-          @case (1) {<p>Le chat et le chien partent avec un score de 1. Seul le chien aboie. Choisis le poids d’« Aboie » pour écarter le chien.</p>}
-          @case (2) {<p>Le chat part de 1 et le chien de 2. Essaie un poids assez négatif pour écarter le chien.</p>}
-          @case (3) {<p>Le chat part de 2, le chien de 3 et le lapin de 1. Garde le chat positif et ramène les deux autres à zéro ou moins. La correction du score de départ ajoute ou retire le même nombre de points à chaque animal.</p>}
+          @case (1) {<p>Le chat et le chien partent avec un score de 1. Seul le chien aboie. Le seuil vaut 1. Choisis le poids d’« Aboie » pour que le chien reste sous le seuil.</p>}
+          @case (2) {<p>Le chat part de 1 et le chien de 2. Essaie un poids assez négatif pour que le chien reste sous le seuil de 1.</p>}
+          @case (3) {<p>Le chat part de 2, le chien de 3 et le lapin de 1. Règle le poids d’« Aboie » et le seuil minimum. Seul le chat doit atteindre le seuil.</p>}
         }
         <label>Poids du critère « Aboie »
           <select #bark (change)="barkWeight.set(+bark.value); feedback.set(null)">
@@ -58,9 +58,9 @@
           </select>
         </label>
         @if (currentLevel===3) {
-          <label>Correction du score de départ
-            <select #bonus (change)="biasChange.set(+bonus.value); feedback.set(null)">
-              <option value="0">0</option><option value="-1">−1</option><option value="1">+1</option>
+          <label>Seuil minimum
+            <select #threshold (change)="minimum.set(+threshold.value); feedback.set(null)">
+              <option value="1">1</option><option value="2">2</option><option value="3">3</option>
             </select>
           </label>
         }
