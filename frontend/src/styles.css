@@ -3,3 +3,10 @@
 input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} label{display:block;margin:12px 0} img{max-width:100%}
 .brand{display:flex;align-items:center;gap:16px}
 .brand img{width:clamp(48px,12vw,72px);height:auto;flex:none}
+
+.animal-portrait{width:min(100%,230px);margin:12px 0 16px}
+.animal-portrait img{display:block;width:100%;height:auto;border-radius:16px;background:#f4f3ed}
+.animal-portrait figcaption{font-weight:700;margin-top:6px}
+.animal-portrait figcaption span{color:#176b63;margin-left:6px}
+.bonus-portraits{display:flex;gap:12px}
+.bonus-portraits animal-portrait{width:min(50%,180px)}

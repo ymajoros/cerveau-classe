@@ -1,12 +1,8 @@
 import {Component, computed, input, signal} from '@angular/core';
 import {PixelGrid} from './grid';
 
-interface Animal {
-  name: string;
-  icon: string;
-  x: number[];
-  kind: number;
-}
+import {Animal, bonusMouse} from './animals';
+import {AnimalPortrait} from './animal-portrait';
 
 interface Neuron {
   group: number;
@@ -20,13 +16,13 @@ const dot = (weights: number[], pixels: number[], bias: number) =>
 
 @Component({
   selector: 'class-bonus',
-  imports: [PixelGrid],
+  imports: [PixelGrid, AnimalPortrait],
   templateUrl: './bonus.html',
 })
 export class Bonus {
   phase = input.required<number>();
   features = input.required<string[]>();
-  animals = input.required<Animal[]>();
+  animals = input.required<readonly Animal[]>();
   group = input.required<number>();
   neurons = input.required<Neuron[]>();
 
@@ -41,10 +37,10 @@ export class Bonus {
   offset = signal({x: 0, y: 0});
   feedback = signal<{ok: boolean; message: string} | null>(null);
 
-  candidates = computed(() => [
-    ...this.animals(),
-    {name: 'Souris', icon: '🐭', kind: 4, x: [1, 0, 0, 0, 1]},
-  ]);
+  candidates = computed(() => [...this.animals(), bonusMouse]);
+  firstAnimal = computed(() => this.candidates().find(animal => animal.name === this.first()));
+  secondAnimal = computed(() => this.candidates().find(animal => animal.name === this.second()));
+  testAnimal = computed(() => this.animals().find(candidate => candidate.name === this.animal()));
   shifted = computed(() => {
     const {x, y} = this.offset();
     const result = blank();
@@ -83,8 +79,8 @@ export class Bonus {
   }
 
   verifyPair() {
-    const a = this.candidates().find(animal => animal.name === this.first());
-    const b = this.candidates().find(animal => animal.name === this.second());
+    const a = this.firstAnimal();
+    const b = this.secondAnimal();
     if (!a || !b || a === b) {
       this.result(false, 'Choisis deux animaux différents.');
       return;
@@ -114,7 +110,7 @@ export class Bonus {
   }
 
   verifyClassifier() {
-    const animal = this.animals().find(candidate => candidate.name === this.animal());
+    const animal = this.testAnimal();
     if (!animal) return;
     const [fur, feathers, bark, ears, whiskers] = animal.x;
     const scores = [2 * fur + ears, 3 * bark, 3 * feathers, whiskers];

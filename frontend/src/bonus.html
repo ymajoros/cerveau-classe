@@ -15,6 +15,10 @@
           @for (animal of candidates(); track animal.kind) {<option>{{animal.name}}</option>}
         </select>
       </label>
+      <div class="bonus-portraits">
+        @if (firstAnimal(); as animal) {<animal-portrait [animal]="animal"/>}
+        @if (secondAnimal(); as animal) {<animal-portrait [animal]="animal"/>}
+      </div>
       <button class="primary" (click)="verifyPair()">Vérifier la paire</button>
     }
     @case (2) {
@@ -47,6 +51,7 @@
           @for (candidate of animals(); track candidate.kind) {<option>{{candidate.name}}</option>}
         </select>
       </label>
+      @if (testAnimal(); as candidate) {<animal-portrait [animal]="candidate"/>}
       <button class="primary" [disabled]="!animal()" (click)="verifyClassifier()">Tester le robot</button>
     }
     @case (5) {

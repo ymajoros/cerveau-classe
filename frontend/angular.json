@@ -16,7 +16,7 @@
               "src/styles.css"
             ],
             "outputPath": "dist",
-            "assets": [{"glob": "cerf-veau.webp", "input": "src/assets", "output": "/assets"}],
+            "assets": [{"glob": "*.webp", "input": "src/assets", "output": "/assets"}],
             "allowedCommonJsDependencies": ["qrcode"]
           }
         }
