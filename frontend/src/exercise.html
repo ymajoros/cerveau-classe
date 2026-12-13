@@ -5,36 +5,93 @@
 <div class="row">@for(g of groups;track g){<div class="tile"><b>Groupe {{g}}</b><p>{{state().groups[g]?'Phase '+state().groups[g].phase:'Absent'}} {{state().groups[g]?.done?.[phase()]?'✓':''}}</p><small>{{state().neurons[g]?'Neurone entraîné':'En attente'}}</small>@for(p of participants(g);track $index){<p>{{p.name}} : {{p.phase}}</p>}@if(participants(g).length){<button (click)="removeGroup(g)"><span class="button-icon" aria-hidden="true">×</span>Supprimer le groupe {{g}}</button>}</div>}</div><p>{{state().samples.length}} dessins partagés · {{ranking().length}}/10 neurones entraînés</p></section>
 <section><h2>Mise en commun</h2><p>{{questions[phase()-1]}}</p></section>
 }@else{
-<progress [value]="phase()" max="6"></progress>@if(phase()!==6){<section><h2>{{names[phase()-1]}}</h2>
+<progress [value]="phase()" max="6"></progress>@if(phase()!==6){<section [class.compact-lesson]="phase()>=2&&phase()<=4"><h2>{{names[phase()-1]}}</h2>
 @if(phase()===1){<p>Observe l’animal illustré. Coche les critères qui correspondent à cette image.</p><animal-portrait [animal]="animal()"/>@for(f of features;track $index){<label><input type="checkbox" [checked]="checks()[$index]===1" (change)="check($index,$any($event.target).checked)">{{f}}</label>}<button class="primary" (click)="eyes()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier</button>}
 @if(phase()>=2&&phase()<=4){
-  <animal-portrait [animal]="animal()" [selectable]="true" [expanded]="animalSelector()" (choose)="animalSelector.set(!animalSelector())"/>
-  @if(animalSelector()){
-    <label for="animal-selector">Animal à afficher</label>
-    <select id="animal-selector" (change)="selectAnimal(+$any($event.target).value)">
-      @for(option of animals;track option.kind){<option [value]="option.kind" [selected]="option.kind===idx()">{{option.name}}</option>}
-    </select>
-  }
-  <div class="animal-navigation">
-    <button (click)="previous()"><span class="button-icon" aria-hidden="true">←</span>Animal précédent</button>
-    <button (click)="next()"><span class="button-icon" aria-hidden="true">→</span>Animal suivant</button>
+  <div class="animal-toolbar">
+    <animal-portrait [animal]="animal()" [selectable]="true" [expanded]="animalSelector()" (choose)="animalSelector.set(!animalSelector())"/>
+    <div>
+      <div class="animal-navigation">
+        <button aria-label="Animal précédent" (click)="previous()">←</button>
+        <button aria-label="Animal suivant" (click)="next()">→</button>
+      </div>
+      @if(animalSelector()){
+        <select id="animal-selector" aria-label="Animal à afficher" (change)="selectAnimal(+$any($event.target).value)">
+          @for(option of animals;track option.kind){<option [value]="option.kind" [selected]="option.kind===idx()">{{option.name}}</option>}
+        </select>
+      }
+    </div>
   </div>
+  <table class="neuron-table" aria-label="Des entrées à la sortie">
+    <thead><tr>
+      <th scope="col">Entrées</th>
+      @if(phase()===4){
+        @for(a of animals;track a.kind){<th scope="col">{{a.name}}</th>}
+      }@else{
+        <th scope="col">Poids</th><th scope="col">Points</th>
+      }
+    </tr></thead>
+    <tbody>
+      @for(feature of features;track feature;let i=$index){
+        <tr [class.inactive-input]="!animal().x[i]">
+          <th scope="row"><span>{{feature}}</span><small>{{animal().x[i]?'✓ Oui':'— Non'}}</small></th>
+          @if(phase()===4){
+            @for(a of animals;track a.kind){<td>{{animal().x[i]*multi()[a.kind][i]}}</td>}
+          }@else{
+            <td><div class="number-control">
+              @if(phase()===2){<button [attr.aria-label]="'Diminuer le poids : '+feature" (click)="adjust(i,-1)">−</button>}
+              <strong>{{w()[i]}}</strong>
+              @if(phase()===2){<button [attr.aria-label]="'Augmenter le poids : '+feature" (click)="adjust(i,1)">+</button>}
+            </div></td>
+            <td class="table-points">{{animal().x[i]*w()[i]}}</td>
+          }
+        </tr>
+      }
+      @if(phase()===4){
+        <tr><th scope="row">Points de départ</th>@for(a of animals;track a.kind){<td>{{multiBias()[a.kind]}}</td>}</tr>
+      }
+    </tbody>
+    <tfoot><tr><th scope="row">↓ Total</th>
+      @if(phase()===4){
+        @for(a of animals;track a.kind){
+          <td [class.winning-score]="winning()===a.kind">{{scores()[a.kind]}}</td>
+        }
+      }@else{
+        <td></td><td>{{animalScore()}}</td>
+      }
+    </tr></tfoot>
+  </table>
 }
-@if(phase()===2||phase()===3){<p>Mission : reconnaître les chats. Le robot additionne les poids des critères marqués « Oui ». Si le total atteint le seuil minimum, il répond « Chat ».</p><div class="row">@for(f of features;track $index){<div class="tile">{{f}}<p class="feature-value" [class.good]="animal().x[$index]===1">
-  <span aria-hidden="true">{{animal().x[$index]===1?'✓':'—'}}</span>
-  {{animal().x[$index]===1?'Oui (1)':'Non (0)'}}
-</p><b>Poids : {{w()[$index]}}</b>@if(phase()===2){<div><button [attr.aria-label]="'Diminuer le poids : '+f" (click)="adjust($index,-1)">−</button><button [attr.aria-label]="'Augmenter le poids : '+f" (click)="adjust($index,1)">+</button></div>}</div>}</div><p>Seuil minimum : {{animalThreshold()}} @if(phase()===2){<button aria-label="Diminuer le seuil minimum" (click)="adjustThreshold(-1)">−</button><button aria-label="Augmenter le seuil minimum" (click)="adjustThreshold(1)">+</button>}</p><div class="robot-answer" aria-live="polite">
-  <p>Le robot répond</p>
-  <strong [class.is-chat]="isCat()">{{isCat()?'Chat':'Pas chat'}}</strong>
-  <p>{{animalScore()}} point(s) · seuil {{animalThreshold()}}</p>
-</div>@if(phase()===2){<p>Vérifie si les mêmes réglages fonctionnent pour le chat, le chien, l’oiseau et le lapin.</p><button class="primary" aria-controls="animal-test-results" (click)="testAnimals()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier mes réglages</button>}@else{
-  <p><strong>La bonne réponse est « {{animal().kind===0?'Chat':'Pas chat'}} ».</strong> Que faut-il changer ?</p>
-  <correction-choices [activeDescription]="'Les points changent seulement pour les critères « Oui » : '+activeCriteria()+'.'"
-    [currentThreshold]="animalThreshold()" [(weight)]="weightCorrection" [(threshold)]="thresholdCorrection"/>
-  <button class="primary" (click)="learnAnimal()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier la correction</button>
-}}
-
-@if(phase()===4){<p>Quatre neurones se disputent la réponse. Celui qui a le plus de points gagne.</p><div class="row">@for(a of animals;track a.kind){<div class="tile">{{a.name}}<h2>{{scores()[a.kind]}}</h2><p>Points de départ : {{multiBias()[a.kind]}}</p>{{winning()===a.kind?'Gagnant':''}}<button (click)="learnMulti(a.kind)">Choisir {{a.name.toLowerCase()}}</button></div>}</div><button class="primary" aria-controls="animal-test-results" (click)="testAnimals()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier les réponses du robot</button>}
+@if(phase()===2||phase()===3){
+  <div class="neuron-output" aria-live="polite">
+    <div><small>Sortie du robot</small><strong>{{isCat()?'Chat':'Pas chat'}}</strong></div>
+    <div><small>Seuil minimum</small><div class="number-control">
+      @if(phase()===2){<button aria-label="Diminuer le seuil minimum" (click)="adjustThreshold(-1)">−</button>}
+      <strong>{{animalThreshold()}}</strong>
+      @if(phase()===2){<button aria-label="Augmenter le seuil minimum" (click)="adjustThreshold(1)">+</button>}
+    </div></div>
+    <small class="output-explanation">{{animalScore()}} {{isCat()?'atteint':'n’atteint pas'}} le seuil de {{animalThreshold()}}.</small>
+  </div>
+  @if(phase()===2){
+    <button class="primary" aria-controls="animal-test-results" (click)="testAnimals()">✓ Vérifier les 4 animaux</button>
+  }@else{
+    <p class="compact-instruction">Bonne réponse <strong>{{animal().kind===0?'Chat':'Pas chat'}}</strong></p>
+    <correction-choices [compact]="true" [activeDescription]="'Les points changent seulement pour les critères « Oui » : '+activeCriteria()+'.'"
+      [currentThreshold]="animalThreshold()" [(weight)]="weightCorrection" [(threshold)]="thresholdCorrection"/>
+    <button class="primary" (click)="learnAnimal()">✓ Vérifier la correction</button>
+  }
+}
+@if(phase()===4){
+  <div class="neuron-output" aria-live="polite">
+    <div><small>Sortie du robot</small><strong>{{animals[winning()].name}}</strong></div>
+    <small>Le plus grand total gagne.</small>
+  </div>
+  <p class="compact-instruction">Quel animal vois-tu ?</p>
+  <div class="answer-options">
+    @for(a of animals;track a.kind){<button (click)="learnMulti(a.kind)" [attr.aria-label]="'Choisir '+a.name.toLowerCase()">{{a.name}}</button>}
+  </div>
+  <button class="primary" aria-controls="animal-test-results" (click)="testAnimals()">✓ Vérifier les 4 animaux</button>
+}
 @if(phase()===2||phase()===4){
   <div id="animal-test-results" aria-live="polite">
     @if(showAnimalResults()){
@@ -84,11 +141,40 @@
 }
 @if(done()[phase()]){<p class="good">✓ Mission terminée</p>}</section>}
 }
-@if(phase()===6&&!teacher()){<section><h2>Le cerveau collectif</h2><p>Dessine un chiffre inconnu. Les neurones votent avec leur score normalisé.</p><button [class.primary]="mode()===1" (click)="mode.set(1)"><span class="button-icon" aria-hidden="true">✎</span>Crayon</button><button [class.primary]="mode()===0" (click)="mode.set(0)"><span class="button-icon" aria-hidden="true">⌫</span>Gomme</button><button (click)="fresh()"><span class="button-icon" aria-hidden="true">↺</span>Effacer</button><pixel-grid [values]="pixels()" [mode]="mode()" (changed)="pixels.set($event)"/><h2>{{ranking().length!==10?'Cerveau incomplet : '+ranking().length+'/10':!pixels().includes(1)?'À toi de dessiner !':'Prédiction : '+ranking()[0].g}}</h2>@for(s of ranking();track s.g){<p>Neurone {{s.g}} : {{s.s.toFixed(2)}}</p>}
-<button type="button" (click)="showHint()">Indice</button>
-@if(exerciseHint()){<p role="status" class="exercise-hint">{{exerciseHint()}}</p>}
-<p role="status" class="exercise-feedback">{{msg()}}</p>
-</section>}
+@if(phase()===6&&!teacher()){
+  <section class="compact-lesson">
+    <h2>Le cerveau collectif</h2>
+    <div class="collective-flow">
+      <div>
+        <h3>Entrée</h3>
+        <p>Dessine un chiffre.</p>
+        <pixel-grid [values]="pixels()" [mode]="mode()" (changed)="pixels.set($event)"/>
+        <div class="drawing-tools">
+          <button [class.primary]="mode()===1" [attr.aria-pressed]="mode()===1" aria-label="Crayon" (click)="mode.set(1)">✎</button>
+          <button [class.primary]="mode()===0" [attr.aria-pressed]="mode()===0" aria-label="Gomme" (click)="mode.set(0)">⌫</button>
+          <button aria-label="Effacer" (click)="fresh()">↺</button>
+        </div>
+      </div>
+      <div class="collective-scores">
+        <h3>Scores → Sortie</h3>
+        <p aria-live="polite">
+          @if(ranking().length!==10){ {{ranking().length}}/10 neurones prêts}
+          @else if(!pixels().includes(1)){En attente du dessin}
+          @else{Prédiction <strong>{{ranking()[0].g}}</strong>}
+        </p>
+        <ul aria-label="Scores des neurones">
+          @for(s of ranking();track s.g){
+            <li [class.winning-score]="$first&&ranking().length===10&&pixels().includes(1)"><strong>{{s.g}}</strong><span>{{s.s.toFixed(2)}}</span></li>
+          }
+        </ul>
+        <small>Le score le plus haut gagne.</small>
+      </div>
+    </div>
+    <button type="button" (click)="showHint()">Indice</button>
+    @if(exerciseHint()){<p role="status" class="exercise-hint">{{exerciseHint()}}</p>}
+    <p role="status" class="exercise-feedback">{{msg()}}</p>
+  </section>
+}
 @if(!teacher()){
   @for(step of [phase()]; track step){
     <class-bonus [phase]="step" [features]="features" [animals]="animals" [group]="group()" [neurons]="bonusNeurons()"/>
