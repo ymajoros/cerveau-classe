@@ -1,5 +1,6 @@
 import {Component,computed,signal,input,OnInit,OnDestroy} from '@angular/core';
 import {PixelGrid} from './grid';
+import {Bonus} from './bonus';
 export interface Session {code:string;id:string;name:string;group:number;token?:string}
 interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:string;test:boolean}
 interface Neuron {group:number;weights:number[];bias:number;count:number}
@@ -8,16 +9,15 @@ interface State {phase:number;groups:Record<number,Progress>;neurons:Record<numb
 const zeros=(n:number)=>Array<number>(n).fill(0);
 const sum=(w:number[],x:number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
-@Component({selector:'class-exercise',imports:[PixelGrid],templateUrl:'./exercise.html'})
+@Component({selector:'class-exercise',imports:[PixelGrid,Bonus],templateUrl:'./exercise.html'})
 export class Exercise implements OnInit,OnDestroy {
  session=input.required<Session>(); teacher=input(false);
  names=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
  questions=['Quelles informations avons-nous gardées ou perdues ?','Comment les poids influencent-ils la décision ?','Pourquoi ne corrige-t-on que les entrées actives ?','Deux animaux différents peuvent-ils avoir les mêmes entrées ?','Pourquoi faut-il des exemples positifs et négatifs ?','Pourquoi le cerveau peut-il encore se tromper ?'];
- challenges=['Trouve deux animaux que les mêmes entrées ne distinguent pas.','Reconnais un chat sans le poids des poils.','Pourquoi un poids négatif est-il utile ?','Trouve un animal qui trompe les neurones.','Teste une écriture différente.','Dessine un chiffre décalé.'];
  groups=Array.from({length:10},(_,i)=>i); features=['Des poils','Des plumes','Aboie','Oreilles pointues','Moustaches'];
  animals=[{icon:'🐱',name:'Chat',x:[1,0,0,1,1],kind:0},{icon:'🐶',name:'Chien',x:[1,0,1,0,0],kind:1},{icon:'🐦',name:'Oiseau',x:[0,1,0,0,0],kind:2},{icon:'🐰',name:'Lapin',x:[1,0,0,0,1],kind:3}];
  state=signal<State>({phase:1,groups:{},neurons:{},samples:[],participants:[]}); phase=computed(()=>this.state().phase); group=computed(()=>this.session().group); idx=signal(0); animal=computed(()=>this.animals[this.idx()%4]); checks=signal(zeros(this.features.length)); w=signal(zeros(this.features.length)); b=signal(0); multi=signal(Array.from({length:4},()=>zeros(this.features.length))); multiBias=signal(zeros(4)); weightCorrection=signal<number|null>(null); bonusCorrection=signal<number|null>(null); scores=computed(()=>this.multi().map((w,i)=>sum(w,this.animal().x,this.multiBias()[i]))); winning=computed(()=>winner(this.scores())); animalScore=computed(()=>sum(this.w(),this.animal().x,this.b()));
- pixels=signal(zeros(64)); mode=signal(1); label=signal(0); current=signal<string|null>(null); history=computed(()=>this.state().samples.filter(s=>s.group===this.group()&&s.id)); at=computed(()=>this.history().findIndex(s=>s.id===this.current())); neuron=computed(()=>this.state().neurons[this.group()]); weights=computed(()=>this.neuron()?.weights??zeros(64)); bias=computed(()=>this.neuron()?.bias??0); score=computed(()=>sum(this.weights(),this.pixels(),this.bias())); ranking=computed(()=>Object.values(this.state().neurons).map(n=>({g:n.group,s:sum(n.weights,this.pixels(),n.bias)/Math.max(1,Math.hypot(...n.weights))})).sort((a,b)=>b.s-a.s));
+ pixels=signal(zeros(64)); mode=signal(1); label=signal(0); current=signal<string|null>(null); history=computed(()=>this.state().samples.filter(s=>s.group===this.group()&&s.id)); at=computed(()=>this.history().findIndex(s=>s.id===this.current())); neuron=computed(()=>this.state().neurons[this.group()]); weights=computed(()=>this.neuron()?.weights??zeros(64)); bias=computed(()=>this.neuron()?.bias??0); score=computed(()=>sum(this.weights(),this.pixels(),this.bias())); bonusNeurons=computed(()=>Object.values(this.state().neurons)); ranking=computed(()=>Object.values(this.state().neurons).map(n=>({g:n.group,s:sum(n.weights,this.pixels(),n.bias)/Math.max(1,Math.hypot(...n.weights))})).sort((a,b)=>b.s-a.s));
  msg=signal(''); busy=signal(false); done=signal<Record<number,boolean>>({}); seen=0; eyesCount=0; private timer?:ReturnType<typeof setInterval>; private polling=false; private destroyed=false;
  async ngOnInit(){this.label.set(this.group());await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll(),1500);}
  ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);}

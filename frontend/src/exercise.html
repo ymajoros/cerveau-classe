@@ -16,7 +16,12 @@
 @if(current()){<button [disabled]="busy()" (click)="editExample(false)">Corriger le chiffre</button><button [disabled]="busy()" (click)="editExample(true)">Supprimer cet exemple</button>}@else{<fieldset><legend>Correction des poids actifs</legend>@for(d of [-1,0,1];track d){<button [attr.aria-pressed]="weightCorrection()===d" [class.primary]="weightCorrection()===d" (click)="weightCorrection.set(d)">{{d>0?'+1':d}}</button>}</fieldset>
 <fieldset><legend>Correction du bonus permanent</legend>@for(d of [-1,0,1];track d){<button [attr.aria-pressed]="bonusCorrection()===d" [class.primary]="bonusCorrection()===d" (click)="bonusCorrection.set(d)">{{d>0?'+1':d}}</button>}</fieldset><button class="primary" [disabled]="busy()||weightCorrection()===null||bonusCorrection()===null" (click)="learnDigit()">Enregistrer la correction</button>}
 <details><summary>Voir les 64 poids</summary><pixel-grid [values]="weights()" [weights]="true"/></details><p>{{history().length}} exemples enregistrés</p><button [disabled]="busy()||!history().length||at()===0" (click)="browse(-1)">← Précédent</button>{{at()<0?'Nouveau dessin':(at()+1)+' / '+history().length}}<button [disabled]="busy()||at()<0" (click)="browse(1)">Suivant →</button><button [disabled]="busy()" (click)="fresh()">Nouveau dessin</button><button class="primary" (click)="complete()">Mission terminée</button>}
-@if(done()[phase()]){<p class="good">✓ Mission terminée</p>}</section><section><details><summary>Défi bonus</summary><p>{{challenges[phase()-1]}}</p></details></section>
+@if(done()[phase()]){<p class="good">✓ Mission terminée</p>}</section>
 }
 @if(phase()===6){<section><h2>Le cerveau collectif</h2><p>Dessine un chiffre inconnu. Les neurones votent avec leur score normalisé.</p><button [class.primary]="mode()===1" (click)="mode.set(1)">Crayon</button><button [class.primary]="mode()===0" (click)="mode.set(0)">Gomme</button><button (click)="fresh()">Effacer</button><pixel-grid [values]="pixels()" [mode]="mode()" (changed)="pixels.set($event)"/><h2>{{ranking().length!==10?'Cerveau incomplet : '+ranking().length+'/10':!pixels().includes(1)?'À toi de dessiner !':'Prédiction : '+ranking()[0].g}}</h2>@for(s of ranking();track s.g){<p>Neurone {{s.g}} : {{s.s.toFixed(2)}}</p>}</section>}
+@if(!teacher()){
+  @for(step of [phase()]; track step){
+    <class-bonus [phase]="step" [features]="features" [animals]="animals" [group]="group()" [neurons]="bonusNeurons()"/>
+  }
+}
 <p role="status">{{msg()}}</p>
