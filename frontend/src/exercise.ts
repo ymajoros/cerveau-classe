@@ -1,6 +1,7 @@
 import {Component,computed,signal,input,OnInit,OnDestroy} from '@angular/core';
 import {PixelGrid} from './grid';
 import {Bonus} from './bonus';
+import {CorrectionChoices} from './correction-choices';
 import {AnimalPortrait} from './animal-portrait';
 import {animalFeatures, lessonAnimals} from './animals';
 export interface Session {code:string;id:string;name:string;group:number;token?:string}
@@ -11,7 +12,7 @@ interface State {phase:number;groups:Record<number,Progress>;neurons:Record<numb
 const zeros=(n:number)=>Array<number>(n).fill(0);
 const sum=(w:number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
-@Component({selector:'class-exercise',imports:[PixelGrid,Bonus,AnimalPortrait],templateUrl:'./exercise.html'})
+@Component({selector:'class-exercise',imports:[PixelGrid,Bonus,AnimalPortrait,CorrectionChoices],templateUrl:'./exercise.html'})
 export class Exercise implements OnInit,OnDestroy {
  session=input.required<Session>(); teacher=input(false);
  names=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
@@ -20,6 +21,19 @@ export class Exercise implements OnInit,OnDestroy {
  animals=lessonAnimals;
  state=signal<State>({phase:1,groups:{},neurons:{},samples:[],participants:[]}); phase=computed(()=>this.state().phase); group=computed(()=>this.session().group); idx=signal(0); animal=computed(()=>this.animals[this.idx()]); animalSelector=signal(false); checks=signal(zeros(this.features.length)); w=signal(zeros(this.features.length)); animalThreshold=signal(1); multi=signal(Array.from({length:4},()=>zeros(this.features.length))); multiBias=signal(zeros(4)); weightCorrection=signal<number|null>(null); thresholdCorrection=signal<number|null>(null); scores=computed(()=>this.multi().map((w,i)=>sum(w,this.animal().x,this.multiBias()[i]))); winning=computed(()=>winner(this.scores())); animalScore=computed(()=>sum(this.w(),this.animal().x)); isCat=computed(()=>this.animalScore()>=this.animalThreshold());
  showAnimalResults=signal(false);
+ activeCriteria=computed(()=>this.features.filter((_,index)=>this.animal().x[index]===1).join(', '));
+ exerciseHint=signal('');
+ showHint(){
+  const hints=[
+   'Regarde les oreilles, le museau et ce qui couvre le corps. Le « Ouaf ! » t’aide à repérer qui aboie.',
+   'Cherche un indice qui distingue le chat. Seuls les critères marqués « Oui » donnent des points.',
+   'Si le robot doit dire « Chat » plus facilement, ajoute des points et baisse le seuil. Pour l’aider à dire « Pas chat », fais l’inverse.',
+   'Nomme d’abord l’animal que tu vois. Tu peux ensuite comparer le nom que tu as choisi et celui annoncé par le robot.',
+   'Ton robot surveille un seul chiffre. Il doit dire « oui » si c’est le chiffre de ton groupe et « non » pour les autres.',
+   'Essaie de placer le même chiffre à un autre endroit de la grille. Compare ce que le cerveau répond.',
+  ];
+  this.exerciseHint.set(hints[this.phase()-1]);
+ }
  animalChecks=computed(()=>this.animals.map(animal=>{
   const score=sum(this.w(),animal.x);
   const expected=animal.kind===0?'Chat':'Pas chat';
@@ -37,7 +51,7 @@ export class Exercise implements OnInit,OnDestroy {
  ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);}
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
- async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===3){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);this.seen=0;}if(!this.teacher())void this.report();}}
+ async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===3){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){if(this.polling||this.busy())return;this.polling=true;try{await this.refresh();}catch{this.msg.set('Connexion perdue. Nouvelle tentative automatique.');}finally{this.polling=false;}}
  async report(){try{await this.post('progress',{group:this.group(),phase:this.phase(),done:this.done(),seen:this.seen});}catch{this.msg.set('Progression non enregistrée.');}}
  async openPhase(phase:number){try{await this.post('phase',{phase});await this.refresh();}catch{this.msg.set('Changement de phase impossible.');}}
@@ -61,7 +75,7 @@ export class Exercise implements OnInit,OnDestroy {
  next(){this.selectAnimal(this.idx()+1);}
  previous(){this.selectAnimal(this.idx()-1);}
  check(i:number,v:boolean){this.checks.update(a=>a.map((x,j)=>j===i?Number(v):x));}
- eyes(){if(this.checks().every((v,i)=>v===this.animal().x[i])){if(++this.eyesCount>=4)this.complete();else{this.next();this.msg.set('Bravo ! Animal suivant.');}}else this.msg.set('Observe encore les caractéristiques.');}
+ eyes(){if(this.checks().every((v,i)=>v===this.animal().x[i])){if(++this.eyesCount>=4)this.complete();else{this.next();this.msg.set('Bravo ! Animal suivant.');}}else{const differences=this.checks().filter((value,i)=>value!==this.animal().x[i]).length;this.msg.set(differences===1?'Il reste un critère à revoir. Essaie encore.':`Il reste ${differences} critères à revoir. Essaie encore.`);}}
  adjust(i:number,d:number){this.showAnimalResults.set(false);this.w.update(a=>a.map((v,j)=>v+(i===j?d:0)));}
  adjustThreshold(d:number){this.showAnimalResults.set(false);this.animalThreshold.update(threshold=>threshold+d);}
  animalOK(){return this.animalChecks().every(result=>result.ok);}
@@ -69,11 +83,48 @@ export class Exercise implements OnInit,OnDestroy {
   this.showAnimalResults.set(true);
   if(this.testResults().every(result=>result.ok))this.complete();
  }
- learnAnimal(){const a=this.animal(),d=this.weightCorrection(),threshold=this.thresholdCorrection();const expected=Number(a.kind===0)-Number(this.isCat());if(d!==expected||threshold!==-expected){this.msg.set('Vérifie la correction des poids actifs et du seuil minimum.');return;}this.w.update(w=>w.map((v,i)=>v+d*a.x[i]));this.animalThreshold.update(value=>value+threshold);this.resetCorrection();if(++this.seen>=4&&this.animalOK())this.complete();else{this.next();this.msg.set('Correction validée.');}}
- learnMulti(t:number){const a=this.animal(),p=this.winning();if(t!==a.kind){this.msg.set('Quel est vraiment cet animal ?');return;}if(p!==t){this.showAnimalResults.set(false);this.multi.update(m=>m.map((w,j)=>w.map((v,i)=>v+(j===t?1:j===p?-1:0)*a.x[i])));this.multiBias.update(b=>b.map((v,j)=>v+(j===t?1:j===p?-1:0)));}this.next();}
+ private correctionIsValid(expected:number){
+  const weight=this.weightCorrection(), threshold=this.thresholdCorrection();
+  if(weight===null||threshold===null){
+   this.msg.set('Choisis une réponse pour les poids et une pour le seuil.');
+   return false;
+  }
+  if(weight!==expected){
+   this.msg.set(expected===0?'Le robot a déjà la bonne réponse. Garde les poids.':expected>0?'Le robot doit dire « oui » plus facilement. Ajoute des points aux indices présents.':'Le robot dit « oui » alors qu’il devrait dire « non ». Retire des points aux indices présents.');
+   return false;
+  }
+  if(threshold!==-expected){
+   this.msg.set(expected===0?'Les poids sont bons. Garde aussi le seuil.':expected>0?'Le choix des poids est bon. Baisse aussi le seuil pour aider le robot à dire « oui ».':'Le choix des poids est bon. Monte aussi le seuil pour rendre le « oui » plus difficile.');
+   return false;
+  }
+  return true;
+ }
+ learnAnimal(){
+  const a=this.animal();
+  const expected=Number(a.kind===0)-Number(this.isCat());
+  if(!this.correctionIsValid(expected))return;
+  this.w.update(w=>w.map((v,i)=>v+expected*a.x[i]));
+  this.animalThreshold.update(value=>value-expected);
+  if(++this.seen>=4&&this.animalOK())this.complete();
+  else{
+   this.next();
+   this.msg.set(expected===0?`Exact, le robot avait déjà reconnu ${a.name.toLowerCase()}.`:`Correction appliquée pour ${a.name.toLowerCase()}. Essaie avec l’animal suivant.`);
+  }
+ }
+ learnMulti(t:number){
+  const a=this.animal(),p=this.winning();
+  if(t!==a.kind){this.msg.set(`Tu as choisi « ${this.animals[t].name} ». Regarde le portrait et essaie encore.`);return;}
+  if(p!==t){
+   this.showAnimalResults.set(false);
+   this.multi.update(m=>m.map((w,j)=>w.map((v,i)=>v+(j===t?1:j===p?-1:0)*a.x[i])));
+   this.multiBias.update(b=>b.map((v,j)=>v+(j===t?1:j===p?-1:0)));
+  }
+  this.next();
+  this.msg.set(p===t?`Exact, c’était bien « ${a.name} ». Le robot avait trouvé aussi.`:`Exact, c’était bien « ${a.name} ». Le robot a corrigé ses points.`);
+ }
  fresh(){this.resetCorrection();this.current.set(null);this.pixels.set(zeros(64));this.label.set(this.group());}
  browse(d:number){const h=this.history(),i=Math.max(0,(this.at()<0?h.length:this.at())+d);if(i>=h.length||!h.length){this.fresh();return;}const e=h[i];this.current.set(e.id??null);this.pixels.set([...e.pixels]);this.label.set(e.digit);}
  async editExample(del:boolean){if(this.busy()||!this.current()||(del&&!confirm('Supprimer ce dessin ?')))return;this.busy.set(true);try{await this.post('edit-example',{id:this.current(),digit:this.label(),delete:del});await this.refresh();this.fresh();this.msg.set('Neurone recalculé.');}catch{this.msg.set('Modification non enregistrée.');}finally{this.busy.set(false);}}
- async learnDigit(){const d=this.weightCorrection();if(this.busy()||this.current())return;if(!this.pixels().some(Boolean)){this.msg.set('Dessine d’abord.');return;}const expected=Number(this.label()===this.group())-Number(this.isDigit());if(d!==expected||this.thresholdCorrection()!==-expected){this.msg.set('Vérifie la correction des poids actifs et du seuil minimum.');return;}this.busy.set(true);try{await this.post('train',{digit:this.label(),pixels:this.pixels(),correction:d});await this.refresh();this.seen++;this.fresh();this.msg.set('Exemple enregistré ! Dessine le suivant.');void this.report();}catch{await this.refresh().catch(()=>{});this.msg.set('Vérifie le nouveau score : enregistrement impossible ou neurone modifié.');}finally{this.busy.set(false);}}
+ async learnDigit(){if(this.busy()||this.current())return;if(!this.pixels().some(Boolean)){this.msg.set('Dessine d’abord.');return;}const expected=Number(this.label()===this.group())-Number(this.isDigit());if(!this.correctionIsValid(expected))return;this.busy.set(true);try{await this.post('train',{digit:this.label(),pixels:this.pixels(),correction:expected});await this.refresh();this.seen++;this.fresh();this.msg.set('Exemple enregistré ! Dessine le suivant.');void this.report();}catch{await this.refresh().catch(()=>{});this.msg.set('Vérifie le nouveau score : enregistrement impossible ou neurone modifié.');}finally{this.busy.set(false);}}
  participants(g:number){return this.state().participants.filter(p=>p.group===g);}
 }

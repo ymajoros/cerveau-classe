@@ -56,8 +56,22 @@ export class Bonus {
     return result;
   });
 
+  hint = signal('');
+  showHint() {
+    const hints = [
+      ['Regarde du côté des petits animaux à poils avec des moustaches.', 'Compare deux animaux qui se ressemblent. Vérifie chaque critère à tour de rôle.', 'Compare les oreilles du chat avec celles d’un animal qui a aussi des poils et des moustaches.'],
+      ['Cherche un indice présent seulement chez le chat.', 'Tu peux donner un poids positif à un indice du chat et à un indice de l’oiseau.', 'Regarde le museau des trois animaux à poils. Qu’ont-ils en commun ?'],
+      ['Un poids négatif retire des points à l’animal qui aboie.', 'Il faut retirer assez de points pour passer sous le seuil de 1.', 'Si un animal ne peut pas perdre de points avec « Aboie », essaie de monter le seuil.'],
+      ['Essaie un animal à poils avec des moustaches qui n’est pas le chat.', 'Observe ce que le robot répond aux animaux à poils.', 'Essaie un poids plus petit pour que les poils comptent moins dans le choix du robot.'],
+      ['Modifie un trait de ta première écriture dans la seconde grille.', 'Change la place d’une case sans en ajouter ni en retirer.', 'Garde la forme du chiffre et enlève quelques pixels à ses extrémités.'],
+      ['Dessine au milieu de la grille pour avoir de la place autour du chiffre.', 'Une flèche horizontale puis une verticale suffit pour partir en diagonale.', 'Dessine un petit chiffre loin du bord pour pouvoir avancer de trois cases.'],
+    ];
+    this.hint.set(hints[this.phase()-1][this.level()-1]);
+  }
+
   nextChallenge() {
     if (this.level() >= 3 || !this.feedback()?.ok) return;
+    this.hint.set('');
     this.first.set('');
     this.second.set('');
     this.animal.set('');

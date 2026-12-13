@@ -142,6 +142,8 @@
       }
     }
 
+    <button type="button" (click)="showHint()">Indice</button>
+    @if (hint()) {<p role="status" class="exercise-hint">{{hint()}}</p>}
     @if (feedback(); as result) {
       <p role="status" [class.good]="result.ok" [class.bad]="!result.ok"><strong>{{result.ok ? 'Validé.' : 'À réessayer.'}}</strong> {{result.message}}</p>
       @if (result.ok && level()<3) {
