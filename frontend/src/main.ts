@@ -8,6 +8,7 @@ interface TeacherAccess {
 }
 
 const storageKey = 'cerveau.teacher';
+const studentStorageKey = 'cerveau.student';
 function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
   return typeof code === 'string' && /^\d{6}$/.test(code)
     && typeof token === 'string' && /^[a-f0-9-]{36}$/.test(token)
@@ -17,7 +18,7 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
 
 @Component({selector:'app-root',imports:[Exercise],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>10 équipes, une IA</div></header><main>
 @if(!joined()){<section><h2>{{teacher?'Créer une classe':'Rejoindre une classe'}}</h2>
-@if(!teacher){<label>Code de classe <input #c [value]="code" maxlength="12" autocomplete="off"></label><label>Pseudonyme <input #n maxlength="40" autocomplete="off"></label><label>Groupe <select #g>@for(i of groups;track i){<option>{{i}}</option>}</select></label><button class="primary" (click)="join(c.value,n.value,+g.value)">Commencer</button><p><a href="/?animateur">Espace animateur</a></p>}
+@if(!teacher){<label>Code de classe <input #c [value]="code" maxlength="12" autocomplete="off"></label><label>Pseudonyme <input #n maxlength="40" autocomplete="off"></label><label>Groupe <select #g>@for(i of groups;track i){<option [value]="i" [selected]="i===suggestedGroup">{{i}}</option>}</select></label><button class="primary" (click)="join(c.value,n.value,+g.value)">Commencer</button><p><a href="/?animateur">Espace animateur</a></p>}
 @else{
   @if(saved();as previous){<button class="primary" [disabled]="busy()" (click)="resume(previous)">Reprendre la classe {{previous.code}}</button>}
   <button [class.primary]="!saved()" [disabled]="busy()" (click)="create()">Créer une classe</button>
@@ -43,9 +44,13 @@ class App {
   readonly showRecovery = signal(false);
   code = new URLSearchParams(location.search).get('classe') || '';
   link = '';
+  suggestedGroup = 0;
 
   constructor() {
-    if (!this.teacher) return;
+    if (!this.teacher) {
+      this.restoreStudentSelection();
+      return;
+    }
     try {
       const previous = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
       this.saved.set(parseAccess(previous?.code, previous?.token));
@@ -142,12 +147,30 @@ class App {
     }
   }
 
+  private restoreStudentSelection() {
+    try {
+      const previous = JSON.parse(localStorage.getItem(studentStorageKey) ?? 'null');
+      if (typeof previous?.code !== 'string' || !/^\d{6}$/.test(previous.code)) return;
+      this.code ||= previous.code;
+      if (this.code === previous.code && this.groups.includes(previous.group)) {
+        this.suggestedGroup = previous.group;
+      }
+    } catch {
+      // The form remains available when browser storage is disabled.
+    }
+  }
+
   async join(code: string, name: string, group: number) {
     try {
       code = code.trim().toUpperCase();
       const session = await this.request('/api/classes/' + encodeURIComponent(code) + '/join', {name, group});
       this.joined.set(true);
       this.session.set({...session, code, name, group});
+      try {
+        localStorage.setItem(studentStorageKey, JSON.stringify({code, group}));
+      } catch {
+        // Joining has already succeeded.
+      }
     } catch (error) {
       this.error.set(String(error));
     }
