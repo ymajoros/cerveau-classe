@@ -29,3 +29,6 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .robot-answer p{margin:4px 0}
 .robot-answer strong{display:inline-block;padding:4px 10px;border-radius:6px;background:#eef0f0;font-size:1.55em}
 .robot-answer strong.is-chat{background:#e2f1e8;color:#185337}
+
+.bonus-details{margin:0}
+.bonus-details summary{cursor:pointer;font-size:1.15em;font-weight:700}
