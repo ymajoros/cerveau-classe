@@ -1,3 +1,2 @@
 image: docker.io/library/cerveau-classe:0.1.0
 host: cerveau.valuya.be
-tlsIssuer: letsencrypt-prod
