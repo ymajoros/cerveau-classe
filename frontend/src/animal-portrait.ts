@@ -6,7 +6,7 @@ import {Animal} from './animals';
   template: `
     <figure class="animal-portrait">
       <img [src]="'/assets/' + animal().image + '.webp'" [alt]="'Portrait : ' + animal().name"
-        width="440" height="430">
+        width="440" height="440">
       <figcaption>{{animal().name}} @if(animal().kind === 1){<span>« Ouaf ! »</span>}</figcaption>
     </figure>
   `,

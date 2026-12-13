@@ -18,8 +18,8 @@ pour activer la persistance.
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.7 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.7
+docker build -t cerveau-classe:0.1.8 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.8
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -35,7 +35,7 @@ Utiliser un nouveau tag pour chaque version.
 
 ```sh
 K3S_SSH=root@cerveau.valuya.be
-docker save cerveau-classe:0.1.7 | ssh "$K3S_SSH" 'k3s ctr images import -'
+docker save cerveau-classe:0.1.8 | ssh "$K3S_SSH" 'k3s ctr images import -'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```
