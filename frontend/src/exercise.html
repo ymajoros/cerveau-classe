@@ -22,7 +22,7 @@
       }
     </div>
   </div>
-  <table class="neuron-table" aria-label="Des entrées à la sortie">
+  <table class="neuron-table" [class.binary-table]="phase()!==4" aria-label="Des entrées à la sortie">
     <thead><tr>
       <th scope="col">Entrées</th>
       @if(phase()===4){
