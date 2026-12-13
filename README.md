@@ -30,7 +30,8 @@ Sur le cluster Valuya à un seul nœud, l’image est importée dans containerd.
 Utiliser un nouveau tag pour chaque version.
 
 ```sh
-docker save cerveau-classe:0.1.0 | ssh <hote-k3s> 'k3s ctr images import -'
+K3S_SSH=root@cerveau.valuya.be
+docker save cerveau-classe:0.1.0 | ssh "$K3S_SSH" 'k3s ctr images import -'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```
