@@ -7,12 +7,29 @@
 }@else{
 <progress [value]="phase()" max="6"></progress><section><h2>{{names[phase()-1]}}</h2>
 @if(phase()===1){<p>Observe l’animal illustré. Coche les critères qui correspondent à cette image.</p><animal-portrait [animal]="animal()"/>@for(f of features;track $index){<label><input type="checkbox" [checked]="checks()[$index]===1" (change)="check($index,$any($event.target).checked)">{{f}}</label>}<button class="primary" (click)="eyes()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier</button>}
-@if(phase()===2||phase()===3){<p>Mission : reconnaître les chats. Un score positif signifie oui.</p><animal-portrait [animal]="animal()"/><div class="row">@for(f of features;track $index){<div class="tile">{{f}}<p class="feature-value" [class.good]="animal().x[$index]===1">
+@if(phase()>=2&&phase()<=4){
+  <animal-portrait [animal]="animal()" [selectable]="true" [expanded]="animalSelector()" (choose)="animalSelector.set(!animalSelector())"/>
+  @if(animalSelector()){
+    <label for="animal-selector">Animal à afficher</label>
+    <select id="animal-selector" (change)="selectAnimal(+$any($event.target).value)">
+      @for(option of animals;track option.kind){<option [value]="option.kind" [selected]="option.kind===idx()">{{option.name}}</option>}
+    </select>
+  }
+  <div class="animal-navigation">
+    <button (click)="previous()"><span class="button-icon" aria-hidden="true">←</span>Animal précédent</button>
+    <button (click)="next()"><span class="button-icon" aria-hidden="true">→</span>Animal suivant</button>
+  </div>
+}
+@if(phase()===2||phase()===3){<p>Mission : reconnaître les chats. Si le score dépasse zéro, le robot répond « Chat ».</p><div class="row">@for(f of features;track $index){<div class="tile">{{f}}<p class="feature-value" [class.good]="animal().x[$index]===1">
   <span aria-hidden="true">{{animal().x[$index]===1?'✓':'—'}}</span>
   {{animal().x[$index]===1?'Oui (1)':'Non (0)'}}
-</p><b>Poids : {{w()[$index]}}</b>@if(phase()===2){<div><button (click)="adjust($index,-1)">−</button><button (click)="adjust($index,1)">+</button></div>}</div>}</div><p>Bonus permanent : {{b()}} @if(phase()===2){<button (click)="adjustBonus(-1)">−</button><button (click)="adjustBonus(1)">+</button>}</p><h2>Score : {{animalScore()}} → {{animalScore()>0?'Chat':'Pas chat'}}</h2>@if(phase()===2){<p>Vérifie si les mêmes réglages fonctionnent pour le chat, le chien, l’oiseau et le lapin.</p><button (click)="next()"><span class="button-icon" aria-hidden="true">→</span>Animal suivant</button><button class="primary" aria-controls="animal-test-results" (click)="testAnimals()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier mes réglages</button>}@else{<fieldset><legend>Correction des poids actifs</legend>@for(d of [-1,0,1];track d){<button [attr.aria-pressed]="weightCorrection()===d" [class.primary]="weightCorrection()===d" (click)="weightCorrection.set(d)">{{d>0?'+1':d}}</button>}</fieldset>
-<fieldset><legend>Correction du bonus permanent</legend>@for(d of [-1,0,1];track d){<button [attr.aria-pressed]="bonusCorrection()===d" [class.primary]="bonusCorrection()===d" (click)="bonusCorrection.set(d)">{{d>0?'+1':d}}</button>}</fieldset><button class="primary" [disabled]="weightCorrection()===null||bonusCorrection()===null" (click)="learnAnimal()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier la correction</button><button (click)="next()"><span class="button-icon" aria-hidden="true">→</span>Animal suivant</button>}}
-@if(phase()===4){<p>Quatre neurones se disputent la réponse.</p><animal-portrait [animal]="animal()"/><div class="row">@for(a of animals;track a.kind){<div class="tile">{{a.name}}<h2>{{scores()[a.kind]}}</h2><p>Bonus permanent : {{multiBias()[a.kind]}}</p>{{winning()===a.kind?'Gagnant':''}}<button (click)="learnMulti(a.kind)">Bonne réponse</button></div>}</div><button (click)="next()"><span class="button-icon" aria-hidden="true">→</span>Animal suivant</button><button class="primary" aria-controls="animal-test-results" (click)="testAnimals()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier les réponses du robot</button>}
+</p><b>Poids : {{w()[$index]}}</b>@if(phase()===2){<div><button (click)="adjust($index,-1)">−</button><button (click)="adjust($index,1)">+</button></div>}</div>}</div><p>Bonus permanent : {{b()}} @if(phase()===2){<button (click)="adjustBonus(-1)">−</button><button (click)="adjustBonus(1)">+</button>}</p><div class="robot-answer" aria-live="polite">
+  <p>Le robot répond</p>
+  <strong [class.is-chat]="animalScore()>0">{{animalScore()>0?'Chat':'Pas chat'}}</strong>
+  <p>Score {{animalScore()}}</p>
+</div>@if(phase()===2){<p>Vérifie si les mêmes réglages fonctionnent pour le chat, le chien, l’oiseau et le lapin.</p><button class="primary" aria-controls="animal-test-results" (click)="testAnimals()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier mes réglages</button>}@else{<fieldset><legend>Correction des poids actifs</legend>@for(d of [-1,0,1];track d){<button [attr.aria-pressed]="weightCorrection()===d" [class.primary]="weightCorrection()===d" (click)="weightCorrection.set(d)">{{d>0?'+1':d}}</button>}</fieldset>
+<fieldset><legend>Correction du bonus permanent</legend>@for(d of [-1,0,1];track d){<button [attr.aria-pressed]="bonusCorrection()===d" [class.primary]="bonusCorrection()===d" (click)="bonusCorrection.set(d)">{{d>0?'+1':d}}</button>}</fieldset><button class="primary" [disabled]="weightCorrection()===null||bonusCorrection()===null" (click)="learnAnimal()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier la correction</button>}}
+@if(phase()===4){<p>Quatre neurones se disputent la réponse.</p><div class="row">@for(a of animals;track a.kind){<div class="tile">{{a.name}}<h2>{{scores()[a.kind]}}</h2><p>Bonus permanent : {{multiBias()[a.kind]}}</p>{{winning()===a.kind?'Gagnant':''}}<button (click)="learnMulti(a.kind)">Bonne réponse</button></div>}</div><button class="primary" aria-controls="animal-test-results" (click)="testAnimals()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier les réponses du robot</button>}
 @if(phase()===2||phase()===4){
   <div id="animal-test-results" aria-live="polite">
     @if(showAnimalResults()){

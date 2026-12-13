@@ -1,16 +1,28 @@
-import {Component, input} from '@angular/core';
+import {Component, input, output} from '@angular/core';
 import {Animal} from './animals';
 
 @Component({
   selector: 'animal-portrait',
   template: `
     <figure class="animal-portrait">
-      <img [src]="'/assets/' + animal().image + '.webp'" [alt]="'Portrait : ' + animal().name"
-        width="440" height="440">
+      @if (selectable()) {
+        <button type="button" class="animal-picker" [attr.aria-expanded]="expanded()"
+          [attr.aria-label]="'Choisir un animal. Animal affiché : ' + animal().name"
+          aria-controls="animal-selector" (click)="choose.emit()">
+          <img [src]="'/assets/' + animal().image + '.webp'" alt="" width="440" height="440">
+          <span>Choisir un animal <span aria-hidden="true">⌄</span></span>
+        </button>
+      } @else {
+        <img [src]="'/assets/' + animal().image + '.webp'" [alt]="'Portrait : ' + animal().name"
+          width="440" height="440">
+      }
       <figcaption>{{animal().name}} @if(animal().kind === 1){<span>« Ouaf ! »</span>}</figcaption>
     </figure>
   `,
 })
 export class AnimalPortrait {
   animal = input.required<Animal>();
+  selectable = input(false);
+  expanded = input(false);
+  choose = output<void>();
 }

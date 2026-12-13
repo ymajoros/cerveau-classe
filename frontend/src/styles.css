@@ -21,3 +21,11 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .animal-test-results li+li{border-top:1px solid #dedfd6}
 .animal-test-results li img{border-radius:4px}
 .animal-test-results li div span{display:block;font-size:.9em}
+
+.animal-picker{display:block;width:100%;margin:0;padding:0;overflow:hidden;border-radius:8px}
+.animal-picker>span{display:block;padding:7px 10px;color:#176b63}
+.animal-navigation{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.robot-answer{margin:12px 0;padding:10px 14px;border:1px solid #dedfd6;border-radius:8px}
+.robot-answer p{margin:4px 0}
+.robot-answer strong{display:inline-block;padding:4px 10px;border-radius:6px;background:#eef0f0;font-size:1.55em}
+.robot-answer strong.is-chat{background:#e2f1e8;color:#185337}
