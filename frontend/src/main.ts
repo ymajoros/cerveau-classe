@@ -2,15 +2,155 @@ import {Component, signal, provideZonelessChangeDetection} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
 import QRCode from 'qrcode';
 import {Exercise,Session} from './exercise';
+interface TeacherAccess {
+  code: string;
+  token: string;
+}
+
+const storageKey = 'cerveau.teacher';
+function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
+  return typeof code === 'string' && /^\d{6}$/.test(code)
+    && typeof token === 'string' && /^[a-f0-9-]{36}$/.test(token)
+    ? {code, token}
+    : null;
+}
+
 @Component({selector:'app-root',imports:[Exercise],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>10 équipes, une IA</div></header><main>
 @if(!joined()){<section><h2>{{teacher?'Créer une classe':'Rejoindre une classe'}}</h2>
 @if(!teacher){<label>Code de classe <input #c [value]="code" maxlength="12" autocomplete="off"></label><label>Pseudonyme <input #n maxlength="40" autocomplete="off"></label><label>Groupe <select #g>@for(i of groups;track i){<option>{{i}}</option>}</select></label><button class="primary" (click)="join(c.value,n.value,+g.value)">Commencer</button><p><a href="/?animateur">Espace animateur</a></p>}
-@else{<button class="primary" (click)="create()">Créer une classe</button>}
+@else{
+  @if(saved();as previous){<button class="primary" [disabled]="busy()" (click)="resume(previous)">Reprendre la classe {{previous.code}}</button>}
+  <button [class.primary]="!saved()" [disabled]="busy()" (click)="create()">Créer une classe</button>
+}
 <p role="alert">{{error()}}</p></section>}
-@if(qr()){<section><h2>Code : {{code}}</h2><img [src]="qr()" width="220" alt="QR code pour rejoindre la classe"><p><a [href]="link">{{link}}</a></p></section>}
+@if(qr()){<section><h2>Code : {{code}}</h2><img [src]="qr()" width="220" alt="QR code pour rejoindre la classe"><p><a [href]="link">{{link}}</a></p>
+  <button (click)="copyRecovery()">Copier le lien privé de reprise</button>
+  <p>Garde ce lien pour rouvrir le tableau de bord sur un autre appareil. Partage le QR code avec les élèves.</p>
+  @if(showRecovery()){<label>Lien privé de reprise <input readonly [value]="recoveryLink()" (focus)="$any($event.target).select()"></label>}
+  <p role="status">{{copyStatus()}}</p>
+</section>}
 @if(session();as s){<class-exercise [session]="s" [teacher]="teacher"/>}</main>`})
-class App {session=signal<Session|null>(null);teacher=new URLSearchParams(location.search).has('animateur')||location.hash==='#animateur';code=new URLSearchParams(location.search).get('classe')||'';groups=Array.from({length:10},(_,i)=>i);joined=signal(false);error=signal('');qr=signal('');link='';
-async request(url:string,data:unknown){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!r.ok)throw Error('Classe introuvable ou données invalides.');return r.json();}
-async create(){try{const s=await this.request('/api/classes',{});this.code=s.code;this.link=location.origin+'/?classe='+s.code;this.qr.set(await QRCode.toDataURL(this.link));this.joined.set(true);this.session.set({...s,group:0,name:'Animateur'});}catch(e){this.error.set(String(e));}}
-async join(code:string,name:string,group:number){try{code=code.trim().toUpperCase();const s=await this.request('/api/classes/'+encodeURIComponent(code)+'/join',{name,group});this.joined.set(true);this.session.set({...s,code,name,group});}catch(e){this.error.set(String(e));}}}
+class App {
+  readonly session = signal<Session | null>(null);
+  readonly teacher = new URLSearchParams(location.search).has('animateur') || location.hash === '#animateur';
+  readonly groups = Array.from({length: 10}, (_, i) => i);
+  readonly joined = signal(false);
+  readonly error = signal('');
+  readonly qr = signal('');
+  readonly saved = signal<TeacherAccess | null>(null);
+  readonly busy = signal(false);
+  readonly copyStatus = signal('');
+  readonly showRecovery = signal(false);
+  code = new URLSearchParams(location.search).get('classe') || '';
+  link = '';
+
+  constructor() {
+    if (!this.teacher) return;
+    try {
+      const previous = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+      this.saved.set(parseAccess(previous?.code, previous?.token));
+    } catch {
+      // A private recovery link works even if browser storage is unavailable.
+    }
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    if (fragment.has('reprise')) {
+      const access = parseAccess(fragment.get('reprise'), fragment.get('cle'));
+      history.replaceState(history.state, '', location.pathname + location.search);
+      if (access) {
+        this.saved.set(access);
+        void this.resume(access);
+      }
+      else this.error.set('Le lien de reprise est incomplet.');
+    }
+  }
+
+  private async request(url: string, data: unknown) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) throw Error('Classe introuvable ou données invalides.');
+    return response.json();
+  }
+
+  private async openTeacher(access: TeacherAccess) {
+    const link = new URL('/', location.origin);
+    link.searchParams.set('classe', access.code);
+    const qr = await QRCode.toDataURL(link.href);
+    this.code = access.code;
+    this.link = link.href;
+    this.qr.set(qr);
+    this.session.set({...access, id: 'teacher', group: 0, name: 'Animateur'});
+    this.joined.set(true);
+    this.saved.set(access);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(access));
+    } catch {
+      // The copy button is available when storage is disabled.
+    }
+  }
+
+  async resume(access: TeacherAccess) {
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const response = await fetch(`/api/classes/${access.code}/state`, {
+        headers: {Authorization: `Bearer ${access.token}`},
+      });
+      if (response.status === 404 || response.status === 403) {
+        this.error.set('Cette classe est introuvable ou le lien de reprise est invalide.');
+        return;
+      }
+      if (!response.ok) throw Error();
+      await this.openTeacher(access);
+    } catch {
+      this.error.set('Reprise impossible. Vérifie la connexion et réessaie.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  recoveryLink() {
+    const session = this.session();
+    if (!session?.token || !this.teacher) return '';
+    const url = new URL('/?animateur', location.origin);
+    url.hash = new URLSearchParams({reprise: session.code, cle: session.token}).toString();
+    return url.href;
+  }
+
+  async copyRecovery() {
+    try {
+      await navigator.clipboard.writeText(this.recoveryLink());
+      this.copyStatus.set('Lien privé copié.');
+    } catch {
+      this.showRecovery.set(true);
+      this.copyStatus.set('Sélectionne le lien pour le copier.');
+    }
+  }
+
+  async create() {
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const access = await this.request('/api/classes', {});
+      await this.openTeacher(access);
+    } catch {
+      this.error.set('Création de la classe impossible.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async join(code: string, name: string, group: number) {
+    try {
+      code = code.trim().toUpperCase();
+      const session = await this.request('/api/classes/' + encodeURIComponent(code) + '/join', {name, group});
+      this.joined.set(true);
+      this.session.set({...session, code, name, group});
+    } catch (error) {
+      this.error.set(String(error));
+    }
+  }
+}
 bootstrapApplication(App,{providers:[provideZonelessChangeDetection()]});

@@ -2,7 +2,9 @@
 
 Un atelier en six étapes pour découvrir comment un neurone artificiel
 apprend. L’animateur crée une classe et affiche son QR code. Les élèves
-rejoignent l’une des dix équipes avec un pseudonyme.
+rejoignent l’une des dix équipes avec un pseudonyme. Le tableau de bord
+propose un lien privé pour reprendre la classe sur un autre appareil.
+Sur le même navigateur, l’espace animateur retrouve la dernière classe ouverte.
 
 - [Atelier](https://cerveau.valuya.be/)
 - [Espace animateur](https://cerveau.valuya.be/?animateur)
@@ -14,8 +16,8 @@ mémoire et disparaissent au redémarrage du serveur.
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.1 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.1
+docker build -t cerveau-classe:0.1.2 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.2
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -31,7 +33,7 @@ Utiliser un nouveau tag pour chaque version.
 
 ```sh
 K3S_SSH=root@cerveau.valuya.be
-docker save cerveau-classe:0.1.1 | ssh "$K3S_SSH" 'k3s ctr images import -'
+docker save cerveau-classe:0.1.2 | ssh "$K3S_SSH" 'k3s ctr images import -'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```
