@@ -87,7 +87,22 @@ export class Exercise implements OnInit,OnDestroy {
  liveCollective=signal(false);
  collectiveLabel=signal(-1);
  collectiveGroup=signal(0);
- collectiveNeuron=computed(()=>this.state().neurons[this.collectiveGroup()]);
+ collectiveNeuron=computed(()=>{
+  const group=this.collectiveGroup();
+  return this.state().neurons[group]??{group,weights:zeros(64),bias:0,count:0};
+ });
+ collectiveAnswers=computed(()=>{
+  const digit=this.collectiveLabel();
+  if(!this.hasDrawing()||digit<0)return [];
+  return this.groups.map(group=>{
+   const neuron=this.state().neurons[group];
+   const expected=group===digit;
+   const answer=neuron?sum(neuron.weights,this.pixels(),neuron.bias)>0:null;
+   const change=Number(expected)-Number(answer===true);
+   return {group,expected,answer,change};
+  });
+ });
+ collectivePlan=computed(()=>this.collectiveAnswers().filter(item=>item.answer!==null||item.expected));
  collectiveScore=computed(()=>{
   const neuron=this.collectiveNeuron();
   return neuron?sum(neuron.weights,this.pixels(),neuron.bias):0;
@@ -127,7 +142,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  }
  ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);clearTimeout(this.toastTimer);}
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
- private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
+ private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));if(path==='collective-train')return await r.json();}
  async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(!this.destroyed)this.applyState(s);}
  private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.liveCollective.set(false);this.collectiveLabel.set(-1);this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
@@ -368,24 +383,33 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
    heading?.scrollIntoView({block:'start'});
   },{injector:this.injector});
  }
- async teachCollective(change:number){
+ async teachCollective(change:number|null){
   const neuron=this.collectiveNeuron(), digit=this.collectiveLabel();
   if(!this.canTeachCollective()||!neuron||digit<0||!this.hasDrawing()||this.busy())return;
-  const expected=Number(digit===neuron.group)-Number(this.collectiveScore()>0);
-  if(change!==expected){
+  const all=change===null;
+  const plan=all?this.collectivePlan():this.collectiveAnswers().filter(item=>item.group===neuron.group);
+  const expected=plan.find(item=>item.group===neuron.group)?.change??0;
+  if(!all&&change!==expected){
    this.msg.set(expected>0?'Ce neurone devrait dire « Oui ». Il faut augmenter son total.'
     :expected<0?'Ce neurone devrait dire « Non ». Il faut diminuer son total.'
     :'Ce neurone répond déjà correctement. Choisissez 0.');
    return;
   }
+  let changed=plan.filter(item=>item.change).length;
   if(this.previewPhase()){
-   this.state.update(state=>({...state,neurons:{...state.neurons,[neuron.group]:{
-    ...neuron,weights:neuron.weights.map((weight,i)=>weight+change*this.pixels()[i]),bias:neuron.bias+change,
-   }}}));
-  }else if(change){
+   this.state.update(state=>{
+    const neurons={...state.neurons};
+    for(const item of plan){
+     const current=neurons[item.group];
+     neurons[item.group]={...current,weights:current.weights.map((weight,i)=>weight+item.change*this.pixels()[i]),bias:current.bias+item.change};
+    }
+    return {...state,neurons};
+   });
+  }else if(all||change){
    this.busy.set(true);
    try{
-    await this.post('collective-train',{group:neuron.group,digit,pixels:this.pixels(),correction:change});
+    const result=await this.post('collective-train',{all,group:neuron.group,digit,pixels:this.pixels(),correction:change});
+    changed=result.changed;
     await this.refresh();
    }catch{
     await this.refresh().catch(()=>{});
@@ -393,7 +417,8 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
     return;
    }finally{this.busy.set(false);}
   }
-  this.msg.set(change?`Poids du neurone ${neuron.group} mis à jour. Regardez le nouveau classement.`
+  this.msg.set(all?(changed?`${changed} neurone${changed===1?' corrigé':'s corrigés'}. Regardez le nouveau classement.`:'Tous les neurones présents répondent correctement à ce dessin.')
+   :change?`Poids du neurone ${neuron.group} mis à jour. Regardez le nouveau classement.`
    :`Le neurone ${neuron.group} garde ses poids.`);
  }
  participants(g:number){return this.state().participants.filter(p=>p.group===g);}

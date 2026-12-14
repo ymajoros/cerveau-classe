@@ -7,8 +7,10 @@
   @for(n of names;track $index){
     <div class="teacher-step">
       <button type="button" [class.primary]="phase()===$index+1" (click)="openPhase($index+1)">{{$index+1}}. {{n}}</button>
-      <a class="teacher-preview" [href]="'/?exercice='+($index+1)" target="_blank" rel="noopener"
-        [attr.aria-label]="'Tester ou projeter : '+n" [title]="'Tester ou projeter : '+n"><span aria-hidden="true">▷</span></a>
+      @if($index<5){
+        <a class="teacher-preview" [href]="'/?exercice='+($index+1)" target="_blank" rel="noopener"
+          [attr.aria-label]="'Tester ou projeter : '+n" [title]="'Tester ou projeter : '+n"><span aria-hidden="true">▷</span></a>
+      }
     </div>
   }
 </div>
@@ -255,14 +257,13 @@
       </div>
       @if(canTeachCollective()){
         <div class="collective-weights">
-          <label>Neurone à corriger
+          <label>Poids du neurone
             <select [value]="collectiveGroup()" [disabled]="busy()" (change)="collectiveGroup.set(+$any($event.target).value)">
-              @for(neuron of bonusNeurons();track neuron.group){<option [value]="neuron.group">{{neuron.group}}</option>}
+              @for(digit of groups;track digit){<option [value]="digit">{{digit}}</option>}
             </select>
           </label>
-          @if(collectiveNeuron();as neuron){
-            <pixel-grid [values]="neuron.weights" [weights]="true" [highlight]="pixels()"/>
-          }@else{<p>Les neurones apparaîtront après l’entraînement des groupes.</p>}
+          <pixel-grid [values]="collectiveNeuron().weights" [weights]="true" [highlight]="pixels()"/>
+          @if(!collectiveNeuron().count){<small>Ce neurone commence avec des poids à zéro.</small>}
         </div>
       }
       <div class="collective-scores">
@@ -299,7 +300,7 @@
         <small>Le score le plus haut gagne.</small>
       </div>
     </div>
-    @if(canTeachCollective()&&collectiveNeuron()){
+    @if(canTeachCollective()){
       <fieldset class="digit-label">
         <legend>Chiffre dessiné</legend>
         <div class="digit-options">
@@ -309,15 +310,37 @@
           }
         </div>
       </fieldset>
+      @if(collectiveNeuron()){
       <fieldset class="correction-options compact-correction">
-        <legend>Corriger les poids du neurone {{collectiveGroup()}}</legend>
+        <legend>Corriger les poids du neurone {{collectiveNeuron().group}}</legend>
         @if(hasDrawing()&&collectiveLabel()>=0){
-          <p>Est-ce un {{collectiveGroup()}} ? Le neurone dit « {{collectiveScore()>0?'Oui':'Non'}} » ({{collectiveScore()}} points).
-            Réponse attendue <strong>{{collectiveLabel()===collectiveGroup()?'Oui':'Non'}}</strong>.</p>
+          <p>Est-ce un {{collectiveNeuron().group}} ? Le neurone dit « {{collectiveScore()>0?'Oui':'Non'}} » ({{collectiveScore()}} points).
+            Réponse attendue <strong>{{collectiveLabel()===collectiveNeuron().group?'Oui':'Non'}}</strong>.</p>
         }
         <button type="button" class="adjustment-negative" [disabled]="busy()||!hasDrawing()||collectiveLabel()<0" (click)="teachCollective(-1)">−1 point</button>
         <button type="button" [disabled]="busy()||!hasDrawing()||collectiveLabel()<0" (click)="teachCollective(0)">0 · Garder</button>
         <button type="button" class="adjustment-positive" [disabled]="busy()||!hasDrawing()||collectiveLabel()<0" (click)="teachCollective(1)">+1 point</button>
+      </fieldset>
+      }
+    }
+    @if(canTeachCollective()&&collectiveAnswers().length){
+      <fieldset class="collective-plan">
+        <legend>Réponses des dix neurones</legend>
+        <p>Le neurone {{collectiveLabel()}} doit dire « Oui ». Les neuf autres doivent dire « Non ».</p>
+        <ul class="collective-plan-values" aria-label="Réponses et corrections par neurone">
+          @for(item of collectiveAnswers();track item.group){
+            <li [class.good]="item.answer===item.expected" [class.bad]="item.answer!==null&&item.answer!==item.expected">
+              <strong>{{item.group}}</strong>
+              @if(item.answer===null){<span>En attente</span>}
+              @else{
+                <span>{{item.answer?'Oui':'Non'}} {{item.answer===item.expected?'✓':'×'}}</span>
+              }
+              <small>Attendu {{item.expected?'Oui':'Non'}}</small>
+              @if(item.answer!==null||item.expected){<small>Poids {{item.change>0?'+1':item.change<0?'−1':'0'}}</small>}
+            </li>
+          }
+        </ul>
+        <button type="button" class="primary" [disabled]="busy()||!collectivePlan().length" (click)="teachCollective(null)">✓ Corriger tous les neurones</button>
       </fieldset>
     }
     <button type="button" (click)="showHint()">Indice</button>

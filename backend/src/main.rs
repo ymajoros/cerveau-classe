@@ -391,28 +391,46 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
         if !teacher || r.phase != 6 {
             return Err(FORBIDDEN);
         }
-        let group = num(&d, "group", 0, 9)?;
         let digit = num(&d, "digit", 0, 9)?;
         let pixels = vector(&d, "pixels", 0, 1)?;
-        if !pixels.contains(&1) || r.samples.len() >= 10000 {
+        if !pixels.contains(&1) {
             return Err(BAD);
         }
-        let neuron = r.neurons.get(&group).ok_or(NOT_FOUND)?;
-        let weights = vector(neuron, "weights", -100000, 100000)?;
-        let bias = neuron["bias"].as_i64().ok_or(BAD)?;
-        let change = correction(group, digit, forward(&weights, &pixels, bias));
-        if num(&d, "correction", -1, 1)? != change {
-            return Err(StatusCode::CONFLICT);
+        let all = d["all"] == true;
+        let groups = if all {
+            (0..10).collect::<Vec<_>>()
+        } else {
+            vec![num(&d, "group", 0, 9)?]
+        };
+        let mut changes = Vec::new();
+        for group in groups {
+            let score = if let Some(neuron) = r.neurons.get(&group) {
+                let weights = vector(neuron, "weights", -100000, 100000)?;
+                let bias = neuron["bias"].as_i64().ok_or(BAD)?;
+                forward(&weights, &pixels, bias)
+            } else {
+                0
+            };
+            let change = correction(group, digit, score);
+            if !all && num(&d, "correction", -1, 1)? != change {
+                return Err(StatusCode::CONFLICT);
+            }
+            if change != 0 {
+                changes.push((group, change));
+            }
         }
-        if change != 0 {
+        if r.samples.len() + changes.len() > 10000 {
+            return Err(BAD);
+        }
+        for (group, _) in &changes {
             r.samples.push(
                 json!({"id":id(),"group":group,"digit":digit,"pixels":pixels,
                 "test":false,"collective":true}),
             );
-            replay(r, group);
-            recheck_digit_progress(r, group);
+            replay(r, *group);
+            recheck_digit_progress(r, *group);
         }
-        return Ok(Json(json!({"ok":true})));
+        return Ok(Json(json!({"ok":true,"changed":changes.len()})));
     }
     let p = d["participant"]
         .as_str()

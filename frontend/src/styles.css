@@ -209,3 +209,11 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .digit-thumbnail .grid{width:37px;gap:1px;pointer-events:none}
 .digit-thumbnail .pixel{border-radius:1px}
 .collective-demo-note{display:block;margin:2px 0 5px}
+
+.teacher-step:last-child button{border-radius:10px}
+.collective-plan{border:1px solid #dedfd6;border-radius:8px;margin:6px 0;padding:6px}
+.collective-plan p{margin:0 0 4px}
+.collective-plan-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px;margin:0 0 5px;padding:0;list-style:none}
+.collective-plan-values li{display:flex;flex-wrap:wrap;gap:2px 5px;border-radius:4px;background:#edf0ee;padding:2px 6px}
+.collective-plan-values li.bad{background:#faeae7}
+.collective-plan-values li.good{background:#e2f1e7}
