@@ -18,7 +18,10 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
 }
 
 @Component({selector:'app-root',imports:[Exercise,Intro],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>10 équipes, une IA</div></header><main>
-@if(intro){<class-intro/>}@else{
+@if(intro){<class-intro/>}@else if(previewPhase){
+  <p>Mode démonstration · <a href="/?animateur">Tableau de bord</a></p>
+  <class-exercise [session]="demoSession" [previewPhase]="previewPhase"/>
+}@else{
 @if(!joined()){<section><h2>{{teacher?'Créer une classe':pendingGroup()?'Nom de l’équipe':'Rejoindre une classe'}}</h2>
 @if(!teacher){
   @if(pendingGroup(); as team){
@@ -51,6 +54,8 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
 @if(session();as s){<class-exercise [session]="s" [teacher]="teacher"/>}}</main>`})
 class App {
   readonly session = signal<Session | null>(null);
+  readonly previewPhase = [1,2,3,4,5,6].find(phase=>String(phase)===new URLSearchParams(location.search).get('exercice'))??0;
+  readonly demoSession:Session = {code:'',id:'',name:'Démonstration',group:0};
   readonly intro = new URLSearchParams(location.search).has('intro');
   readonly teacher = new URLSearchParams(location.search).has('animateur') || location.hash === '#animateur';
   readonly joined = signal(false);
@@ -66,7 +71,7 @@ class App {
   private readonly participantIds = new Map<string, string>();
 
   constructor() {
-    if (this.intro) return;
+    if (this.intro || this.previewPhase) return;
     if (!this.teacher) {
       this.restoreStudentSelection();
       return;

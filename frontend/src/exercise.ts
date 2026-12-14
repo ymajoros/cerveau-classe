@@ -18,7 +18,7 @@ const sum=(w:readonly number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
 @Component({selector:'class-exercise',imports:[PixelGrid,Bonus,AnimalPortrait,CorrectionChoices,WeightTable],templateUrl:'./exercise.html'})
 export class Exercise implements OnInit,OnDestroy {
- session=input.required<Session>(); teacher=input(false);
+ session=input.required<Session>(); teacher=input(false); previewPhase=input(0);
  names=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
  objective=computed(()=>[
   'Quels indices vois-tu ?',
@@ -39,6 +39,9 @@ export class Exercise implements OnInit,OnDestroy {
  verifiedAnimals=signal<readonly number[]>([]);
  animalRegressions=signal<{name:string;before:number;after:number}[]>([]);
  animalWeightChange=signal(0);
+ previousAnimalScores=signal<readonly number[]>([]);
+ trainingToast=signal('');
+ private toastTimer?:ReturnType<typeof setTimeout>;
  private readonly injector=inject(Injector);
  private readonly resultsHeading=viewChild<ElementRef<HTMLElement>>('animalTestHeading');
  connectionNotice=signal('');
@@ -80,15 +83,22 @@ export class Exercise implements OnInit,OnDestroy {
  });
  pixels=signal(zeros(64)); mode=signal(1); label=signal(0); current=signal<string|null>(null); history=computed(()=>this.state().samples.filter(s=>s.group===this.group()&&s.id)); at=computed(()=>this.history().findIndex(s=>s.id===this.current())); neuron=computed(()=>this.state().neurons[this.group()]); weights=computed(()=>this.neuron()?.weights??zeros(64)); bias=computed(()=>this.neuron()?.bias??0); digitThreshold=computed(()=>1-this.bias()); score=computed(()=>sum(this.weights(),this.pixels())); isDigit=computed(()=>this.score()>=this.digitThreshold()); bonusNeurons=computed(()=>Object.values(this.state().neurons)); ranking=computed(()=>Object.values(this.state().neurons).map(n=>({g:n.group,s:sum(n.weights,this.pixels(),n.bias)/Math.max(1,Math.hypot(...n.weights))})).sort((a,b)=>b.s-a.s));
  msg=signal(''); busy=signal(false); done=signal<Record<number,boolean>>({}); seen=0; eyesCount=0; private timer?:ReturnType<typeof setInterval>; private polling=false; private destroyed=false;
- async ngOnInit(){this.label.set(this.group());await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll(),1500);}
+ async ngOnInit(){this.label.set(this.group());
+  if(this.previewPhase()){
+   this.applyState({...this.state(),phase:this.previewPhase()});
+   if(this.previewPhase()===6)this.seedPreviewDigits();
+   return;
+  }
+await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll(),1500);}
  showBonus(open:boolean){
   this.bonusOpen.set(open);
   afterNextRender(()=>document.querySelector<HTMLElement>(open?'#bonus-heading':'#open-bonus')?.focus(),{injector:this.injector});
  }
- ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);}
+ ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);clearTimeout(this.toastTimer);}
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
- async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.animalTurnApplied.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(2);this.seen=0;}if(!this.teacher())void this.report();}}
+ async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(!this.destroyed)this.applyState(s);}
+ private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(2);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
   if(this.polling||this.busy())return;
   this.polling=true;
@@ -103,6 +113,7 @@ export class Exercise implements OnInit,OnDestroy {
   }finally{this.polling=false;}
  }
  report(){
+  if(this.previewPhase())return;
   this.progressDirty=true;
   return this.flushProgress();
  }
@@ -136,7 +147,7 @@ export class Exercise implements OnInit,OnDestroy {
   const nextIndex=(index+this.animals.length)%this.animals.length;
   if(this.phase()===3&&nextIndex===this.idx())return;
   this.animalTurnApplied.set(false);
-  this.animalRegressions.set([]);this.animalWeightChange.set(0);
+  this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');
 
   this.resetCorrection();
   this.idx.set(nextIndex);
@@ -185,6 +196,7 @@ export class Exercise implements OnInit,OnDestroy {
    return;
   }
   const before=this.animalChecks();
+  this.previousAnimalScores.set(before.map(result=>result.score));
   this.animalWeightChange.set(change);
   if(change)this.w.update(weights=>weights.map((weight,i)=>weight+change*animal.x[i]));
   const results=this.animalChecks();
@@ -199,13 +211,18 @@ export class Exercise implements OnInit,OnDestroy {
    :'Le robot avait déjà la bonne réponse. Les poids restent les mêmes.';
   this.done.update(done=>({...done,3:this.verifiedAnimals().length===this.animals.length&&results.every(result=>result.ok)}));
   if(this.done()[3])feedback+=' Mission terminée !';
-  this.msg.set(feedback);
+  this.msg.set('');
+  clearTimeout(this.toastTimer);
+  this.trainingToast.set(feedback);
+  this.toastTimer=setTimeout(()=>this.trainingToast.set(''),4500);
   void this.report();
  }
  continueAnimal(){
   if(!this.animalTurnApplied())return;
   if(this.done()[3]){
-   this.resultsHeading()?.nativeElement.scrollIntoView({block:'nearest'});
+   const heading=this.resultsHeading()?.nativeElement;
+   heading?.focus({preventScroll:true});
+   heading?.scrollIntoView({block:'center'});
    return;
   }
   const results=this.animalChecks();
@@ -228,7 +245,43 @@ export class Exercise implements OnInit,OnDestroy {
  }
  fresh(){this.resetCorrection();this.current.set(null);this.pixels.set(zeros(64));this.label.set(this.group());}
  browse(d:number){const h=this.history(),i=Math.max(0,(this.at()<0?h.length:this.at())+d);if(i>=h.length||!h.length){this.fresh();return;}const e=h[i];this.current.set(e.id??null);this.pixels.set([...e.pixels]);this.label.set(e.digit);}
- async editExample(del:boolean){if(this.busy()||!this.current()||(del&&!confirm('Supprimer ce dessin ?')))return;this.busy.set(true);try{await this.post('edit-example',{id:this.current(),digit:this.label(),delete:del});await this.refresh();this.fresh();this.msg.set('Neurone recalculé.');}catch{this.msg.set('Modification non enregistrée.');}finally{this.busy.set(false);}}
- async learnDigit(){if(this.busy()||this.current())return;if(!this.pixels().some(Boolean)){this.msg.set('Dessine d’abord.');return;}const expected=Number(this.label()===this.group())-Number(this.isDigit());if(!this.correctionIsValid(expected))return;this.busy.set(true);try{await this.post('train',{digit:this.label(),pixels:this.pixels(),correction:expected});await this.refresh();this.seen++;this.fresh();this.msg.set('Exemple enregistré ! Dessine le suivant.');void this.report();}catch{await this.refresh().catch(()=>{});this.msg.set('Vérifie le nouveau score : enregistrement impossible ou neurone modifié.');}finally{this.busy.set(false);}}
+ private updatePreviewSamples(samples:Sample[]){
+  const group=this.group();
+  const weights=zeros(64);
+  let bias=0;
+  for(const sample of samples){
+   const change=Number(sample.digit===group)-Number(sum(weights,sample.pixels,bias)>=1);
+   sample.pixels.forEach((pixel,index)=>weights[index]+=change*pixel);
+   bias+=change;
+  }
+  this.state.update(state=>({...state,samples,neurons:samples.length?{[group]:{group,weights,bias,count:samples.length}}:{}}));
+ }
+ private seedPreviewDigits(){
+  const patterns=[
+   '111/101/101/101/111','010/110/010/010/111','111/001/111/100/111','111/001/111/001/111','101/101/111/001/001',
+   '111/100/111/001/111','111/100/111/101/111','111/001/010/010/010','111/101/111/101/111','111/101/111/001/111'
+  ];
+  const neurons=Object.fromEntries(patterns.map((pattern,group)=>{
+   const weights=zeros(64);
+   pattern.split('/').forEach((row,y)=>[...row].forEach((pixel,x)=>weights[(y+1)*8+x+2]=Number(pixel)===1?1:-1));
+   return [group,{group,weights,bias:0,count:1}];
+  }));
+  this.state.update(state=>({...state,neurons}));
+ }
+ async editExample(del:boolean){if(this.busy()||!this.current()||(del&&!confirm('Supprimer ce dessin ?')))return;
+  if(this.previewPhase()){
+   const id=this.current();
+   const samples=this.state().samples;
+   this.updatePreviewSamples(del?samples.filter(sample=>sample.id!==id):samples.map(sample=>sample.id===id?{...sample,digit:this.label()}:sample));
+   this.fresh();this.msg.set('Neurone recalculé.');return;
+  }
+  this.busy.set(true);try{await this.post('edit-example',{id:this.current(),digit:this.label(),delete:del});await this.refresh();this.fresh();this.msg.set('Neurone recalculé.');}catch{this.msg.set('Modification non enregistrée.');}finally{this.busy.set(false);}}
+ async learnDigit(){if(this.busy()||this.current())return;if(!this.pixels().some(Boolean)){this.msg.set('Dessine d’abord.');return;}const expected=Number(this.label()===this.group())-Number(this.isDigit());if(!this.correctionIsValid(expected))return;
+  if(this.previewPhase()){
+   const sample={id:crypto.randomUUID(),group:this.group(),digit:this.label(),pixels:[...this.pixels()],test:false};
+   this.updatePreviewSamples([...this.state().samples,sample]);
+   this.fresh();this.msg.set('Exemple enregistré ! Dessine le suivant.');return;
+  }
+  this.busy.set(true);try{await this.post('train',{digit:this.label(),pixels:this.pixels(),correction:expected});await this.refresh();this.seen++;this.fresh();this.msg.set('Exemple enregistré ! Dessine le suivant.');void this.report();}catch{await this.refresh().catch(()=>{});this.msg.set('Vérifie le nouveau score : enregistrement impossible ou neurone modifié.');}finally{this.busy.set(false);}}
  participants(g:number){return this.state().participants.filter(p=>p.group===g);}
 }

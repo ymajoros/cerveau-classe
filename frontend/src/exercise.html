@@ -1,8 +1,14 @@
-<p>Classe {{session().code}} · {{teacher()?'Animateur':'Groupe '+group()+' · '+session().name}}</p>
+@if(!previewPhase()){<p>Classe {{session().code}} · {{teacher()?'Animateur':'Groupe '+group()+' · '+session().name}}</p>}
 <div class="main-exercise" [hidden]="bonusOpen()">
 @if(teacher()){
 <section><h2>Tableau de bord</h2><p>Phase ouverte : {{phase()}} — {{names[phase()-1]}}</p>
 @for(n of names;track $index){<button [class.primary]="phase()===$index+1" (click)="openPhase($index+1)">{{$index+1}}. {{n}}</button>}
+<h3>Tester ou projeter un exercice</h3>
+<ul class="preview-exercises">
+  @for(n of names;track $index){
+    <li><a [href]="'/?exercice='+($index+1)" target="_blank" rel="noopener">{{$index+1}}. {{n}}</a></li>
+  }
+</ul>
 <div class="row">@for(g of groups;track g){<div class="tile"><b>Groupe {{g}}</b><p>{{state().groups[g]?'Phase '+state().groups[g].phase:'Absent'}} {{state().groups[g]?.done?.[phase()]?'✓':''}}</p><small>{{state().neurons[g]?'Neurone entraîné':'En attente'}}</small>@for(p of participants(g);track $index){<p>{{p.name}} : {{p.phase}}</p>}@if(participants(g).length){<button (click)="removeGroup(g)"><span class="button-icon" aria-hidden="true">×</span>Supprimer le groupe {{g}}</button>}</div>}</div><p>{{state().samples.length}} dessins partagés · {{ranking().length}}/10 neurones entraînés</p></section>
 <section><h2>Mise en commun</h2><p>{{questions[phase()-1]}}</p></section>
 }@else{
@@ -114,14 +120,14 @@
   <div id="animal-test-results" aria-live="polite">
     @if(phase()===3 ? verifiedAnimals().length : showAnimalResults()){
       <div class="animal-test-results">
-        <h3 #animalTestHeading>{{phase()===3 ? 'Résultats des animaux vérifiés' : 'Résultat pour chaque animal'}}</h3>
+        <h3 #animalTestHeading tabindex="-1">{{phase()===3 ? 'Résultats des animaux vérifiés' : 'Résultat pour chaque animal'}}</h3>
         <ul>
           @for(result of testResults();track result.animal.kind){
             <li>
               <img [src]="'/assets/'+result.animal.image+'.webp'" alt="" width="44" height="44">
               <div>
                 <strong>{{result.animal.name}}</strong>
-                <span>Le robot répond « {{result.answer}} » @if(result.score!==null){· score {{result.score}}}</span>
+                <span>Le robot répond « {{result.answer}} » @if(result.score!==null){· Score <strong class="recap-score">@if(phase()===3&&previousAnimalScores()[result.animal.kind]!==undefined&&previousAnimalScores()[result.animal.kind]!==result.score){<span class="previous-points">{{previousAnimalScores()[result.animal.kind]}} → </span>}{{result.score}}</strong>}</span>
                 @if(!result.ok){<span>Réponse attendue « {{result.expected}} »</span>}
               </div>
               <strong [class.good]="result.ok" [class.bad]="!result.ok">
@@ -206,6 +212,7 @@
 }
 @if(teacher()){<p role="status">{{msg()}}</p>}
 
+<div class="training-toast" role="status" [hidden]="!trainingToast()">{{trainingToast()}}</div>
 @if(connectionNotice()||progressNotice()){
   <aside class="connection-notice" role="status">
     @if(connectionNotice()){<p>{{connectionNotice()}}</p>}

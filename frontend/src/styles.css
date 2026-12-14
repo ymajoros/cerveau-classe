@@ -152,4 +152,8 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 
 .neuron-table .active-input td,.neuron-table tr:focus-within td{background:#dcefe5;color:#164e3b;font-weight:750}
 
-.weight-change{font-weight:750;border:1px solid currentColor;border-radius:4px;padding:0 3px}
+.previous-points{font-weight:400}
+
+.preview-exercises{display:flex;gap:8px 18px;flex-wrap:wrap;padding-left:1.2em}
+.training-toast{position:fixed;z-index:5;bottom:16px;right:16px;max-width:min(420px,calc(100% - 32px));padding:10px 14px;border:1px solid #176b63;border-radius:8px;background:#edf5f2;color:#163d34;box-shadow:0 3px 12px #172e3526;pointer-events:none}
+#animal-test-results .recap-score,.recap-score .previous-points{display:inline}

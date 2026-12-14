@@ -16,15 +16,17 @@ import {Component, computed, input, output} from '@angular/core';
                   (click)="adjust.emit({index:i,delta:-1})">−</button>
               }
               <strong>{{weights()[i]}}</strong>
-              @if(entries()[i]&&activeWeightChange()){
-                <small class="weight-change">{{activeWeightChange()>0?'+1':'−1'}}</small>
-              }
               @if(editable().includes(i)){
                 <button [attr.aria-label]="'Augmenter le poids : '+feature" [disabled]="weights()[i]>=maximum()"
                   (click)="adjust.emit({index:i,delta:1})">+</button>
               }
             </div></td>
-            <td class="table-points">{{entries()[i]*weights()[i]}}</td>
+            <td class="table-points">
+              @if(entries()[i]&&activeWeightChange()){
+                <span class="previous-points">{{weights()[i]-activeWeightChange()}} → </span>
+              }
+              {{entries()[i]*weights()[i]}}
+            </td>
           </tr>
         }
         @if(startingPoints()!==null){<tr><th scope="row">Points de départ</th><td></td><td>{{startingPoints()}}</td></tr>}
