@@ -4,6 +4,8 @@ import {Bonus} from './bonus';
 import {WeightTable} from './weight-table';
 import {CorrectionChoices} from './correction-choices';
 import {AnimalPortrait} from './animal-portrait';
+import {AnimalToolbar} from './animal-toolbar';
+import {RobotSpeech} from './robot-speech';
 import {animalFeatures, lessonAnimals} from './animals';
 export interface Session {code:string;id:string;name:string;group:number;token?:string}
 interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:string;test:boolean}
@@ -16,7 +18,7 @@ const trainingStartingWeights = [1, 0, -1, -1, 1];
 const zeros=(n:number)=>Array<number>(n).fill(0);
 const sum=(w:readonly number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
-@Component({selector:'class-exercise',imports:[PixelGrid,Bonus,AnimalPortrait,CorrectionChoices,WeightTable],templateUrl:'./exercise.html'})
+@Component({selector:'class-exercise',imports:[PixelGrid,Bonus,AnimalPortrait,AnimalToolbar,RobotSpeech,CorrectionChoices,WeightTable],templateUrl:'./exercise.html'})
 export class Exercise implements OnInit,OnDestroy {
  session=input.required<Session>(); teacher=input(false); previewPhase=input(0);
  names=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
@@ -31,7 +33,7 @@ export class Exercise implements OnInit,OnDestroy {
  questions=['Quelles informations avons-nous gardées ou perdues ?','Comment les poids influencent-ils la décision ?','Pourquoi ne corrige-t-on que les entrées actives ?','Deux animaux différents peuvent-ils avoir les mêmes entrées ?','Pourquoi faut-il des exemples positifs et négatifs ?','Pourquoi le cerveau peut-il encore se tromper ?'];
  groups=Array.from({length:10},(_,i)=>i); features=animalFeatures;
  animals=lessonAnimals;
- state=signal<State>({phase:1,groups:{},neurons:{},samples:[],participants:[]}); phase=computed(()=>this.state().phase); group=computed(()=>this.session().group); idx=signal(0); animal=computed(()=>this.animals[this.idx()]); animalSelector=signal(false); checks=signal(zeros(this.features.length)); w=signal(zeros(this.features.length)); animalThreshold=signal(1); multi=signal(Array.from({length:4},()=>zeros(this.features.length))); multiBias=signal(zeros(4)); weightCorrection=signal<number|null>(null); thresholdCorrection=signal<number|null>(null); scores=computed(()=>this.multi().map((w,i)=>sum(w,this.animal().x,this.multiBias()[i]))); winning=computed(()=>winner(this.scores())); animalScore=computed(()=>sum(this.w(),this.animal().x)); isCat=computed(()=>this.animalScore()>=this.animalThreshold());
+ state=signal<State>({phase:1,groups:{},neurons:{},samples:[],participants:[]}); phase=computed(()=>this.state().phase); group=computed(()=>this.session().group); idx=signal(0); animal=computed(()=>this.animals[this.idx()]); checks=signal(zeros(this.features.length)); w=signal(zeros(this.features.length)); animalThreshold=signal(1); multi=signal(Array.from({length:4},()=>zeros(this.features.length))); multiBias=signal(zeros(4)); weightCorrection=signal<number|null>(null); thresholdCorrection=signal<number|null>(null); scores=computed(()=>this.multi().map((w,i)=>sum(w,this.animal().x,this.multiBias()[i]))); winning=computed(()=>winner(this.scores())); animalScore=computed(()=>sum(this.w(),this.animal().x)); isCat=computed(()=>this.animalScore()>=this.animalThreshold());
  bonusOpen=signal(false);
  readonly featureIndices=this.features.map((_,i)=>i);
  showAnimalResults=signal(false);
@@ -99,7 +101,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
  async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(!this.destroyed)this.applyState(s);}
- private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
+ private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
   if(this.polling||this.busy())return;
   this.polling=true;
@@ -156,7 +158,6 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   this.msg.set('');
  }
  next(){this.selectAnimal(this.idx()+1);}
- previous(){this.selectAnimal(this.idx()-1);}
  check(i:number,v:boolean){this.checks.update(a=>a.map((x,j)=>j===i?Number(v):x));}
  eyes(){if(this.checks().every((v,i)=>v===this.animal().x[i])){if(++this.eyesCount>=4)this.complete();else{this.next();this.msg.set('Bravo ! Animal suivant.');}}else{const differences=this.checks().filter((value,i)=>value!==this.animal().x[i]).length;this.msg.set(differences===1?'Il reste un critère à revoir. Essaie encore.':`Il reste ${differences} critères à revoir. Essaie encore.`);}}
  adjust(i:number,d:number){this.showAnimalResults.set(false);this.w.update(a=>a.map((v,j)=>v+(i===j?d:0)));}

@@ -4,6 +4,8 @@ import {WeightTable} from './weight-table';
 
 import {Animal, animalFeatures, bonusMouse} from './animals';
 import {AnimalPortrait} from './animal-portrait';
+import {AnimalToolbar} from './animal-toolbar';
+import {RobotSpeech} from './robot-speech';
 
 interface Neuron {
   group: number;
@@ -17,7 +19,7 @@ const dot = (weights: number[], pixels: number[], bias: number) =>
 
 @Component({
   selector: 'class-bonus',
-  imports: [PixelGrid, AnimalPortrait, WeightTable],
+  imports: [PixelGrid, AnimalPortrait, AnimalToolbar, RobotSpeech, WeightTable],
   templateUrl: './bonus.html',
 })
 export class Bonus {
@@ -54,13 +56,16 @@ export class Bonus {
   weightScore = computed(() => dot(this.shownWeights(), [...this.weightAnimal().x], this.startingPoints() ?? 0));
   weightPrediction = computed(() => this.phase() === 4
     ? this.predictAnimal(this.weightAnimal(), this.furWeight(), 1).name
-    : this.weightScore() >= this.minimum() ? 'Oui' : 'Non');
+    : this.binaryAnswer(this.weightScore() >= this.minimum()));
   expectedWeightPrediction = computed(() => {
     const kind = this.weightAnimal().kind;
     if (this.phase() === 4) return this.weightAnimal().name;
-    if (this.phase() === 3) return kind === 0 ? 'Oui' : 'Non';
-    return this.targetAnimals().includes(kind) ? 'Oui' : 'Non';
+    return this.binaryAnswer(this.phase() === 3 ? kind === 0 : this.targetAnimals().includes(kind));
   });
+  private binaryAnswer(recognized: boolean) {
+    const identifiesChat = this.phase() === 3 || this.level() === 1;
+    return identifiesChat ? (recognized ? 'Chat' : 'Pas chat') : (recognized ? 'Oui' : 'Non');
+  }
   shownAnimals = computed(() => this.animals().filter(animal =>
     this.phase() !== 3 || animal.kind < 2 || (this.level() === 3 && animal.kind === 3)));
   first = signal('');

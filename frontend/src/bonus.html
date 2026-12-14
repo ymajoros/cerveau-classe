@@ -84,12 +84,8 @@
     }
 
     @if(phase()===2||phase()===3||(phase()===4&&currentLevel===3)){
-      <div class="bonus-weight-example" aria-label="Animal à essayer">
-        @for(a of shownAnimals();track a.kind){
-          <button type="button" [class.primary]="weightAnimal().kind===a.kind" [attr.aria-pressed]="weightAnimal().kind===a.kind"
-            (click)="weightAnimalKind.set(a.kind)">{{a.name}}</button>
-        }
-      </div>
+      <animal-toolbar [animal]="weightAnimal()" [animals]="shownAnimals()" selectorId="bonus-animal-selector"
+        (choose)="weightAnimalKind.set($event)"/>
       @if(phase()===4){<p class="compact-instruction">Le tableau détaille les points du neurone « Chat ».</p>}
       <div class="bonus-weight-layout">
         <weight-table [features]="features()" [entries]="weightAnimal().x" [weights]="shownWeights()"
@@ -98,7 +94,10 @@
           (adjust)="adjustWeight($event.index,$event.delta)"/>
         <div>
           <div class="neuron-output" [class.answer-incorrect]="weightPrediction()!==expectedWeightPrediction()" aria-live="polite">
-            <div><small>Sortie du robot</small><strong>{{weightPrediction()}}</strong></div>
+            <div>
+              <small>Sortie du robot</small>
+              <robot-speech [answer]="weightPrediction()" [correct]="weightPrediction()===expectedWeightPrediction()"/>
+            </div>
             @if(phase()!==4){
               <div><small>Seuil minimum</small><div class="number-control">
                 @if(phase()===3&&currentLevel===3){<button aria-label="Diminuer le seuil minimum" [disabled]="minimum()===1" (click)="adjustMinimum(-1)">−</button>}
@@ -107,6 +106,9 @@
               </div></div>
             }
             <small class="expected-answer">Réponse attendue <strong>{{expectedWeightPrediction()}}</strong></small>
+            @if(phase()!==4){
+              <small class="output-explanation">{{weightScore()}} {{weightScore()>=minimum()?'atteint':'n’atteint pas'}} le seuil de {{minimum()}}.</small>
+            }
           </div>
           @if(phase()===2){<button class="primary" (click)="verifyCat()">✓ Tester les quatre animaux</button>}
           @else if(phase()===3){<button class="primary" (click)="verifyNegative()">✓ Vérifier le réglage</button>}

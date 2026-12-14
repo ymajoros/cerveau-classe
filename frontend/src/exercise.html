@@ -16,20 +16,8 @@
 @if(!animalSummaryOpen()){
 @if(phase()===1){<p>Observe l’animal illustré. Coche les critères qui correspondent à cette image.</p><animal-portrait [animal]="animal()"/>@for(f of features;track $index){<label><input type="checkbox" [checked]="checks()[$index]===1" (change)="check($index,$any($event.target).checked)">{{f}}</label>}<button class="primary" (click)="eyes()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier</button>}
 @if(phase()>=2&&phase()<=4){
-  <div class="animal-toolbar">
-    <animal-portrait [animal]="animal()" [selectable]="true" [expanded]="animalSelector()" (choose)="animalSelector.set(!animalSelector())"/>
-    <div>
-      <div class="animal-navigation">
-        <button aria-label="Animal précédent" (click)="previous()">←</button>
-        <button aria-label="Animal suivant" (click)="next()">→</button>
-      </div>
-      @if(animalSelector()){
-        <select id="animal-selector" aria-label="Animal à afficher" (change)="selectAnimal(+$any($event.target).value)">
-          @for(option of animals;track option.kind){<option [value]="option.kind" [selected]="option.kind===idx()">{{option.name}}</option>}
-        </select>
-      }
-    </div>
-  </div>
+  <animal-toolbar [animal]="animal()" [animals]="animals" selectorId="animal-selector"
+    (choose)="selectAnimal($event)"/>
   @if(phase()===4){
     <table class="neuron-table" aria-label="Des entrées à la sortie">
       <thead><tr><th scope="col">Entrées</th>@for(a of animals;track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
@@ -60,13 +48,7 @@
   <div class="neuron-output" [class.answer-incorrect]="!correct" aria-live="polite">
     <div>
       <small>Sortie du robot</small>
-      <span class="robot-speech">
-        <span class="robot-face" aria-hidden="true"><i></i></span>
-        <strong class="speech-bubble" [class.wrong-answer]="!correct">{{isCat()?'Chat':'Pas chat'}}</strong>
-      </span>
-      <small class="answer-status" [class.good]="correct" [class.bad]="!correct">
-        <span aria-hidden="true">{{correct?'✓':'×'}}</span> {{correct?'Correct':'Incorrect'}}
-      </small>
+      <robot-speech [answer]="isCat()?'Chat':'Pas chat'" [correct]="correct"/>
     </div>
     <div><small>{{phase()===3?'Seuil fixe':'Seuil minimum'}}</small><div class="number-control">
       @if(phase()===2){<button aria-label="Diminuer le seuil minimum" (click)="adjustThreshold(-1)">−</button>}

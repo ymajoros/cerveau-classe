@@ -8,7 +8,7 @@ import {Animal} from './animals';
       @if (selectable()) {
         <button type="button" class="animal-picker" [attr.aria-expanded]="expanded()"
           [attr.aria-label]="'Choisir un animal. Animal affiché : ' + animal().name"
-          aria-controls="animal-selector" (click)="choose.emit()">
+          [attr.aria-controls]="expanded()?selectorId():null" (click)="choose.emit()">
           <img [src]="'/assets/' + animal().image + '.webp'" alt="" width="440" height="440">
           <span>Choisir un animal <span aria-hidden="true">⌄</span></span>
         </button>
@@ -22,6 +22,7 @@ import {Animal} from './animals';
 })
 export class AnimalPortrait {
   animal = input.required<Animal>();
+  selectorId = input<string>();
   selectable = input(false);
   expanded = input(false);
   choose = output<void>();
