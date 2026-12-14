@@ -9,7 +9,8 @@ import {animalFeatures, lessonAnimals} from './animals';
 export class Intro {
   readonly animals = lessonAnimals;
   readonly criteria = animalFeatures.map((label, index) => {
-    const weight = [1, -1, -2, 1, 1][index];
+    // Either negative criterion cancels even all three positive points.
+    const weight = [1, -3, -3, 1, 1][index];
     return {label, weight, units: Array.from({length: Math.abs(weight)}, (_, unit) => unit)};
   });
   readonly page = signal(1);
