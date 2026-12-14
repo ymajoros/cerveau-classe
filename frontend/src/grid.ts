@@ -1,7 +1,7 @@
 import {Component,input,output} from '@angular/core';
-@Component({selector:'pixel-grid',template:`<div class="grid" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="end($event)" (pointercancel)="end($event)" (lostpointercapture)="end($event)">@for(v of values();track $index){<div class="pixel" [class.on]="!weights() && v" [style.background]="weights()?(v>0?'#b9dfef':v<0?'#f4b9b4':'#e4e9e7'):null">{{weights()?v:''}}</div>}</div>`})
+@Component({selector:'pixel-grid',template:`<div class="grid" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="end($event)" (pointercancel)="end($event)" (lostpointercapture)="end($event)">@for(v of values();track $index){<div class="pixel" [class.on]="!weights() && v" [class.pixel-highlight]="highlight()[$index]" [style.background]="weights()?(v>0?'#b9dfef':v<0?'#f4b9b4':'#e4e9e7'):null">{{weights()?v:''}}</div>}</div>`})
 export class PixelGrid {
- values=input.required<number[]>(); weights=input(false); editable=input(true); mode=input(1); changed=output<number[]>();
+ values=input.required<number[]>(); weights=input(false); highlight=input<readonly number[]>([]); editable=input(true); mode=input(1); changed=output<number[]>();
  private pointer:number|null=null; private last:[number,number]|null=null;
  down(e:PointerEvent){if(!this.editable()||this.weights()||this.pointer!==null)return;this.pointer=e.pointerId;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);this.paint(e);}
  move(e:PointerEvent){if(this.pointer===e.pointerId)this.paint(e);}

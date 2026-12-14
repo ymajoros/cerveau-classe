@@ -263,9 +263,8 @@ export class Bonus {
       this.result(false, 'Deux écritures différentes. Entraîne d’abord le neurone de ton groupe pour les comparer.');
       return;
     }
-    const threshold = 1 - neuron.bias;
-    const scores = [first, second].map(pixels => dot(neuron.weights, pixels, 0));
-    this.result(true, `Le neurone reconnaît le ${this.group()} sur ${scores.filter(score => score >= threshold).length} dessin(s) sur 2. Points : ${scores.join(' et ')}. Seuil : ${threshold}.`);
+    const scores = [first, second].map(pixels => dot(neuron.weights, pixels, neuron.bias));
+    this.result(true, `Le neurone reconnaît le ${this.group()} sur ${scores.filter(score => score > 0).length} dessins. Totaux ${scores.join(' et ')}. Le seuil est fixé à 0.`);
   }
 
   verifyShift() {
