@@ -1,16 +1,21 @@
 @if(!previewPhase()){<p>Classe {{session().code}} · {{teacher()?'Animateur':'Groupe '+group()+' · '+session().name}}</p>}
 <div class="main-exercise" [hidden]="bonusOpen()">
 @if(teacher()){
+@if(!liveCollective()){
 <section><h2>Tableau de bord</h2><p>Phase ouverte : {{phase()}} — {{names[phase()-1]}}</p>
-@for(n of names;track $index){<button [class.primary]="phase()===$index+1" (click)="openPhase($index+1)">{{$index+1}}. {{n}}</button>}
-<h3>Tester ou projeter un exercice</h3>
-<ul class="preview-exercises">
+<div class="teacher-steps">
   @for(n of names;track $index){
-    <li><a [href]="'/?exercice='+($index+1)" target="_blank" rel="noopener">{{$index+1}}. {{n}}</a></li>
+    <div class="teacher-step">
+      <button type="button" [class.primary]="phase()===$index+1" (click)="openPhase($index+1)">{{$index+1}}. {{n}}</button>
+      <a class="teacher-preview" [href]="'/?exercice='+($index+1)" target="_blank" rel="noopener"
+        [attr.aria-label]="'Tester ou projeter : '+n" [title]="'Tester ou projeter : '+n"><span aria-hidden="true">▷</span></a>
+    </div>
   }
-</ul>
+</div>
+@if(phase()===6){<button class="primary" type="button" (click)="openCollective(true)">▷ Ouvrir la mise en commun en direct</button>}
 <div class="row">@for(g of groups;track g){<div class="tile"><b>Groupe {{g}}</b><p>{{state().groups[g]?'Phase '+state().groups[g].phase:'Absent'}} {{state().groups[g]?.done?.[phase()]?'✓':''}}</p><small>{{state().neurons[g]?'Neurone entraîné':'En attente'}}</small>@for(p of participants(g);track $index){<p>{{p.name}} : {{p.phase}}</p>}@if(participants(g).length){<button (click)="removeGroup(g)"><span class="button-icon" aria-hidden="true">×</span>Supprimer le groupe {{g}}</button>}</div>}</div><p>{{state().samples.length}} dessins partagés · {{ranking().length}}/10 neurones entraînés</p></section>
 <section><h2>Mise en commun</h2><p>{{questions[phase()-1]}}</p></section>
+}
 }@else{
 <progress [value]="phase()" max="6"></progress>@if(phase()!==6){<section [class.compact-lesson]="phase()>=2&&phase()<=5" [class.digit-lesson]="phase()===5" [class.animal-lesson]="phase()>=2&&phase()<=4"><h2 class="lesson-heading">Étape {{phase()}} · {{names[phase()-1]}} <span>— {{objective()}}</span></h2>
 @if(!animalSummaryOpen()){
@@ -149,35 +154,42 @@
       </div>
     </div>
     <div class="digit-panel">
-      <label class="digit-label">Chiffre dessiné
-        <select [value]="label()" [disabled]="busy()||digitSaved()" (change)="label.set(+$any($event.target).value)">
-          @for(g of groups;track g){<option [value]="g">{{g}}</option>}
-        </select>
-      </label>
+      <fieldset class="digit-label">
+        <legend>{{label()<0?'Choisis le chiffre dessiné':'Chiffre dessiné'}}</legend>
+        <div class="digit-options">
+          @for(g of groups;track g){
+            <button type="button" [class.primary]="label()===g" [attr.aria-pressed]="label()===g"
+              [disabled]="busy()||digitSaved()" (click)="label.set(g)">{{g}}</button>
+          }
+        </div>
+      </fieldset>
       <div class="neuron-output" aria-live="polite">
         <div>
           <small>Est-ce un {{group()}} ?</small>
-          @if(hasDrawing()){
+          @if(hasDrawing()&&label()>=0){
             <robot-speech [answer]="isDigit()?'Oui':'Non'" [correct]="isDigit()===digitExpected()"/>
-          }@else{<strong>Dessine un chiffre</strong>}
+          }@else{<strong>{{hasDrawing()?(isDigit()?'Oui':'Non'):'Dessine un chiffre'}}</strong>}
         </div>
         <div><small>Seuil fixe</small><strong>0</strong></div>
-        @if(hasDrawing()){
+        @if(hasDrawing()&&label()>=0){
           <small class="expected-answer">Réponse attendue <strong>{{digitExpected()?'Oui':'Non'}}</strong></small>
         }
         <small class="output-explanation">Somme des cases {{pixelPoints()}} · Départ {{bias()}} · <strong>Total {{score()}}</strong><br>Il dit « Oui » si le total est au-dessus de 0.</small>
       </div>
       @if(current()){
-        <button type="button" [disabled]="busy()" (click)="editExample(false)">✓ Corriger le chiffre</button>
-        <button type="button" [disabled]="busy()" (click)="editExample(true)">× Supprimer</button>
-      }@else if(digitSaved()){
+        @if(savedDigit()?.digit!==label()){
+          <button type="button" [disabled]="busy()" (click)="editExample(false)">✓ Enregistrer le chiffre choisi</button>
+        }
+        <button type="button" [disabled]="busy()" (click)="editExample(true)">× Supprimer ce dessin</button>
+      }
+      @if(digitSaved()){
         <button type="button" class="primary" [disabled]="busy()" (click)="fresh()">Nouveau dessin →</button>
-      }@else{
+      }@else if(!current()||(savedDigit()?.digit===label()&&digitExpected()!==isDigit())){
         <fieldset class="correction-options compact-correction">
-          <legend>Que faire des poids ?</legend>
-          <button type="button" class="adjustment-negative" [disabled]="busy()||!hasDrawing()" (click)="learnDigit(-1)">−1 point</button>
-          <button type="button" [disabled]="busy()||!hasDrawing()" (click)="learnDigit(0)">0 · Garder</button>
-          <button type="button" class="adjustment-positive" [disabled]="busy()||!hasDrawing()" (click)="learnDigit(1)">+1 point</button>
+          <legend>{{current()?'Corriger les poids avec ce dessin':'Que faire des poids ?'}}</legend>
+          <button type="button" class="adjustment-negative" [disabled]="busy()||!hasDrawing()||label()<0" (click)="learnDigit(-1)">−1 point</button>
+          <button type="button" [disabled]="busy()||!hasDrawing()||label()<0||!!current()" (click)="learnDigit(0)">0 · Garder</button>
+          <button type="button" class="adjustment-positive" [disabled]="busy()||!hasDrawing()||label()<0" (click)="learnDigit(1)">+1 point</button>
         </fieldset>
       }
       <p role="status" class="exercise-feedback">{{msg()}}</p>
@@ -185,11 +197,21 @@
   </div>
   <div class="digit-history">
     <span>{{history().length}} dessin{{history().length===1?'':'s'}} au total @if(at()>=0){· Dessin {{at()+1}}}</span>
-    <button type="button" aria-label="Dessin précédent" [disabled]="busy()||!history().length||at()===0" (click)="browse(-1)">←</button>
-    <button type="button" aria-label="Dessin suivant" [disabled]="busy()||at()<0" (click)="browse(1)">→</button>
+    <button type="button" aria-keyshortcuts="ArrowLeft" aria-label="Dessin précédent" [disabled]="busy()||!history().length||at()===0" (click)="browse(-1)">←</button>
+    <button type="button" aria-keyshortcuts="ArrowRight" aria-label="Dessin suivant" [disabled]="busy()||at()<0||at()>=history().length-1" (click)="browse(1)">→</button>
     <button type="button" (click)="showHint()">Indice</button>
-    <button type="button" [disabled]="!history().length||busy()" (click)="complete()">✓ Terminer</button>
+    @if(current()){<button type="button" [disabled]="busy()" (click)="fresh()">Nouveau dessin</button>}
+    <button type="button" [disabled]="!digitChecklist().ready||busy()" (click)="complete()">✓ Terminer</button>
   </div>
+  @let checklist = digitChecklist();
+  <p class="digit-checklist">
+    {{checklist.uniquePositive}}/2 dessins différents du {{group()}} minimum · {{10-checklist.missing.length}}/10 chiffres dessinés ·
+    {{checklist.incorrect.length}} erreur(s)
+    @if(checklist.missing.length){<br>Chiffres à dessiner {{checklist.missing.join(', ')}}}
+    @if(checklist.incorrect.length){
+      <button type="button" [disabled]="busy()" (click)="reviewDigitError()">Revoir une erreur</button>
+    }
+  </p>
   @if(exerciseHint()){<p role="status" class="exercise-hint">{{exerciseHint()}}</p>}
 }
 @if(phase()===1){
@@ -197,12 +219,16 @@
   @if(exerciseHint()){<p role="status" class="exercise-hint">{{exerciseHint()}}</p>}
   <p role="status" class="exercise-feedback">{{msg()}}</p>
 }
-@if(done()[phase()]){<p class="good lesson-done">✓ Mission terminée</p>}</section>}
+@if(done()[phase()]&&(phase()!==5||digitChecklist().ready)){<p class="good lesson-done">✓ Mission terminée</p>}</section>}
 }
-@if(phase()===6&&!teacher()){
-  <section class="compact-lesson">
-    <h2 class="lesson-heading">Étape 6 · Le cerveau collectif <span>— {{objective()}}</span></h2>
-    <div class="collective-flow">
+@if(phase()===6&&(!teacher()||liveCollective())){
+  <section class="compact-lesson" [class.digit-lesson]="canTeachCollective()">
+    @if(liveCollective()){<button type="button" (click)="openCollective(false)">← Tableau de bord</button>}
+    <h2 id="collective-heading" class="lesson-heading" tabindex="-1">Étape 6 · Le cerveau collectif <span>— {{objective()}}</span></h2>
+    @if(canTeachCollective()){
+      <p class="digit-instruction">Dessinez un chiffre. Demandez au groupe comment corriger le neurone choisi.</p>
+    }
+    <div class="collective-flow" [class.collective-training]="canTeachCollective()">
       <div>
         <h3>Entrée</h3>
         <p>Dessine un chiffre.</p>
@@ -210,24 +236,57 @@
         <div class="drawing-tools">
           <button [class.primary]="mode()===1" [attr.aria-pressed]="mode()===1" aria-label="Crayon" (click)="mode.set(1)">✎</button>
           <button [class.primary]="mode()===0" [attr.aria-pressed]="mode()===0" aria-label="Gomme" (click)="mode.set(0)">⌫</button>
-          <button aria-label="Effacer" (click)="fresh()">↺</button>
+          <button aria-label="Effacer" (click)="fresh();collectiveLabel.set(-1)">↺</button>
         </div>
       </div>
+      @if(canTeachCollective()){
+        <div class="collective-weights">
+          <label>Neurone à corriger
+            <select [value]="collectiveGroup()" [disabled]="busy()" (change)="collectiveGroup.set(+$any($event.target).value)">
+              @for(neuron of bonusNeurons();track neuron.group){<option [value]="neuron.group">{{neuron.group}}</option>}
+            </select>
+          </label>
+          @if(collectiveNeuron();as neuron){
+            <pixel-grid [values]="neuron.weights" [weights]="true" [highlight]="pixels()"/>
+          }@else{<p>Les neurones apparaîtront après l’entraînement des groupes.</p>}
+        </div>
+      }
       <div class="collective-scores">
         <h3>Scores → Sortie</h3>
         <p aria-live="polite">
-          @if(ranking().length!==10){ {{ranking().length}}/10 neurones prêts}
+          @if(!ranking().length||(!canTeachCollective()&&ranking().length!==10)){ {{ranking().length}}/10 neurones prêts}
           @else if(!pixels().includes(1)){En attente du dessin}
           @else{Prédiction <strong>{{ranking()[0].g}}</strong>}
         </p>
         <ul aria-label="Scores des neurones">
           @for(s of ranking();track s.g){
-            <li [class.winning-score]="$first&&ranking().length===10&&pixels().includes(1)"><strong>{{s.g}}</strong><span>{{s.s.toFixed(2)}}</span></li>
+            <li [class.winning-score]="$first&&(ranking().length===10||canTeachCollective())&&pixels().includes(1)"><strong>{{s.g}}</strong><span>{{s.s.toFixed(2)}}</span></li>
           }
         </ul>
         <small>Le score le plus haut gagne.</small>
       </div>
     </div>
+    @if(canTeachCollective()&&collectiveNeuron()){
+      <fieldset class="digit-label">
+        <legend>Chiffre dessiné</legend>
+        <div class="digit-options">
+          @for(digit of groups;track digit){
+            <button type="button" [class.primary]="collectiveLabel()===digit" [attr.aria-pressed]="collectiveLabel()===digit"
+              [disabled]="busy()" (click)="collectiveLabel.set(digit)">{{digit}}</button>
+          }
+        </div>
+      </fieldset>
+      <fieldset class="correction-options compact-correction">
+        <legend>Corriger les poids du neurone {{collectiveGroup()}}</legend>
+        @if(hasDrawing()&&collectiveLabel()>=0){
+          <p>Est-ce un {{collectiveGroup()}} ? Le neurone dit « {{collectiveScore()>0?'Oui':'Non'}} » ({{collectiveScore()}} points).
+            Réponse attendue <strong>{{collectiveLabel()===collectiveGroup()?'Oui':'Non'}}</strong>.</p>
+        }
+        <button type="button" class="adjustment-negative" [disabled]="busy()||!hasDrawing()||collectiveLabel()<0" (click)="teachCollective(-1)">−1 point</button>
+        <button type="button" [disabled]="busy()||!hasDrawing()||collectiveLabel()<0" (click)="teachCollective(0)">0 · Garder</button>
+        <button type="button" class="adjustment-positive" [disabled]="busy()||!hasDrawing()||collectiveLabel()<0" (click)="teachCollective(1)">+1 point</button>
+      </fieldset>
+    }
     <button type="button" (click)="showHint()">Indice</button>
     @if(exerciseHint()){<p role="status" class="exercise-hint">{{exerciseHint()}}</p>}
     <p role="status" class="exercise-feedback">{{msg()}}</p>
@@ -244,7 +303,7 @@
     }
   </div>
 }
-@if(teacher()){<p role="status">{{msg()}}</p>}
+@if(teacher()&&!liveCollective()){<p role="status">{{msg()}}</p>}
 
 <div class="training-toast" role="status" [hidden]="!trainingToast()">{{trainingToast()}}</div>
 @if(connectionNotice()||progressNotice()){

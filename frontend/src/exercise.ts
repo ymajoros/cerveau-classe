@@ -7,7 +7,7 @@ import {AnimalToolbar} from './animal-toolbar';
 import {RobotSpeech} from './robot-speech';
 import {animalFeatures, lessonAnimals} from './animals';
 export interface Session {code:string;id:string;name:string;group:number;token?:string}
-interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:string;test:boolean}
+interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:string;test:boolean;repeat_of?:string;collective?:boolean}
 interface Neuron {group:number;weights:number[];bias:number;count:number}
 interface Progress {phase:number;done:Record<number,boolean>}
 interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number;assignment:string}[]}
@@ -17,7 +17,7 @@ const trainingStartingWeights = [1, 0, -1, -1, 1];
 const zeros=(n:number)=>Array<number>(n).fill(0);
 const sum=(w:readonly number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
-@Component({selector:'class-exercise',imports:[PixelGrid,Bonus,AnimalPortrait,AnimalToolbar,RobotSpeech,WeightTable],templateUrl:'./exercise.html'})
+@Component({selector:'class-exercise',imports:[PixelGrid,Bonus,AnimalPortrait,AnimalToolbar,RobotSpeech,WeightTable],templateUrl:'./exercise.html',host:{'(window:keydown)':'digitKey($event)'}})
 export class Exercise implements OnInit,OnDestroy {
  session=input.required<Session>(); teacher=input(false); previewPhase=input(0);
  names=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
@@ -83,13 +83,31 @@ export class Exercise implements OnInit,OnDestroy {
   const results=this.animalChecks();
   return this.phase()===3?results.filter(({animal})=>this.verifiedAnimals().includes(animal.kind)):results;
  });
- pixels=signal(zeros(64)); mode=signal(1); label=signal(0); current=signal<string|null>(null); history=computed(()=>this.state().samples.filter(s=>s.group===this.group()&&s.id)); at=computed(()=>this.history().findIndex(s=>s.id===this.current())); neuron=computed(()=>this.state().neurons[this.group()]); weights=computed(()=>this.neuron()?.weights??zeros(64)); bias=computed(()=>this.neuron()?.bias??0); pixelPoints=computed(()=>sum(this.weights(),this.pixels())); score=computed(()=>this.pixelPoints()+this.bias()); isDigit=computed(()=>this.score()>0);
+ pixels=signal(zeros(64)); mode=signal(1); label=signal(-1); current=signal<string|null>(null); history=computed(()=>this.state().samples.filter(s=>s.group===this.group()&&s.id&&!s.test&&!s.repeat_of&&!s.collective)); at=computed(()=>this.history().findIndex(s=>s.id===this.current())); neuron=computed(()=>this.state().neurons[this.group()]); weights=computed(()=>this.neuron()?.weights??zeros(64)); bias=computed(()=>this.neuron()?.bias??0); pixelPoints=computed(()=>sum(this.weights(),this.pixels())); score=computed(()=>this.pixelPoints()+this.bias()); isDigit=computed(()=>this.score()>0);
+ liveCollective=signal(false);
+ collectiveLabel=signal(-1);
+ collectiveGroup=signal(0);
+ collectiveNeuron=computed(()=>this.state().neurons[this.collectiveGroup()]);
+ collectiveScore=computed(()=>{
+  const neuron=this.collectiveNeuron();
+  return neuron?sum(neuron.weights,this.pixels(),neuron.bias):0;
+ });
+ canTeachCollective=computed(()=>this.liveCollective()||this.previewPhase()===6);
  readonly blankDigit=zeros(64);
  digitSaved=signal(false);
  hasDrawing=computed(()=>this.pixels().includes(1));
- digitExpected=computed(()=>this.label()===this.group()); bonusNeurons=computed(()=>Object.values(this.state().neurons)); ranking=computed(()=>Object.values(this.state().neurons).map(n=>({g:n.group,s:sum(n.weights,this.pixels(),n.bias)/Math.max(1,Math.hypot(...n.weights))})).sort((a,b)=>b.s-a.s));
+ digitExpected=computed(()=>this.label()===this.group());
+ savedDigit=computed(()=>this.history().find(sample=>sample.id===this.current()));
+ digitChecklist=computed(()=>{
+  const samples=this.history();
+  const uniquePositive=new Set(samples.filter(sample=>sample.digit===this.group()).map(sample=>sample.pixels.join(''))).size;
+  const seen=new Set(samples.map(sample=>sample.digit));
+  const missing=this.groups.filter(digit=>!seen.has(digit));
+  const incorrect=samples.filter(sample=>(sum(this.weights(),sample.pixels,this.bias())>0)!==(sample.digit===this.group()));
+  return {uniquePositive,missing,incorrect,ready:uniquePositive>=2&&!missing.length&&!incorrect.length};
+ }); bonusNeurons=computed(()=>Object.values(this.state().neurons)); ranking=computed(()=>Object.values(this.state().neurons).map(n=>({g:n.group,s:sum(n.weights,this.pixels(),n.bias)/Math.max(1,Math.hypot(...n.weights))})).sort((a,b)=>b.s-a.s));
  msg=signal(''); busy=signal(false); done=signal<Record<number,boolean>>({}); seen=0; eyesCount=0; private timer?:ReturnType<typeof setInterval>; private polling=false; private destroyed=false;
- async ngOnInit(){this.label.set(this.group());
+ async ngOnInit(){
   if(this.previewPhase()){
    this.applyState({...this.state(),phase:this.previewPhase()});
    if(this.previewPhase()===6)this.seedPreviewDigits();
@@ -104,7 +122,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
  async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(!this.destroyed)this.applyState(s);}
- private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
+ private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.liveCollective.set(false);this.collectiveLabel.set(-1);this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
   if(this.polling||this.busy())return;
   this.polling=true;
@@ -147,7 +165,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
    this.msg.set(`Le groupe ${group} peut être réattribué.`);
   }catch{this.msg.set('Suppression du groupe impossible.');}
  }
- complete(){this.done.update(d=>({...d,[this.phase()]:true}));void this.report();this.msg.set('Mission terminée ! Attendez la mise en commun ou essayez le défi bonus.');}
+ complete(){if(this.phase()===5&&!this.digitChecklist().ready)return;this.done.update(d=>({...d,[this.phase()]:true}));void this.report();this.msg.set('Mission terminée ! Attendez la mise en commun ou essayez le défi bonus.');}
  selectAnimal(index:number){
   const nextIndex=(index+this.animals.length)%this.animals.length;
   if(this.phase()===3&&nextIndex===this.idx())return;
@@ -235,8 +253,33 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   this.next();
   this.msg.set(p===t?`Exact, c’était bien « ${a.name} ». Le robot avait trouvé aussi.`:`Exact, c’était bien « ${a.name} ». Le robot a corrigé ses points.`);
  }
- fresh(){this.digitSaved.set(false);this.msg.set('');this.current.set(null);this.pixels.set(zeros(64));this.label.set(this.group());}
- browse(d:number){const h=this.history(),i=Math.max(0,(this.at()<0?h.length:this.at())+d);if(i>=h.length||!h.length){this.fresh();return;}const e=h[i];this.digitSaved.set(false);this.msg.set('');this.current.set(e.id??null);this.pixels.set([...e.pixels]);this.label.set(e.digit);}
+ fresh(){this.digitSaved.set(false);this.msg.set('');this.current.set(null);this.pixels.set(zeros(64));this.label.set(-1);}
+ browse(offset:number){
+  if(this.busy())return;
+  const drawings=this.history(), index=this.at();
+  const next=(index<0?drawings.length:index)+offset;
+  if(next<0||next>=drawings.length)return;
+  this.showDigit(drawings[next]);
+ }
+ private showDigit(sample:Sample){
+  this.digitSaved.set(false);
+  this.msg.set('');
+  this.current.set(sample.id??null);
+  this.pixels.set([...sample.pixels]);
+  this.label.set(sample.digit);
+ }
+ reviewDigitError(){
+  const sample=this.digitChecklist().incorrect[0];
+  if(sample&&!this.busy())this.showDigit(sample);
+ }
+ digitKey(event:KeyboardEvent){
+  if(this.teacher()||this.phase()!==5||this.bonusOpen()||event.defaultPrevented||
+   event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+   (event.target instanceof HTMLElement&&event.target.closest('input,select,textarea,[contenteditable]')))return;
+  if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+  event.preventDefault();
+  this.browse(event.key==='ArrowLeft'?-1:1);
+ }
  private updatePreviewSamples(samples:Sample[]){
   const group=this.group();
   const weights=zeros(64);
@@ -264,12 +307,16 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   if(this.previewPhase()){
    const id=this.current();
    const samples=this.state().samples;
-   this.updatePreviewSamples(del?samples.filter(sample=>sample.id!==id):samples.map(sample=>sample.id===id?{...sample,digit:this.label()}:sample));
-   this.fresh();this.msg.set('Neurone recalculé.');return;
+   this.updatePreviewSamples(del?samples.filter(sample=>sample.id!==id&&sample.repeat_of!==id):
+    samples.map(sample=>sample.id===id||sample.repeat_of===id?{...sample,digit:this.label()}:sample));
+   if(del)this.fresh();
+   this.msg.set('Neurone recalculé.');return;
   }
-  this.busy.set(true);try{await this.post('edit-example',{id:this.current(),digit:this.label(),delete:del});await this.refresh();this.fresh();this.msg.set('Neurone recalculé.');}catch{this.msg.set('Modification non enregistrée.');}finally{this.busy.set(false);}}
+  this.busy.set(true);try{await this.post('edit-example',{id:this.current(),digit:this.label(),delete:del});await this.refresh();if(del)this.fresh();this.msg.set('Neurone recalculé.');}catch{this.msg.set('Modification non enregistrée.');}finally{this.busy.set(false);}}
  async learnDigit(change:number){
-  if(this.busy()||this.current()||this.digitSaved()||!this.hasDrawing())return;
+  const original=this.savedDigit();
+  if(this.busy()||this.digitSaved()||!this.hasDrawing()||this.label()<0||
+   (original&&(this.label()!==original.digit||!change)))return;
   const expected=Number(this.digitExpected())-Number(this.isDigit());
   if(change!==expected){
    this.msg.set(expected>0?'Le robot devrait dire « Oui ». Quel choix augmente le total ?'
@@ -278,15 +325,15 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
    return;
   }
   if(this.previewPhase()){
-   const sample={id:crypto.randomUUID(),group:this.group(),digit:this.label(),pixels:[...this.pixels()],test:false};
+   const sample={id:crypto.randomUUID(),group:this.group(),digit:this.label(),pixels:[...this.pixels()],test:false,repeat_of:original?.id};
    this.updatePreviewSamples([...this.state().samples,sample]);
-   this.finishDigit(change);
+   this.finishDigit(change,!!original);
    return;
   }
   this.busy.set(true);
   try{
-   await this.post('train',{digit:this.label(),pixels:this.pixels(),correction:change});
-   this.finishDigit(change);
+   await this.post('train',{digit:this.label(),pixels:this.pixels(),correction:change,repeat_of:original?.id});
+   this.finishDigit(change,!!original);
    await this.refresh();
    void this.report();
   }catch{
@@ -294,12 +341,52 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
    this.msg.set(this.digitSaved()?'Dessin enregistré. Les nouveaux poids se synchronisent.':'Vérifie le nouveau score avant de réessayer.');
   }finally{this.busy.set(false);}
  }
- private finishDigit(change:number){
-  this.seen++;
-  this.digitSaved.set(true);
+ private finishDigit(change:number, repeated:boolean){
+  if(!repeated)this.seen++;
+  this.digitSaved.set(!repeated);
+  if(repeated){this.msg.set('Poids corrigés avec ce dessin.');return;}
   this.msg.set(change>0?'Dessin enregistré. Les cases coloriées gagnent 1 et le point de départ augmente de 1.'
    :change<0?'Dessin enregistré. Les cases coloriées perdent 1 et le point de départ baisse de 1.'
    :'Dessin enregistré. Le robot garde ses poids.');
+ }
+ openCollective(open:boolean){
+  this.liveCollective.set(open);
+  this.collectiveLabel.set(-1);
+  this.collectiveGroup.set(this.bonusNeurons()[0]?.group??0);
+  this.fresh();
+  if(open)afterNextRender(()=>{
+   const heading=document.getElementById('collective-heading');
+   heading?.focus({preventScroll:true});
+   heading?.scrollIntoView({block:'start'});
+  },{injector:this.injector});
+ }
+ async teachCollective(change:number){
+  const neuron=this.collectiveNeuron(), digit=this.collectiveLabel();
+  if(!this.canTeachCollective()||!neuron||digit<0||!this.hasDrawing()||this.busy())return;
+  const expected=Number(digit===neuron.group)-Number(this.collectiveScore()>0);
+  if(change!==expected){
+   this.msg.set(expected>0?'Ce neurone devrait dire « Oui ». Il faut augmenter son total.'
+    :expected<0?'Ce neurone devrait dire « Non ». Il faut diminuer son total.'
+    :'Ce neurone répond déjà correctement. Choisissez 0.');
+   return;
+  }
+  if(this.previewPhase()){
+   this.state.update(state=>({...state,neurons:{...state.neurons,[neuron.group]:{
+    ...neuron,weights:neuron.weights.map((weight,i)=>weight+change*this.pixels()[i]),bias:neuron.bias+change,
+   }}}));
+  }else if(change){
+   this.busy.set(true);
+   try{
+    await this.post('collective-train',{group:neuron.group,digit,pixels:this.pixels(),correction:change});
+    await this.refresh();
+   }catch{
+    await this.refresh().catch(()=>{});
+    this.msg.set('Les poids ont peut-être changé. Vérifiez le score avant de réessayer.');
+    return;
+   }finally{this.busy.set(false);}
+  }
+  this.msg.set(change?`Poids du neurone ${neuron.group} mis à jour. Regardez le nouveau classement.`
+   :`Le neurone ${neuron.group} garde ses poids.`);
  }
  participants(g:number){return this.state().participants.filter(p=>p.group===g);}
 }

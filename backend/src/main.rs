@@ -139,6 +139,56 @@ fn replay(r: &mut Room, g: i64) {
             .insert(g, json!({"group":g,"weights":w,"bias":b,"count":count}));
     }
 }
+fn digit_training_complete(r: &Room, group: i64) -> bool {
+    let Some(neuron) = r.neurons.get(&group) else {
+        return false;
+    };
+    let (Ok(weights), Some(bias)) = (
+        vector(neuron, "weights", -100000, 100000),
+        neuron["bias"].as_i64(),
+    ) else {
+        return false;
+    };
+    let mut digits = [false; 10];
+    let mut positive = None;
+    let mut two_positives = false;
+    for sample in &r.samples {
+        if sample["group"].as_i64() != Some(group)
+            || sample["test"] == true
+            || !sample["id"].is_string()
+            || sample["repeat_of"].is_string()
+            || sample["collective"] == true
+        {
+            continue;
+        }
+        let (Ok(digit), Ok(pixels)) = (num(sample, "digit", 0, 9), vector(sample, "pixels", 0, 1))
+        else {
+            return false;
+        };
+        if (forward(&weights, &pixels, bias) > 0) != (digit == group) {
+            return false;
+        }
+        digits[digit as usize] = true;
+        if digit == group {
+            if let Some(first) = &positive {
+                two_positives |= first != &pixels;
+            } else {
+                positive = Some(pixels);
+            }
+        }
+    }
+    two_positives && digits.into_iter().all(|seen| seen)
+}
+
+fn recheck_digit_progress(r: &mut Room, group: i64) {
+    if r.groups
+        .get(&group)
+        .is_some_and(|progress| progress["done"]["5"] == true)
+        && !digit_training_complete(r, group)
+    {
+        r.groups.get_mut(&group).unwrap()["done"]["5"] = json!(false);
+    }
+}
 async fn create(State(s): State<Store>) -> ResultJson {
     let mut rooms = s.rooms.lock().unwrap();
     let code = loop {
@@ -337,6 +387,33 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
         r.phase = num(&d, "phase", 1, 6)?;
         return Ok(Json(json!({"ok":true})));
     }
+    if a == "collective-train" {
+        if !teacher || r.phase != 6 {
+            return Err(FORBIDDEN);
+        }
+        let group = num(&d, "group", 0, 9)?;
+        let digit = num(&d, "digit", 0, 9)?;
+        let pixels = vector(&d, "pixels", 0, 1)?;
+        if !pixels.contains(&1) || r.samples.len() >= 10000 {
+            return Err(BAD);
+        }
+        let neuron = r.neurons.get(&group).ok_or(NOT_FOUND)?;
+        let weights = vector(neuron, "weights", -100000, 100000)?;
+        let bias = neuron["bias"].as_i64().ok_or(BAD)?;
+        let change = correction(group, digit, forward(&weights, &pixels, bias));
+        if num(&d, "correction", -1, 1)? != change {
+            return Err(StatusCode::CONFLICT);
+        }
+        if change != 0 {
+            r.samples.push(
+                json!({"id":id(),"group":group,"digit":digit,"pixels":pixels,
+                "test":false,"collective":true}),
+            );
+            replay(r, group);
+            recheck_digit_progress(r, group);
+        }
+        return Ok(Json(json!({"ok":true})));
+    }
     let p = d["participant"]
         .as_str()
         .and_then(|i| r.participants.get(i));
@@ -344,28 +421,55 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
         let i = r
             .samples
             .iter()
-            .position(|e| e["id"].is_string() && e["id"] == d["id"])
+            .position(|e| {
+                e["id"].is_string()
+                    && e["id"] == d["id"]
+                    && !e["repeat_of"].is_string()
+                    && e["collective"] != true
+            })
             .ok_or(NOT_FOUND)?;
         let g = r.samples[i]["group"].as_i64().ok_or(BAD)?;
         if !teacher && p.and_then(|p| p["group"].as_i64()) != Some(g) {
             return Err(FORBIDDEN);
         }
+        let id = r.samples[i]["id"].clone();
         if d["delete"] == true {
-            r.samples.remove(i);
+            r.samples
+                .retain(|sample| sample["id"] != id && sample["repeat_of"] != id);
         } else {
-            r.samples[i]["digit"] = json!(num(&d, "digit", 0, 9)?);
+            let digit = num(&d, "digit", 0, 9)?;
+            for sample in &mut r.samples {
+                if sample["id"] == id || sample["repeat_of"] == id {
+                    sample["digit"] = json!(digit);
+                }
+            }
         }
         replay(r, g);
+        recheck_digit_progress(r, g);
         return Ok(Json(json!({"ok":true})));
     }
     let p = p.ok_or(FORBIDDEN)?;
     let g = p["group"].as_i64().ok_or(BAD)?;
     if a == "train" {
-        let x = vector(&d, "pixels", 0, 1)?;
+        let repeat_of = d["repeat_of"].as_str();
+        let example = if let Some(id) = repeat_of {
+            r.samples
+                .iter()
+                .find(|sample| {
+                    sample["id"] == id
+                        && sample["group"].as_i64() == Some(g)
+                        && sample["test"] == false
+                        && !sample["repeat_of"].is_string()
+                })
+                .ok_or(NOT_FOUND)?
+        } else {
+            &d
+        };
+        let x = vector(example, "pixels", 0, 1)?;
         if !x.contains(&1) || r.samples.len() >= 10000 {
             return Err(BAD);
         }
-        let digit = num(&d, "digit", 0, 9)?;
+        let digit = num(example, "digit", 0, 9)?;
         let score = if let Some(n) = r.neurons.get(&g) {
             forward(
                 &vector(n, "weights", -100000, 100000)?,
@@ -378,10 +482,14 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
         if num(&d, "correction", -1, 1)? != correction(g, digit, score) {
             return Err(StatusCode::CONFLICT);
         }
-        r.samples.push(
-            json!({"id":id(),"group":g,"digit":digit,"pixels":x,"author":p["name"],"test":false}),
-        );
+        let mut sample =
+            json!({"id":id(),"group":g,"digit":digit,"pixels":x,"author":p["name"],"test":false});
+        if let Some(original) = repeat_of {
+            sample["repeat_of"] = json!(original);
+        }
+        r.samples.push(sample);
         replay(r, g);
+        recheck_digit_progress(r, g);
     } else {
         if num(&d, "group", 0, 9)? != g {
             return Err(FORBIDDEN);
@@ -396,6 +504,7 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
                 let phase = num(&d, "phase", 1, 6)?;
                 r.participants.get_mut(&participant).unwrap()["phase"] = json!(phase);
                 r.groups.insert(g, d);
+                recheck_digit_progress(r, g);
             }
             "sample" => {
                 vector(&d, "pixels", 0, 1)?;

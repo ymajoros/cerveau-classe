@@ -153,7 +153,11 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 
 .previous-points{font-weight:400}
 
-.preview-exercises{display:flex;gap:8px 18px;flex-wrap:wrap;padding-left:1.2em}
+.teacher-steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.teacher-step{display:flex;align-items:stretch}
+.teacher-step button{margin:0;border-radius:10px 0 0 10px}
+.teacher-preview{display:grid;place-items:center;min-width:36px;border:1px solid #a6b9b8;border-left:0;border-radius:0 10px 10px 0;background:#edf5f2;text-decoration:none}
+.teacher-preview:focus-visible{outline-offset:2px}
 .training-toast{position:fixed;z-index:5;bottom:16px;right:16px;max-width:min(420px,calc(100% - 32px));padding:10px 14px;border:1px solid #176b63;border-radius:8px;background:#edf5f2;color:#163d34;box-shadow:0 3px 12px #172e3526;pointer-events:none}
 #animal-test-results .recap-score,.recap-score .previous-points{display:inline}
 
@@ -168,11 +172,21 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .digit-grids .grid{max-width:190px}
 .digit-grids .drawing-tools{margin-top:4px}
 .pixel-highlight{outline:2px solid #176b63;outline-offset:-2px;font-weight:700}
-.digit-label{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.digit-label{min-width:0;margin:0 0 4px;padding:0;border:0}
+.digit-label legend{padding:0;margin-bottom:3px}
+.digit-options{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.digit-options button{padding-inline:0}
+.digit-checklist{margin:5px 0;font-size:.9em}
 .digit-panel .neuron-output{margin:0 0 6px}
 .digit-history{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px}
 .digit-history span{margin-inline-end:4px}
 .digit-panel .output-explanation strong{display:inline}
 @media(min-width:680px){
  .digit-exercise{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:start}
+}
+
+.collective-training .grid{max-width:180px}
+.collective-weights label{margin:0 0 4px}
+@media(min-width:680px){
+ .collective-flow.collective-training{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
