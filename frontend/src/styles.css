@@ -200,3 +200,12 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .neuron-readiness>span{display:flex;justify-content:center;align-items:center;gap:3px;padding:2px;border-radius:4px;background:#edf0ee;color:#52666b;font-size:.88em}
 .neuron-readiness>.is-ready{background:#e2f1e7;color:#176343}
 .readiness-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.digit-weight-total{margin:5px 0 0}
+.digit-weight-total strong{display:block;color:#176b63}
+.digit-thumbnails{display:flex;gap:4px;overflow-x:auto;padding:3px;margin:4px 0;scrollbar-width:thin}
+.digit-thumbnails .digit-thumbnail{flex:none;padding:3px;min-height:0}
+.digit-thumbnail[aria-current="true"]{border:2px solid #176b63;padding:2px;background:#e2f1e7}
+.digit-thumbnail .grid{width:37px;gap:1px;pointer-events:none}
+.digit-thumbnail .pixel{border-radius:1px}
+.collective-demo-note{display:block;margin:2px 0 5px}

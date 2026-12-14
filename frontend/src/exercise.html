@@ -268,7 +268,12 @@
       <div class="collective-scores">
         <h3>Scores → Sortie</h3>
         <div class="collective-readiness" aria-live="polite">
-          <strong>{{ranking().length}}/10 neurones prêts</strong>
+          @if(previewPhase()===6){
+            <strong>10 neurones de démonstration</strong>
+            <small class="collective-demo-note">Exemples préchargés pour tester. Les résultats des groupes s’affichent en mise en commun depuis le tableau de bord.</small>
+          }@else{
+            <strong>{{ranking().length}}/10 neurones prêts</strong>
+          }
           <div class="neuron-readiness" aria-label="État des dix neurones">
             @for(digit of groups;track digit){
               @let ready = !!state().neurons[digit];
