@@ -92,6 +92,10 @@
     <dialog #turnDialog class="animal-turn-dialog" aria-labelledby="turn-dialog-title">
       <h3 id="turn-dialog-title">✓ {{animal().name}} · Bien joué !</h3>
       <p>{{msg()}}</p>
+      @if(animalRegressions().length){
+        <p class="regression-note"><strong>À revoir</strong> {{animalRegressions().join(', ')}}.
+          Avant ce changement, le robot avait la bonne réponse pour ces animaux.</p>
+      }
       <div>
         <button type="button" class="primary" autofocus (click)="continueAnimal(turnDialog)">Passer à l’animal suivant →</button>
         <button type="button" (click)="turnDialog.close()">Rester ici</button>
@@ -114,7 +118,8 @@
       }
       <button class="primary" (click)="learnAnimal(turnDialog)">✓ Vérifier la correction</button>
     }
-    <button aria-controls="animal-test-results" (click)="testAnimals()">Tester les 4 animaux</button>
+    <button aria-controls="animal-test-results" [disabled]="!hasAnimalCorrection()" (click)="testAnimals()">Tester les 4 animaux</button>
+    @if(!hasAnimalCorrection()){<small class="test-unlock-note">Disponible après la première correction.</small>}
   }
 }
 @if(phase()===4){
@@ -137,7 +142,7 @@
   <div id="animal-test-results" aria-live="polite">
     @if(showAnimalResults()){
       <div class="animal-test-results">
-        <h3>Résultat pour chaque animal</h3>
+        <h3 #animalTestHeading>Résultat pour chaque animal</h3>
         <ul>
           @for(result of testResults();track result.animal.kind){
             <li>

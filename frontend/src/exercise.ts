@@ -1,4 +1,4 @@
-import {Component,computed,signal,input,OnInit,OnDestroy} from '@angular/core';
+import {Component,computed,signal,input,OnInit,OnDestroy,afterNextRender,ElementRef,inject,Injector,viewChild} from '@angular/core';
 import {PixelGrid} from './grid';
 import {Bonus} from './bonus';
 import {CorrectionChoices} from './correction-choices';
@@ -9,6 +9,8 @@ interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:s
 interface Neuron {group:number;weights:number[];bias:number;count:number}
 interface Progress {phase:number;done:Record<number,boolean>}
 interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number;assignment:string}[]}
+// Phase 3 starts with a model that mistakes feathers for a reason to answer Chat.
+const lessonStartingWeights = [0, 2, 0, -1, 0];
 const zeros=(n:number)=>Array<number>(n).fill(0);
 const sum=(w:number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
@@ -22,6 +24,10 @@ export class Exercise implements OnInit,OnDestroy {
  state=signal<State>({phase:1,groups:{},neurons:{},samples:[],participants:[]}); phase=computed(()=>this.state().phase); group=computed(()=>this.session().group); idx=signal(0); animal=computed(()=>this.animals[this.idx()]); animalSelector=signal(false); checks=signal(zeros(this.features.length)); w=signal(zeros(this.features.length)); animalThreshold=signal(1); multi=signal(Array.from({length:4},()=>zeros(this.features.length))); multiBias=signal(zeros(4)); weightCorrection=signal<number|null>(null); thresholdCorrection=signal<number|null>(null); scores=computed(()=>this.multi().map((w,i)=>sum(w,this.animal().x,this.multiBias()[i]))); winning=computed(()=>winner(this.scores())); animalScore=computed(()=>sum(this.w(),this.animal().x)); isCat=computed(()=>this.animalScore()>=this.animalThreshold());
  showAnimalResults=signal(false);
  animalTurnApplied=signal(false);
+ hasAnimalCorrection=signal(false);
+ animalRegressions=signal<string[]>([]);
+ private readonly injector=inject(Injector);
+ private readonly resultsHeading=viewChild<ElementRef<HTMLElement>>('animalTestHeading');
  adjustCorrectAnimal=signal(false);
  connectionNotice=signal('');
  progressNotice=signal('');
@@ -65,7 +71,7 @@ export class Exercise implements OnInit,OnDestroy {
  ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);}
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
- async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.animalTurnApplied.set(false);this.adjustCorrectAnimal.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===3){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);this.seen=0;}if(!this.teacher())void this.report();}}
+ async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.hasAnimalCorrection.set(false);this.animalRegressions.set([]);this.animalTurnApplied.set(false);this.adjustCorrectAnimal.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===3){this.w.set([...lessonStartingWeights]);this.animalThreshold.set(1);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
   if(this.polling||this.busy())return;
   this.polling=true;
@@ -113,6 +119,7 @@ export class Exercise implements OnInit,OnDestroy {
   const nextIndex=(index+this.animals.length)%this.animals.length;
   if(this.phase()===3&&nextIndex===this.idx())return;
   this.animalTurnApplied.set(false);
+  this.animalRegressions.set([]);
   this.adjustCorrectAnimal.set(false);
   this.resetCorrection();
   this.idx.set(nextIndex);
@@ -126,7 +133,9 @@ export class Exercise implements OnInit,OnDestroy {
  adjust(i:number,d:number){this.showAnimalResults.set(false);this.w.update(a=>a.map((v,j)=>v+(i===j?d:0)));}
  adjustThreshold(d:number){this.showAnimalResults.set(false);this.animalThreshold.update(threshold=>threshold+d);}
  testAnimals(){
+  if(this.phase()===3&&!this.hasAnimalCorrection())return;
   this.showAnimalResults.set(true);
+  afterNextRender(()=>this.resultsHeading()?.nativeElement.scrollIntoView({block:'nearest'}),{injector:this.injector});
   if(!this.testResults().every(result=>result.ok)){
    this.msg.set('Teste les animaux un par un et corrige ceux que le robot confond.');
    return;
@@ -184,8 +193,13 @@ export class Exercise implements OnInit,OnDestroy {
     :`Avec ${score} point(s), cet animal atteint le seuil de ${threshold}. Pour obtenir « Pas chat », son total doit rester en dessous.`);
    return;
   }
+  const before=this.animalChecks();
   this.w.set(this.proposedWeights());
   this.animalThreshold.set(threshold);
+  this.hasAnimalCorrection.set(true);
+  this.animalRegressions.set(this.animalChecks()
+   .filter((result,i)=>before[i].ok&&!result.ok)
+   .map(result=>result.animal.name));
   this.showAnimalResults.set(false);
   this.finishAnimalTurn(dialog, 'Correction appliquée. Le robot répond correctement pour cet animal.');
  }
