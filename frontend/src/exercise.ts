@@ -10,9 +10,9 @@ interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:s
 interface Neuron {group:number;weights:number[];bias:number;count:number}
 interface Progress {phase:number;done:Record<number,boolean>}
 interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number;assignment:string}[]}
-// Phase 3 starts with a model that mistakes feathers for a reason to answer Chat.
+// The first correction makes shared features strong enough to mistake the dog for a cat.
 const trainingOrder = [0, 1, 3, 2];
-const trainingStartingWeights = [0, 2, 0, 0, 0];
+const trainingStartingWeights = [1, 0, -1, -1, 1];
 const zeros=(n:number)=>Array<number>(n).fill(0);
 const sum=(w:readonly number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
@@ -35,6 +35,7 @@ export class Exercise implements OnInit,OnDestroy {
  bonusOpen=signal(false);
  readonly featureIndices=this.features.map((_,i)=>i);
  showAnimalResults=signal(false);
+ animalSummaryOpen=signal(false);
  animalTurnApplied=signal(false);
  verifiedAnimals=signal<readonly number[]>([]);
  animalRegressions=signal<{name:string;before:number;after:number}[]>([]);
@@ -58,7 +59,7 @@ export class Exercise implements OnInit,OnDestroy {
   const hints=[
    'Regarde ce qui couvre le corps. Le « Miaou ! » indique qui miaule et le « Ouaf ! » indique qui aboie.',
    'Cherche un indice qui distingue le chat. Seuls les critères marqués « Oui » donnent des points.',
-   'Si le robot se trompe, il ajoute un point aux indices d’un chat ou retire un point aux indices d’un autre animal. Le seuil reste à 2.',
+   'Si le robot se trompe, il ajoute un point aux indices d’un chat ou retire un point aux indices d’un autre animal. Le seuil reste à 3.',
    'Nomme d’abord l’animal que tu vois. Tu peux ensuite comparer le nom que tu as choisi et celui annoncé par le robot.',
    'Ton robot surveille un seul chiffre. Il doit dire « oui » si c’est le chiffre de ton groupe et « non » pour les autres.',
    'Essaie de placer le même chiffre à un autre endroit de la grille. Compare ce que le cerveau répond.',
@@ -98,7 +99,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
  async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(!this.destroyed)this.applyState(s);}
- private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(2);this.seen=0;}if(!this.teacher())void this.report();}}
+ private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
   if(this.polling||this.busy())return;
   this.polling=true;
@@ -147,7 +148,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   const nextIndex=(index+this.animals.length)%this.animals.length;
   if(this.phase()===3&&nextIndex===this.idx())return;
   this.animalTurnApplied.set(false);
-  this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');
+  this.animalRegressions.set([]);this.animalWeightChange.set(0);this.trainingToast.set('');
 
   this.resetCorrection();
   this.idx.set(nextIndex);
@@ -220,9 +221,13 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  continueAnimal(){
   if(!this.animalTurnApplied())return;
   if(this.done()[3]){
-   const heading=this.resultsHeading()?.nativeElement;
-   heading?.focus({preventScroll:true});
-   heading?.scrollIntoView({block:'center'});
+   this.animalSummaryOpen.set(true);
+   this.trainingToast.set('');
+   afterNextRender(()=>{
+    const heading=this.resultsHeading()?.nativeElement;
+    heading?.focus({preventScroll:true});
+    heading?.scrollIntoView({block:'center'});
+   },{injector:this.injector});
    return;
   }
   const results=this.animalChecks();

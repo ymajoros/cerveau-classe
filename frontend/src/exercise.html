@@ -13,6 +13,7 @@
 <section><h2>Mise en commun</h2><p>{{questions[phase()-1]}}</p></section>
 }@else{
 <progress [value]="phase()" max="6"></progress>@if(phase()!==6){<section [class.compact-lesson]="phase()>=2&&phase()<=4" [class.animal-lesson]="phase()>=2&&phase()<=4"><h2 class="lesson-heading">Étape {{phase()}} · {{names[phase()-1]}} <span>— {{objective()}}</span></h2>
+@if(!animalSummaryOpen()){
 @if(phase()===1){<p>Observe l’animal illustré. Coche les critères qui correspondent à cette image.</p><animal-portrait [animal]="animal()"/>@for(f of features;track $index){<label><input type="checkbox" [checked]="checks()[$index]===1" (change)="check($index,$any($event.target).checked)">{{f}}</label>}<button class="primary" (click)="eyes()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier</button>}
 @if(phase()>=2&&phase()<=4){
   <div class="animal-toolbar">
@@ -116,6 +117,7 @@
   <p role="status" class="exercise-feedback">{{msg()}}</p>
 </div>
 }
+}
 @if(phase()>=2&&phase()<=4){
   <div id="animal-test-results" aria-live="polite">
     @if(phase()===3 ? verifiedAnimals().length : showAnimalResults()){
@@ -136,6 +138,9 @@
             </li>
           }
         </ul>
+        @if(animalSummaryOpen()){
+          <button type="button" (click)="animalSummaryOpen.set(false)">← Retour au calcul</button>
+        }
       </div>
     }
   </div>
