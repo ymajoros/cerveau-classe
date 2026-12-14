@@ -28,6 +28,14 @@ export class Bonus {
   neurons = input.required<Neuron[]>();
 
   level = signal(1);
+  objective = computed(() => [
+    ['Trouve deux animaux aux indices identiques', 'Repère un seul indice différent', 'Compare les oreilles'],
+    ['Fais reconnaître seulement le chat', 'Fais reconnaître le chat et l’oiseau', 'Fais reconnaître les animaux à poils'],
+    ['Empêche le robot de prendre le chien pour un chat', 'Écarte le chien avec un poids plus négatif', 'Règle les poids et le seuil pour reconnaître seulement le chat'],
+    ['Trouve l’animal mal classé', 'Trouve les deux animaux mal classés', 'Répare le neurone « Chat »'],
+    ['Compare deux écritures', 'Compare deux dessins avec autant de pixels', 'Essaie un dessin avec moins de pixels'],
+    ['Déplace ton dessin', 'Déplace ton dessin en diagonale', 'Déplace ton dessin d’au moins trois cases'],
+  ][this.phase()-1][this.level()-1]);
   completed = signal(false);
   close = output<void>();
   weightAnimalKind = signal<number | null>(null);

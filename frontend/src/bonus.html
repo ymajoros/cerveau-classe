@@ -1,7 +1,6 @@
 <section class="compact-lesson bonus-screen" aria-labelledby="bonus-heading">
     <button type="button" (click)="close.emit()">← Retour à l’exercice</button>
-    <h2 id="bonus-heading" tabindex="-1">Défis bonus</h2>
-    <p>Défi {{level()}} sur 3</p>
+    <h2 id="bonus-heading" class="lesson-heading" tabindex="-1">Défi bonus {{level()}} sur 3 <span>— {{objective()}}</span></h2>
     @for (currentLevel of [level()]; track currentLevel) {
     @switch (phase()) {
       @case (1) {
@@ -91,6 +90,7 @@
             (click)="weightAnimalKind.set(a.kind)">{{a.name}}</button>
         }
       </div>
+      @if(phase()===4){<p class="compact-instruction">Le tableau détaille les points du neurone « Chat ».</p>}
       <div class="bonus-weight-layout">
         <weight-table [features]="features()" [entries]="weightAnimal().x" [weights]="shownWeights()"
           [editable]="editableWeights()" [startingPoints]="startingPoints()"

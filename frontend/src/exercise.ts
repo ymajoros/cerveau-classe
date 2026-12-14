@@ -19,6 +19,14 @@ const winner=(a:number[])=>a.indexOf(Math.max(...a));
 export class Exercise implements OnInit,OnDestroy {
  session=input.required<Session>(); teacher=input(false);
  names=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
+ objective=computed(()=>[
+  'Quels indices vois-tu ?',
+  'Est-ce un chat ?',
+  'Est-ce un chat ?',
+  'Quel animal est-ce ?',
+  `Est-ce le chiffre ${this.group()} ?`,
+  'Quel chiffre le robot reconnaît-il ?',
+ ][this.phase()-1]);
  questions=['Quelles informations avons-nous gardées ou perdues ?','Comment les poids influencent-ils la décision ?','Pourquoi ne corrige-t-on que les entrées actives ?','Deux animaux différents peuvent-ils avoir les mêmes entrées ?','Pourquoi faut-il des exemples positifs et négatifs ?','Pourquoi le cerveau peut-il encore se tromper ?'];
  groups=Array.from({length:10},(_,i)=>i); features=animalFeatures;
  animals=lessonAnimals;

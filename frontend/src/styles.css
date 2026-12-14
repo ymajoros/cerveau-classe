@@ -151,3 +151,6 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
  .bonus-weight-layout{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}
  .bonus-weight-layout .neuron-output{margin-top:0}
 }
+
+.lesson-heading{position:sticky;top:0;z-index:2;background:#fff;padding:3px 0}
+.lesson-heading span{color:#176b63;font-weight:650}

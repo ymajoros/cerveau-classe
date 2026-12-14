@@ -6,7 +6,7 @@
 <div class="row">@for(g of groups;track g){<div class="tile"><b>Groupe {{g}}</b><p>{{state().groups[g]?'Phase '+state().groups[g].phase:'Absent'}} {{state().groups[g]?.done?.[phase()]?'✓':''}}</p><small>{{state().neurons[g]?'Neurone entraîné':'En attente'}}</small>@for(p of participants(g);track $index){<p>{{p.name}} : {{p.phase}}</p>}@if(participants(g).length){<button (click)="removeGroup(g)"><span class="button-icon" aria-hidden="true">×</span>Supprimer le groupe {{g}}</button>}</div>}</div><p>{{state().samples.length}} dessins partagés · {{ranking().length}}/10 neurones entraînés</p></section>
 <section><h2>Mise en commun</h2><p>{{questions[phase()-1]}}</p></section>
 }@else{
-<progress [value]="phase()" max="6"></progress>@if(phase()!==6){<section [class.compact-lesson]="phase()>=2&&phase()<=4" [class.animal-lesson]="phase()>=2&&phase()<=4"><h2>{{names[phase()-1]}}</h2>
+<progress [value]="phase()" max="6"></progress>@if(phase()!==6){<section [class.compact-lesson]="phase()>=2&&phase()<=4" [class.animal-lesson]="phase()>=2&&phase()<=4"><h2 class="lesson-heading">{{names[phase()-1]}} <span>— {{objective()}}</span></h2>
 @if(phase()===1){<p>Observe l’animal illustré. Coche les critères qui correspondent à cette image.</p><animal-portrait [animal]="animal()"/>@for(f of features;track $index){<label><input type="checkbox" [checked]="checks()[$index]===1" (change)="check($index,$any($event.target).checked)">{{f}}</label>}<button class="primary" (click)="eyes()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier</button>}
 @if(phase()>=2&&phase()<=4){
   <div class="animal-toolbar">
@@ -171,7 +171,7 @@
 }
 @if(phase()===6&&!teacher()){
   <section class="compact-lesson">
-    <h2>Le cerveau collectif</h2>
+    <h2 class="lesson-heading">Le cerveau collectif <span>— {{objective()}}</span></h2>
     <div class="collective-flow">
       <div>
         <h3>Entrée</h3>
