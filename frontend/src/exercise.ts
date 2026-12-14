@@ -56,7 +56,7 @@ export class Exercise implements OnInit,OnDestroy {
  exerciseHint=signal('');
  showHint(){
   const hints=[
-   'Regarde les oreilles, le museau et ce qui couvre le corps. Le « Ouaf ! » t’aide à repérer qui aboie.',
+   'Regarde ce qui couvre le corps. Le « Miaou ! » indique qui miaule et le « Ouaf ! » indique qui aboie.',
    'Cherche un indice qui distingue le chat. Seuls les critères marqués « Oui » donnent des points.',
    'Compare les nouveaux totaux. Le seuil doit laisser passer le chat, mais rester au-dessus des points des autres animaux.',
    'Nomme d’abord l’animal que tu vois. Tu peux ensuite comparer le nom que tu as choisi et celui annoncé par le robot.',

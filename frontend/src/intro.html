@@ -3,7 +3,7 @@
   @if(page()===1){
     <h2>Qu’est-ce qui fait un chat ?</h2>
     <div class="opening">
-      <img src="/assets/chat.webp" alt="Un chat à oreilles pointues et à longues moustaches" width="440" height="440">
+      <img src="/assets/chat.webp" alt="Un chat à longues moustaches" width="440" height="440">
       <div>
         <p>Quels indices donnerais-tu à un robot pour qu’il reconnaisse un chat ?</p>
         <button class="primary" (click)="revealed.set(!revealed())" [attr.aria-expanded]="revealed()">
@@ -11,7 +11,7 @@
         </button>
         @if(revealed()){
           <ul class="intro-criteria">
-            <li>Des poils ?</li><li>Des moustaches ?</li><li>Des oreilles pointues ?</li>
+            <li>Des poils ?</li><li>Des moustaches ?</li><li>Miaule ?</li>
             <li>Aboie ?</li><li>Des plumes ?</li>
           </ul>
           <p>Un chien peut avoir des moustaches. Comment combiner plusieurs indices ?</p>

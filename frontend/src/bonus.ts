@@ -2,7 +2,7 @@ import {Component, computed, input, output, signal} from '@angular/core';
 import {PixelGrid} from './grid';
 import {WeightTable} from './weight-table';
 
-import {Animal, bonusMouse} from './animals';
+import {Animal, animalFeatures, bonusMouse} from './animals';
 import {AnimalPortrait} from './animal-portrait';
 
 interface Neuron {
@@ -29,7 +29,7 @@ export class Bonus {
 
   level = signal(1);
   objective = computed(() => [
-    ['Trouve deux animaux aux indices identiques', 'Repère un seul indice différent', 'Compare les oreilles'],
+    ['Trouve deux animaux aux indices identiques', 'Repère un seul indice différent', 'Repère qui miaule'],
     ['Fais reconnaître seulement le chat', 'Fais reconnaître le chat et l’oiseau', 'Fais reconnaître les animaux à poils'],
     ['Empêche le robot de prendre le chien pour un chat', 'Écarte le chien avec un poids plus négatif', 'Règle les poids et le seuil pour reconnaître seulement le chat'],
     ['Trouve l’animal mal classé', 'Trouve les deux animaux mal classés', 'Répare le neurone « Chat »'],
@@ -94,7 +94,7 @@ export class Bonus {
   hint = signal('');
   showHint() {
     const hints = [
-      ['Regarde du côté des petits animaux à poils avec des moustaches.', 'Compare deux animaux qui se ressemblent. Vérifie chaque critère à tour de rôle.', 'Compare les oreilles du chat avec celles d’un animal qui a aussi des poils et des moustaches.'],
+      ['Regarde du côté des petits animaux à poils avec des moustaches.', 'Compare deux animaux qui se ressemblent. Vérifie chaque critère à tour de rôle.', 'Compare le chat avec un autre animal qui a aussi des poils et des moustaches. Lequel miaule ?'],
       ['Cherche un indice présent seulement chez le chat.', 'Tu peux donner un poids positif à un indice du chat et à un indice de l’oiseau.', 'Regarde le museau des trois animaux à poils. Qu’ont-ils en commun ?'],
       ['Un poids négatif retire des points à l’animal qui aboie.', 'Il faut retirer assez de points pour passer sous le seuil de 1.', 'Si un animal ne peut pas perdre de points avec « Aboie », essaie de monter le seuil.'],
       ['Essaie un animal à poils avec des moustaches qui n’est pas le chat.', 'Observe ce que le robot répond aux animaux à poils.', 'Essaie un poids plus petit pour que les poils comptent moins dans le choix du robot.'],
@@ -175,7 +175,7 @@ export class Bonus {
     const differences = this.features().filter((_, i) => a.x[i] !== b.x[i]);
     const level = this.level();
     const ok = level === 1 ? differences.length === 0 : level === 2 ? differences.length === 1
-      : differences.length === 1 && differences[0] === 'Oreilles pointues';
+      : differences.length === 1 && differences[0] === animalFeatures[3];
     const names = differences.join(', ');
     this.result(ok, !differences.length
       ? 'Les cinq réponses sont identiques.'
@@ -207,8 +207,8 @@ export class Bonus {
   }
 
   private predictAnimal(animal: Animal, furWeight: number, barkWeight: number) {
-    const [fur, feathers, bark, ears, whiskers] = animal.x;
-    const scores = [furWeight * fur + ears, barkWeight * bark, 3 * feathers, whiskers];
+    const [fur, feathers, bark, meows, whiskers] = animal.x;
+    const scores = [furWeight * fur + meows, barkWeight * bark, 3 * feathers, whiskers];
     return this.animals()[scores.indexOf(Math.max(...scores))];
   }
 

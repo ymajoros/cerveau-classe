@@ -7,7 +7,7 @@
         @switch (currentLevel) {
           @case (1) {<p>Trouve deux animaux qui donnent exactement les mêmes réponses aux cinq critères du robot.</p>}
           @case (2) {<p>Choisis deux animaux. Ils doivent avoir la même réponse à quatre critères sur cinq, et une réponse différente au cinquième.</p>}
-          @case (3) {<p>Trouve deux animaux qui diffèrent uniquement par le critère « Oreilles pointues ».</p>}
+          @case (3) {<p>Trouve deux animaux qui diffèrent uniquement par le critère « Miaule ».</p>}
         }
         <label>Premier animal
           <select #a (change)="first.set(a.value); feedback.set(null)">

@@ -6,7 +6,7 @@ export interface Animal {
 }
 
 // The binary answers describe the illustrated examples, in feature order.
-export const animalFeatures = ['Des poils', 'Des plumes', 'Aboie', 'Oreilles pointues', 'Moustaches'];
+export const animalFeatures = ['Des poils', 'Des plumes', 'Aboie', 'Miaule', 'Moustaches'];
 export const lessonAnimals: readonly Animal[] = [
   {name: 'Chat', image: 'chat', x: [1, 0, 0, 1, 1], kind: 0},
   {name: 'Chien', image: 'chien', x: [1, 0, 1, 0, 1], kind: 1},
