@@ -267,11 +267,25 @@
       }
       <div class="collective-scores">
         <h3>Scores → Sortie</h3>
-        <p aria-live="polite">
-          @if(!ranking().length||(!canTeachCollective()&&ranking().length!==10)){ {{ranking().length}}/10 neurones prêts}
-          @else if(!pixels().includes(1)){En attente du dessin}
-          @else{Prédiction <strong>{{ranking()[0].g}}</strong>}
-        </p>
+        <div class="collective-readiness" aria-live="polite">
+          <strong>{{ranking().length}}/10 neurones prêts</strong>
+          <div class="neuron-readiness" aria-label="État des dix neurones">
+            @for(digit of groups;track digit){
+              @let ready = !!state().neurons[digit];
+              <span [class.is-ready]="ready" [attr.title]="digit+(ready?' prêt':' en attente')">
+                <strong>{{digit}}</strong>
+                <span aria-hidden="true">{{ready?'✓':'–'}}</span>
+                <span class="readiness-label">{{ready?' prêt':' en attente'}}</span>
+              </span>
+            }
+          </div>
+        </div>
+        @if(ranking().length===10||(canTeachCollective()&&ranking().length)){
+          <p aria-live="polite">
+            @if(!pixels().includes(1)){En attente du dessin}
+            @else{Prédiction <strong>{{ranking()[0].g}}</strong>}
+          </p>
+        }
         <ul aria-label="Scores des neurones">
           @for(s of ranking();track s.g){
             <li [class.winning-score]="$first&&(ranking().length===10||canTeachCollective())&&pixels().includes(1)"><strong>{{s.g}}</strong><span>{{s.s.toFixed(2)}}</span></li>
