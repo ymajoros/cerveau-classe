@@ -21,11 +21,11 @@
   } @else {
     <h2>{{page()===2?'Une machine qui classe : Chat ou Pas chat':'Changer la règle avec un seuil'}}</h2>
     <p class="intro-instruction">
-      @if(page()===2){Coche les indices présents. La balance les combine et le robot classe l’animal. Essaie d’ajouter des plumes au chat.}
+      @if(page()===2){Commence par le chat et l’oiseau. Essaie ensuite le chien et le lapin. Tu peux aussi cocher tes propres indices.}
       @else{Monte le seuil à 3 pour corriger le premier essai. Compare ensuite avec le chat.}
     </p>
     <div class="intro-example" aria-label="Exemples d’animaux">
-      @for(animal of animals;track animal.kind){
+      @for(animal of examples;track animal.kind){
         <button type="button" [class.primary]="subject()===animal.name"
           [attr.aria-pressed]="subject()===animal.name" (click)="loadAnimal(animal.kind)">{{animal.name}}</button>
       }

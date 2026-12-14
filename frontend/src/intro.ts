@@ -8,6 +8,7 @@ import {animalFeatures, lessonAnimals} from './animals';
 })
 export class Intro {
   readonly animals = lessonAnimals;
+  readonly examples = [0, 2, 1, 3].map(kind => lessonAnimals[kind]);
   readonly criteria = animalFeatures.map((label, index) => {
     const weight = [1, -1, -1, 1, 1][index];
     return {label, weight, units: Array.from({length: Math.abs(weight)}, (_, unit) => unit)};
