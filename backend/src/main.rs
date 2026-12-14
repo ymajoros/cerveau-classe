@@ -1,7 +1,9 @@
 use axum::{
     Json, Router,
     extract::{Path, State},
-    http::{HeaderMap, StatusCode, header},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
+    middleware,
+    response::Response,
     routing::{get, post},
 };
 use serde_json::{Value as V, json};
@@ -413,6 +415,19 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
     }
     Ok(Json(json!({"ok":true})))
 }
+async fn revalidate_html(mut response: Response) -> Response {
+    if response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .is_some_and(|content_type| content_type.as_bytes().starts_with(b"text/html"))
+    {
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    }
+    response
+}
+
 #[tokio::main]
 async fn main() {
     let directory = std::env::var_os("CLASSROOM_DATA_DIR").map(PathBuf::from);
@@ -423,6 +438,7 @@ async fn main() {
         .route("/api/classes/{code}/dashboard", get(dashboard))
         .route("/api/classes/{code}/{action}", post(update))
         .fallback_service(ServeDir::new("public"))
+        .layer(middleware::map_response(revalidate_html))
         .with_state(store);
     let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
     axum::serve(listener, app).await.unwrap();

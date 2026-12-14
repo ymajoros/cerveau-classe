@@ -16,6 +16,7 @@
               "src/styles.css"
             ],
             "outputPath": "dist",
+            "outputHashing": "all",
             "assets": [{"glob": "*.webp", "input": "src/assets", "output": "/assets"}],
             "allowedCommonJsDependencies": ["qrcode"]
           }
