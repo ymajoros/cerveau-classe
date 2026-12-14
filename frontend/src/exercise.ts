@@ -97,6 +97,13 @@ export class Exercise implements OnInit,OnDestroy {
  digitSaved=signal(false);
  hasDrawing=computed(()=>this.pixels().includes(1));
  digitExpected=computed(()=>this.label()===this.group());
+ digitThumbnails=computed(()=>{
+  const drawings=this.history();
+  const current=this.at();
+  const end=Math.max(0,drawings.length-12);
+  const start=current<0?end:Math.min(end,Math.max(0,current-5));
+  return drawings.slice(start,start+12).map((drawing,index)=>({drawing,number:start+index+1}));
+ });
  savedDigit=computed(()=>this.history().find(sample=>sample.id===this.current()));
  digitChecklist=computed(()=>{
   const samples=this.history();
@@ -261,7 +268,8 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   if(next<0||next>=drawings.length)return;
   this.showDigit(drawings[next]);
  }
- private showDigit(sample:Sample){
+ showDigit(sample:Sample){
+  if(this.busy())return;
   this.digitSaved.set(false);
   this.msg.set('');
   this.current.set(sample.id??null);

@@ -150,7 +150,10 @@
       <div>
         <h3>Poids des cases</h3>
         <pixel-grid [values]="weights()" [weights]="true" [highlight]="pixels()"/>
-        <small>Les cases allumées s’additionnent.</small>
+        <p class="digit-weight-total">
+          <small>Cases allumées {{pixelPoints()}} · Départ {{bias()}}</small>
+          <strong>Total {{score()}}</strong>
+        </p>
       </div>
     </div>
     <div class="digit-panel">
@@ -203,6 +206,17 @@
     @if(current()){<button type="button" [disabled]="busy()" (click)="fresh()">Nouveau dessin</button>}
     <button type="button" [disabled]="!digitChecklist().ready||busy()" (click)="complete()">✓ Terminer</button>
   </div>
+  @if(digitThumbnails().length){
+    <div class="digit-thumbnails" role="group" aria-label="Dessins enregistrés">
+      @for(item of digitThumbnails();track item.drawing.id){
+        <button type="button" class="digit-thumbnail" [attr.aria-current]="current()===item.drawing.id?'true':null"
+          [attr.aria-label]="'Dessin '+item.number+' : chiffre '+item.drawing.digit"
+          [disabled]="busy()" (click)="showDigit(item.drawing)">
+          <pixel-grid [values]="item.drawing.pixels" [editable]="false" aria-hidden="true"/>
+        </button>
+      }
+    </div>
+  }
   @let checklist = digitChecklist();
   <p class="digit-checklist">
     {{checklist.uniquePositive}}/2 dessins différents du {{group()}} minimum · {{10-checklist.missing.length}}/10 chiffres dessinés ·
