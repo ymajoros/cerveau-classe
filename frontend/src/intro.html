@@ -1,0 +1,86 @@
+<section class="intro">
+  <header class="intro-top"><small>Introduction · {{page()}} sur 3</small></header>
+  @if(page()===1){
+    <h2>Qu’est-ce qui fait un chat ?</h2>
+    <div class="opening">
+      <img src="/assets/chat.webp" alt="Un chat à oreilles pointues et à longues moustaches" width="440" height="440">
+      <div>
+        <p>Quels indices donnerais-tu à un robot pour qu’il reconnaisse un chat ?</p>
+        <button class="primary" (click)="revealed.set(!revealed())" [attr.aria-expanded]="revealed()">
+          {{revealed()?'Masquer les exemples':'Afficher des exemples d’indices'}}
+        </button>
+        @if(revealed()){
+          <ul class="intro-criteria">
+            <li>Des poils ?</li><li>Des moustaches ?</li><li>Des oreilles pointues ?</li>
+            <li>Aboie ?</li><li>Des plumes ?</li>
+          </ul>
+          <p>Un chien peut avoir des moustaches. Comment combiner plusieurs indices ?</p>
+        }
+      </div>
+    </div>
+  } @else {
+    <h2>{{page()===2?'Le neurone est une balance':'Changer la règle avec un seuil'}}</h2>
+    <p class="intro-instruction">
+      @if(page()===2){Coche un indice présent. Son poids tombe sur le plateau vert s’il ajoute des points, sur le rouge s’il en retire.}
+      @else{Le lapin obtient 2 points. Essaie un seuil de 3, puis compare avec le chat.}
+    </p>
+    <div class="intro-example" aria-label="Exemples d’animaux">
+      @for(animal of animals;track animal.kind){
+        <button type="button" [class.primary]="subject()===animal.name"
+          [attr.aria-pressed]="subject()===animal.name" (click)="loadAnimal(animal.kind)">{{animal.name}}</button>
+      }
+    </div>
+    <div class="balance-activity">
+      <fieldset class="balance-controls">
+        <legend>Quels indices sont présents ?</legend>
+        @for(criterion of criteria;track criterion.label;let i=$index){
+          <label>
+            <input type="checkbox" [checked]="selected()[i]===1" (change)="changeCriterion(i,$any($event.target).checked)">
+            <span>{{criterion.label}}</span>
+            <strong [class.good]="criterion.weight>0" [class.bad]="criterion.weight<0">{{criterion.weight>0?'+':''}}{{criterion.weight}}</strong>
+          </label>
+        }
+        @if(page()===3){
+          <label class="balance-minimum">Seuil minimum
+            <select [value]="minimum()" (change)="minimum.set(+$any($event.target).value)">
+              <option value="1">1 point</option><option value="2">2 points</option><option value="3">3 points</option>
+            </select>
+          </label>
+        }
+      </fieldset>
+      <div class="balance-model">
+        <div class="balance" aria-hidden="true" [class.positive-heavy]="tilt()>0" [class.negative-heavy]="tilt()<0">
+          <div class="balance-stand"></div>
+          <div class="balance-beam"></div>
+          <div class="balance-plate positive">
+            <div class="balance-weights">
+              @for(label of green();track $index){<span class="weight green-weight" [title]="label">+</span>}
+            </div>
+          </div>
+          <div class="balance-plate negative">
+            <div class="balance-weights">
+              @for(label of red();track $index){<span class="weight red-weight" [title]="label">−</span>}
+              @if(offset()){<span class="weight threshold-weight" title="Contrepoids du seuil">{{offset()}}</span>}
+            </div>
+          </div>
+        </div>
+        <div class="balance-labels"><span class="good">＋ {{green().length}} positif(s)</span><span class="bad">− {{red().length}} négatif(s)</span></div>
+        <p class="balance-result" aria-live="polite">
+          <span>{{green().length}} − {{red().length}} = <strong>{{score()}}</strong></span>
+          <strong>{{isCat()?'Chat':'Pas chat'}}</strong>
+        </p>
+        @if(page()===2){<small>Si le vert est plus lourd, le robot dit « Chat ». À égalité, il dit « Pas chat ».</small>}
+        @else{
+          <small>Il faut atteindre {{minimum()}} point(s).<br>
+            @if(offset()){Le bloc gris ajoute {{offset()}} sur le plateau opposé, pour exiger {{minimum()}} au lieu de 1.}
+          </small>
+        }
+      </div>
+    </div>
+  }
+  <nav class="intro-navigation" aria-label="Navigation de l’introduction">
+    @if(page()>1){<button (click)="previous()">← Précédent</button>}
+    @if(page()<3){<button class="primary" (click)="next()">{{page()===1?'Voir la balance':'Essayer un seuil'}} →</button>}
+    @else{<a class="intro-link" href="/?animateur">Passer à l’atelier →</a>}
+  </nav>
+</section>

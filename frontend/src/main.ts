@@ -2,6 +2,7 @@ import {Component, signal, provideZonelessChangeDetection} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
 import QRCode from 'qrcode';
 import {Exercise,Session} from './exercise';
+import {Intro} from './intro';
 interface TeacherAccess {
   code: string;
   token: string;
@@ -16,7 +17,8 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
     : null;
 }
 
-@Component({selector:'app-root',imports:[Exercise],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>10 équipes, une IA</div></header><main>
+@Component({selector:'app-root',imports:[Exercise,Intro],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>10 équipes, une IA</div></header><main>
+@if(intro){<class-intro/>}@else{
 @if(!joined()){<section><h2>{{teacher?'Créer une classe':pendingGroup()?'Nom de l’équipe':'Rejoindre une classe'}}</h2>
 @if(!teacher){
   @if(pendingGroup(); as team){
@@ -31,22 +33,25 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
       <button class="primary" type="submit" [disabled]="busy()"><span class="button-icon" aria-hidden="true">→</span>Commencer</button>
     </form>
     <p><a href="/?animateur">Espace animateur</a></p>
+    @if(!code){<p><a href="/?intro">Introduction à projeter</a></p>}
   }
 }
 @else{
   @if(saved();as previous){<button class="primary" [disabled]="busy()" (click)="resume(previous)"><span class="button-icon" aria-hidden="true">↪</span>Reprendre la classe {{previous.code}}</button>}
+  <p><a href="/?intro">Introduction à projeter</a></p>
   <button [class.primary]="!saved()" [disabled]="busy()" (click)="create()"><span class="button-icon" aria-hidden="true">+</span>Créer une classe</button>
 }
 <p role="alert">{{error()}}</p></section>}
-@if(qr()){<section><h2>Code : {{code}}</h2><img [src]="qr()" width="220" alt="QR code pour rejoindre la classe"><p><a [href]="link">{{link}}</a></p>
+@if(qr()){<section><p><a href="/?intro" target="_blank" rel="noopener">Introduction à projeter</a></p><h2>Code : {{code}}</h2><img [src]="qr()" width="220" alt="QR code pour rejoindre la classe"><p><a [href]="link">{{link}}</a></p>
   <button (click)="copyRecovery()"><span class="button-icon" aria-hidden="true">⧉</span>Copier le lien privé de reprise</button>
   <p>Garde ce lien pour rouvrir le tableau de bord sur un autre appareil. Partage le QR code avec les élèves.</p>
   @if(showRecovery()){<label>Lien privé de reprise <input readonly [value]="recoveryLink()" (focus)="$any($event.target).select()"></label>}
   <p role="status">{{copyStatus()}}</p>
 </section>}
-@if(session();as s){<class-exercise [session]="s" [teacher]="teacher"/>}</main>`})
+@if(session();as s){<class-exercise [session]="s" [teacher]="teacher"/>}}</main>`})
 class App {
   readonly session = signal<Session | null>(null);
+  readonly intro = new URLSearchParams(location.search).has('intro');
   readonly teacher = new URLSearchParams(location.search).has('animateur') || location.hash === '#animateur';
   readonly joined = signal(false);
   readonly pendingGroup = signal<Session | null>(null);
@@ -61,6 +66,7 @@ class App {
   private readonly participantIds = new Map<string, string>();
 
   constructor() {
+    if (this.intro) return;
     if (!this.teacher) {
       this.restoreStudentSelection();
       return;
