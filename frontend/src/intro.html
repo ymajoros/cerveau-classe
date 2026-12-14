@@ -69,7 +69,7 @@
           <div class="balance-plate negative">
             <div class="balance-weights">
               @for(label of red();track $index){<span class="weight red-weight" [title]="label">−</span>}
-              @if(offset()){<span class="weight threshold-weight" title="Contrepoids du seuil">{{offset()}}</span>}
+              @for(weight of counterweights();track weight){<span class="weight threshold-weight" title="Contrepoids du seuil">−</span>}
             </div>
           </div>
         </div>
@@ -85,7 +85,7 @@
         }
         @else{
           <small>Il faut atteindre {{minimum()}} point(s).<br>
-            @if(offset()){Le bloc gris ajoute {{offset()}} sur le plateau opposé, pour exiger {{minimum()}} au lieu de 1.}
+            @if(offset()){Le seuil place @if(offset()===1){un contrepoids gris}@else{deux contrepoids gris} sur le plateau opposé.}
           </small>
         }
       </div>

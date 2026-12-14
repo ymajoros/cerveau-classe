@@ -21,6 +21,7 @@ export class Intro {
     Array.from({length: Math.max(0, -criterion.weight)}, () => criterion.label)));
   readonly score = computed(() => this.green().length - this.red().length);
   readonly offset = computed(() => this.page() === 3 ? this.minimum() - 1 : 0);
+  readonly counterweights = computed(() => Array.from({length: this.offset()}, (_, i) => i));
   readonly tilt = computed(() => Math.sign(this.score() - this.offset()));
   readonly isCat = computed(() => this.tilt() > 0);
 
