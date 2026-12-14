@@ -155,3 +155,5 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .lesson-heading span{color:#176b63;font-weight:650}
 
 .neuron-table .active-input td,.neuron-table tr:focus-within td{background:#dcefe5;color:#164e3b;font-weight:750}
+
+.weight-change{font-weight:750;border:1px solid currentColor;border-radius:4px;padding:0 3px}

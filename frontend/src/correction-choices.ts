@@ -11,7 +11,6 @@ import {Component, input, model} from '@angular/core';
           [class.primary]="weight()===option.value" (click)="weight.set(option.value)">{{compact()?option.short:option.label}}</button>
       }
     </fieldset>
-    @if (showThreshold()) {
     <fieldset class="correction-options" [class.compact-correction]="compact()">
       <legend>2. Que faire du seuil ?</legend>
       @if (availableThresholds(); as values) {
@@ -35,12 +34,10 @@ import {Component, input, model} from '@angular/core';
         }
       }
     </fieldset>
-    }
   `,
 })
 export class CorrectionChoices {
   compact = input(false);
-  showThreshold = input(true);
   weightPrompt = input('Que faire des poids des cases coloriées ?');
   activeDescription = input.required<string>();
   availableThresholds = input<readonly number[] | null>(null);

@@ -16,6 +16,9 @@ import {Component, computed, input, output} from '@angular/core';
                   (click)="adjust.emit({index:i,delta:-1})">−</button>
               }
               <strong>{{weights()[i]}}</strong>
+              @if(entries()[i]&&activeWeightChange()){
+                <small class="weight-change">{{activeWeightChange()>0?'+1':'−1'}}</small>
+              }
               @if(editable().includes(i)){
                 <button [attr.aria-label]="'Augmenter le poids : '+feature" [disabled]="weights()[i]>=maximum()"
                   (click)="adjust.emit({index:i,delta:1})">+</button>
@@ -34,6 +37,7 @@ export class WeightTable {
   features = input.required<readonly string[]>();
   entries = input.required<readonly number[]>();
   weights = input.required<readonly number[]>();
+  activeWeightChange = input(0);
   editable = input<readonly number[]>([]);
   minimum = input(-Infinity);
   maximum = input(Infinity);

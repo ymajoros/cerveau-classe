@@ -12,9 +12,9 @@ interface Progress {phase:number;done:Record<number,boolean>}
 interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number;assignment:string}[]}
 // Phase 3 starts with a model that mistakes feathers for a reason to answer Chat.
 const trainingOrder = [0, 1, 3, 2];
-const trainingStartingWeights = [0, 4, 0, 0, 0];
+const trainingStartingWeights = [0, 2, 0, 0, 0];
 const zeros=(n:number)=>Array<number>(n).fill(0);
-const sum=(w:number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
+const sum=(w:readonly number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
 @Component({selector:'class-exercise',imports:[PixelGrid,Bonus,AnimalPortrait,CorrectionChoices,WeightTable],templateUrl:'./exercise.html'})
 export class Exercise implements OnInit,OnDestroy {
@@ -37,54 +37,38 @@ export class Exercise implements OnInit,OnDestroy {
  showAnimalResults=signal(false);
  animalTurnApplied=signal(false);
  verifiedAnimals=signal<readonly number[]>([]);
- animalRegressions=signal<string[]>([]);
+ animalRegressions=signal<{name:string;before:number;after:number}[]>([]);
+ animalWeightChange=signal(0);
  private readonly injector=inject(Injector);
  private readonly resultsHeading=viewChild<ElementRef<HTMLElement>>('animalTestHeading');
- adjustCorrectAnimal=signal(false);
  connectionNotice=signal('');
  progressNotice=signal('');
  private progressDirty=false;
  private reporting=false;
- activeCriteria=computed(()=>this.features.filter((_,index)=>this.animal().x[index]===1).join(', '));
- proposedWeights=computed(()=>this.w().map((weight,i)=>weight+(this.weightCorrection()??0)*this.animal().x[i]));
- previewThreshold=computed(()=>this.animalThreshold()+(this.thresholdCorrection()??0));
- trainingWeights=computed(()=>this.phase()===3?this.proposedWeights():this.w());
- trainingThreshold=computed(()=>this.phase()===3?this.previewThreshold():this.animalThreshold());
- trainingScore=computed(()=>sum(this.trainingWeights(),this.animal().x));
- trainingIsCat=computed(()=>this.trainingScore()>=this.trainingThreshold());
- thresholdUnlocked=computed(()=>this.verifiedAnimals().includes(1)&&this.animalChecks()[0].ok);
  trainingPrompt=computed(()=>{
-  if(!this.verifiedAnimals().length&&this.idx()===0)return 'Repère les trois indices du chat. Ajoute un point à chacun.';
-  if(this.idx()===1&&!this.verifiedAnimals().includes(1))return 'Le chien a des poils et des moustaches lui aussi. Que se passe-t-il si tu enlèves un point aux indices du chien ?';
-  if(this.idx()===3)return 'Compare le total du lapin à celui du chat. Essaie un seuil qui demande les trois indices du chat.';
-  if(this.idx()===0)return 'Les poids ont changé. Vérifie que le chat atteint encore le seuil.';
-  return 'Vérifie que les plumes ne suffisent pas pour que le robot dise « Chat ».';
- });
- proposedScores=computed(()=>this.animals.map(animal=>sum(this.proposedWeights(),animal.x)));
- thresholdChoices=computed(()=>{
-  const scores=this.proposedScores();
-  const current=this.animalThreshold();
-  const selected=current+(this.thresholdCorrection()??0);
-  return [...new Set([current,selected,...Array.from({length:Math.max(current,...scores,2)+2},(_,i)=>i)])].sort((a,b)=>a-b);
+  if(!this.verifiedAnimals().length&&this.idx()===0)return 'Observe les trois indices du chat, puis donne la bonne réponse au robot.';
+  if(this.idx()===1)return 'Le chien a des poils et des moustaches lui aussi. Donne la bonne réponse, puis regarde ce qui arrive au chat.';
+  return 'Donne la bonne réponse au robot. S’il se trompe, il change lui-même les poids des indices marqués « Oui ».';
  });
  exerciseHint=signal('');
  showHint(){
   const hints=[
    'Regarde ce qui couvre le corps. Le « Miaou ! » indique qui miaule et le « Ouaf ! » indique qui aboie.',
    'Cherche un indice qui distingue le chat. Seuls les critères marqués « Oui » donnent des points.',
-   'Compare les nouveaux totaux. Le seuil doit laisser passer le chat, mais rester au-dessus des points des autres animaux.',
+   'Si le robot se trompe, il ajoute un point aux indices d’un chat ou retire un point aux indices d’un autre animal. Le seuil reste à 2.',
    'Nomme d’abord l’animal que tu vois. Tu peux ensuite comparer le nom que tu as choisi et celui annoncé par le robot.',
    'Ton robot surveille un seul chiffre. Il doit dire « oui » si c’est le chiffre de ton groupe et « non » pour les autres.',
    'Essaie de placer le même chiffre à un autre endroit de la grille. Compare ce que le cerveau répond.',
   ];
   this.exerciseHint.set(hints[this.phase()-1]);
  }
- animalChecks=computed(()=>this.animals.map(animal=>{
-  const score=sum(this.w(),animal.x);
+ private checkAnimals(weights:readonly number[],threshold:number){return this.animals.map(animal=>{
+  const score=sum(weights,animal.x);
   const expected=animal.kind===0?'Chat':'Pas chat';
-  const answer=score>=this.animalThreshold()?'Chat':'Pas chat';
+  const answer=score>=threshold?'Chat':'Pas chat';
   return {animal,answer,expected,score,ok:answer===expected};
- }));
+ });}
+ animalChecks=computed(()=>this.checkAnimals(this.w(),this.animalThreshold()));
  multiChecks=computed(()=>this.animals.map(animal=>{
   const kind=winner(this.multi().map((w,i)=>sum(w,animal.x,this.multiBias()[i])));
   return {animal,answer:this.animals[kind].name,expected:animal.name,score:null,ok:kind===animal.kind};
@@ -104,7 +88,7 @@ export class Exercise implements OnInit,OnDestroy {
  ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);}
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
- async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalTurnApplied.set(false);this.adjustCorrectAnimal.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(2);this.seen=0;}if(!this.teacher())void this.report();}}
+ async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.animalTurnApplied.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(2);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
   if(this.polling||this.busy())return;
   this.polling=true;
@@ -152,8 +136,8 @@ export class Exercise implements OnInit,OnDestroy {
   const nextIndex=(index+this.animals.length)%this.animals.length;
   if(this.phase()===3&&nextIndex===this.idx())return;
   this.animalTurnApplied.set(false);
-  this.animalRegressions.set([]);
-  this.adjustCorrectAnimal.set(false);
+  this.animalRegressions.set([]);this.animalWeightChange.set(0);
+
   this.resetCorrection();
   this.idx.set(nextIndex);
   this.checks.set(zeros(this.features.length));
@@ -190,58 +174,30 @@ export class Exercise implements OnInit,OnDestroy {
   }
   return true;
  }
- currentAnswerIsCorrect=computed(()=>this.isCat()===(this.animal().kind===0));
- confirmAnimal(dialog:HTMLDialogElement){
-  if(this.animalTurnApplied()||!this.currentAnswerIsCorrect())return;
-  this.finishAnimalTurn(dialog, 'Bonne réponse. Les poids et le seuil restent tels quels.');
- }
- learnAnimal(dialog:HTMLDialogElement){
+ teachAnimal(isCat:boolean,dialog:HTMLDialogElement){
   if(this.animalTurnApplied())return;
-  const weight=this.weightCorrection(), adjustment=this.thresholdCorrection();
-  if(weight===null&&adjustment===null){
-   this.msg.set('Change les poids ou le seuil, puis observe le résultat.');
-   return;
-  }
   const animal=this.animal();
   const expectedCat=animal.kind===0;
-  if((expectedCat&&(weight??0)<0)||(!expectedCat&&(weight??0)>0)){
-   this.msg.set(expectedCat?'Cet animal est un chat. Garde ou augmente les poids de ses indices.'
-    :'Cet animal n’est pas un chat. Garde ou baisse les poids de ses indices.');
-   return;
-  }
-  const threshold=this.previewThreshold();
-  const score=this.proposedScores()[animal.kind];
-  if((score>=threshold)!==expectedCat){
-   this.msg.set(expectedCat
-    ?`Avec ${score} point(s), le chat doit atteindre le seuil de ${threshold}. Ajuste les poids ou le seuil.`
-    :`Avec ${score} point(s), cet animal atteint le seuil de ${threshold}. Pour obtenir « Pas chat », son total doit rester en dessous.`);
+  if(isCat!==expectedCat){
+   this.msg.set(expectedCat?'Observe le portrait. Cet animal est un chat.':'Observe le portrait. Choisis « Pas chat » pour cet animal.');
    return;
   }
   const before=this.animalChecks();
-  this.w.set(this.proposedWeights());
-  this.animalThreshold.set(threshold);
-  this.animalRegressions.set(this.animalChecks()
-   .filter((result,i)=>before[i].ok&&!result.ok)
-   .map(result=>result.animal.name));
-  this.finishAnimalTurn(dialog, 'Correction appliquée. Le robot répond correctement pour cet animal.');
- }
- private finishAnimalTurn(dialog:HTMLDialogElement,message:string){
+  const change=Number(isCat)-Number(this.isCat());
+  this.animalWeightChange.set(change);
+  if(change)this.w.update(weights=>weights.map((weight,i)=>weight+change*animal.x[i]));
+  const results=this.animalChecks();
+  this.animalRegressions.set(results.flatMap((result,i)=>
+   this.verifiedAnimals().includes(i)&&before[i].ok&&!result.ok
+    ?[{name:result.animal.name,before:before[i].score,after:result.score}]:[]));
   this.animalTurnApplied.set(true);
   this.seen++;
-  this.resetCorrection();
-  const kind=this.animal().kind;
-  this.verifiedAnimals.update(verified=>verified.includes(kind)?verified:[...verified,kind]);
-  let feedback=message;
-  if(this.verifiedAnimals().length===this.animals.length&&this.animalChecks().every(result=>result.ok)){
-   const cat=this.animals[0], score=sum(this.w(),cat.x);
-   const missing=this.features.find((_,i)=>cat.x[i]===1&&score-this.w()[i]>=this.animalThreshold());
-   if(missing){
-    feedback+=` Le robot dirait encore « Chat » sans l’indice « ${missing} ». Ajuste les réglages sur le chat.`;
-   }else{
-    this.complete();
-    feedback+=' Mission terminée !';
-   }
-  }
+  this.verifiedAnimals.update(verified=>verified.includes(animal.kind)?verified:[...verified,animal.kind]);
+  let feedback=change>0?'Le robot ajoute 1 point à chaque indice marqué « Oui ».'
+   :change<0?'Le robot retire 1 point à chaque indice marqué « Oui ».'
+   :'Le robot avait déjà la bonne réponse. Les poids restent les mêmes.';
+  this.done.update(done=>({...done,3:this.verifiedAnimals().length===this.animals.length&&results.every(result=>result.ok)}));
+  if(this.done()[3])feedback+=' Mission terminée !';
   this.msg.set(feedback);
   void this.report();
   dialog.showModal();
@@ -250,9 +206,10 @@ export class Exercise implements OnInit,OnDestroy {
   dialog.close();
   const results=this.animalChecks();
   const next=trainingOrder.find(kind=>kind!==this.idx()&&this.verifiedAnimals().includes(kind)&&!results[kind].ok)
-   ??trainingOrder.find(kind=>!this.verifiedAnimals().includes(kind));
+   ??trainingOrder.find(kind=>!this.verifiedAnimals().includes(kind))
+   ??trainingOrder.find(kind=>!results[kind].ok);
   if(next!==undefined)this.selectAnimal(next);
-  else if(!this.done()[3])this.selectAnimal(0);
+  if(next===this.idx())this.animalTurnApplied.set(false);
  }
  learnMulti(t:number){
   const a=this.animal(),p=this.winning();

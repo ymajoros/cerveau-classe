@@ -1,6 +1,6 @@
 <section class="compact-lesson bonus-screen" aria-labelledby="bonus-heading">
     <button type="button" (click)="close.emit()">← Retour à l’exercice</button>
-    <h2 id="bonus-heading" class="lesson-heading" tabindex="-1">Défi bonus {{level()}} sur 3 <span>— {{objective()}}</span></h2>
+    <h2 id="bonus-heading" class="lesson-heading" tabindex="-1">Étape {{phase()}} · Défi bonus {{level()}} sur 3 <span>— {{objective()}}</span></h2>
     @for (currentLevel of [level()]; track currentLevel) {
     @switch (phase()) {
       @case (1) {
