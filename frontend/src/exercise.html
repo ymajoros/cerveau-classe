@@ -83,9 +83,9 @@
       <fieldset class="correction-options compact-correction">
         <legend>Que faire des poids marqués « Oui » ?</legend>
         <p>Le robot apprend en ajustant tous ces poids ensemble.</p>
-        <button type="button" (click)="teachAnimal(1)">+1 point</button>
+        <button type="button" class="adjustment-negative" (click)="teachAnimal(-1)">−1 point</button>
         <button type="button" (click)="teachAnimal(0)">0 · Garder</button>
-        <button type="button" (click)="teachAnimal(-1)">−1 point</button>
+        <button type="button" class="adjustment-positive" (click)="teachAnimal(1)">+1 point</button>
       </fieldset>
     }
     @for(regression of animalRegressions();track regression.name){

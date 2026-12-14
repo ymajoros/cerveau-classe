@@ -157,3 +157,6 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .preview-exercises{display:flex;gap:8px 18px;flex-wrap:wrap;padding-left:1.2em}
 .training-toast{position:fixed;z-index:5;bottom:16px;right:16px;max-width:min(420px,calc(100% - 32px));padding:10px 14px;border:1px solid #176b63;border-radius:8px;background:#edf5f2;color:#163d34;box-shadow:0 3px 12px #172e3526;pointer-events:none}
 #animal-test-results .recap-score,.recap-score .previous-points{display:inline}
+
+.correction-options .adjustment-negative{background:#faeae7;color:#9b2f27;border-color:#bc746e}
+.correction-options .adjustment-positive{background:#e2f1e7;color:#176343;border-color:#6b9b81}
