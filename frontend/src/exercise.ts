@@ -11,7 +11,8 @@ interface Neuron {group:number;weights:number[];bias:number;count:number}
 interface Progress {phase:number;done:Record<number,boolean>}
 interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number;assignment:string}[]}
 // Phase 3 starts with a model that mistakes feathers for a reason to answer Chat.
-const lessonStartingWeights = [0, 2, 0, -1, 0];
+const trainingOrder = [0, 1, 3, 2];
+const trainingStartingWeights = [0, 4, 0, 0, 0];
 const zeros=(n:number)=>Array<number>(n).fill(0);
 const sum=(w:number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
@@ -35,7 +36,7 @@ export class Exercise implements OnInit,OnDestroy {
  readonly featureIndices=this.features.map((_,i)=>i);
  showAnimalResults=signal(false);
  animalTurnApplied=signal(false);
- hasAnimalCorrection=signal(false);
+ verifiedAnimals=signal<readonly number[]>([]);
  animalRegressions=signal<string[]>([]);
  private readonly injector=inject(Injector);
  private readonly resultsHeading=viewChild<ElementRef<HTMLElement>>('animalTestHeading');
@@ -46,12 +47,25 @@ export class Exercise implements OnInit,OnDestroy {
  private reporting=false;
  activeCriteria=computed(()=>this.features.filter((_,index)=>this.animal().x[index]===1).join(', '));
  proposedWeights=computed(()=>this.w().map((weight,i)=>weight+(this.weightCorrection()??0)*this.animal().x[i]));
+ previewThreshold=computed(()=>this.animalThreshold()+(this.thresholdCorrection()??0));
+ trainingWeights=computed(()=>this.phase()===3?this.proposedWeights():this.w());
+ trainingThreshold=computed(()=>this.phase()===3?this.previewThreshold():this.animalThreshold());
+ trainingScore=computed(()=>sum(this.trainingWeights(),this.animal().x));
+ trainingIsCat=computed(()=>this.trainingScore()>=this.trainingThreshold());
+ thresholdUnlocked=computed(()=>this.verifiedAnimals().includes(1)&&this.animalChecks()[0].ok);
+ trainingPrompt=computed(()=>{
+  if(!this.verifiedAnimals().length&&this.idx()===0)return 'Repère les trois indices du chat. Ajoute un point à chacun.';
+  if(this.idx()===1&&!this.verifiedAnimals().includes(1))return 'Le chien a des poils et des moustaches lui aussi. Que se passe-t-il si tu enlèves un point aux indices du chien ?';
+  if(this.idx()===3)return 'Compare le total du lapin à celui du chat. Essaie un seuil qui demande les trois indices du chat.';
+  if(this.idx()===0)return 'Les poids ont changé. Vérifie que le chat atteint encore le seuil.';
+  return 'Vérifie que les plumes ne suffisent pas pour que le robot dise « Chat ».';
+ });
  proposedScores=computed(()=>this.animals.map(animal=>sum(this.proposedWeights(),animal.x)));
  thresholdChoices=computed(()=>{
   const scores=this.proposedScores();
   const current=this.animalThreshold();
   const selected=current+(this.thresholdCorrection()??0);
-  return [...new Set([current,selected,...scores.flatMap(score=>[score,score+1])])].sort((a,b)=>a-b);
+  return [...new Set([current,selected,...Array.from({length:Math.max(current,...scores,2)+2},(_,i)=>i)])].sort((a,b)=>a-b);
  });
  exerciseHint=signal('');
  showHint(){
@@ -75,7 +89,11 @@ export class Exercise implements OnInit,OnDestroy {
   const kind=winner(this.multi().map((w,i)=>sum(w,animal.x,this.multiBias()[i])));
   return {animal,answer:this.animals[kind].name,expected:animal.name,score:null,ok:kind===animal.kind};
  }));
- testResults=computed(()=>this.phase()===4?this.multiChecks():this.animalChecks());
+ testResults=computed(()=>{
+  if(this.phase()===4)return this.multiChecks();
+  const results=this.animalChecks();
+  return this.phase()===3?results.filter(({animal})=>this.verifiedAnimals().includes(animal.kind)):results;
+ });
  pixels=signal(zeros(64)); mode=signal(1); label=signal(0); current=signal<string|null>(null); history=computed(()=>this.state().samples.filter(s=>s.group===this.group()&&s.id)); at=computed(()=>this.history().findIndex(s=>s.id===this.current())); neuron=computed(()=>this.state().neurons[this.group()]); weights=computed(()=>this.neuron()?.weights??zeros(64)); bias=computed(()=>this.neuron()?.bias??0); digitThreshold=computed(()=>1-this.bias()); score=computed(()=>sum(this.weights(),this.pixels())); isDigit=computed(()=>this.score()>=this.digitThreshold()); bonusNeurons=computed(()=>Object.values(this.state().neurons)); ranking=computed(()=>Object.values(this.state().neurons).map(n=>({g:n.group,s:sum(n.weights,this.pixels(),n.bias)/Math.max(1,Math.hypot(...n.weights))})).sort((a,b)=>b.s-a.s));
  msg=signal(''); busy=signal(false); done=signal<Record<number,boolean>>({}); seen=0; eyesCount=0; private timer?:ReturnType<typeof setInterval>; private polling=false; private destroyed=false;
  async ngOnInit(){this.label.set(this.group());await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll(),1500);}
@@ -86,7 +104,7 @@ export class Exercise implements OnInit,OnDestroy {
  ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);}
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
- async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.hasAnimalCorrection.set(false);this.animalRegressions.set([]);this.animalTurnApplied.set(false);this.adjustCorrectAnimal.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===3){this.w.set([...lessonStartingWeights]);this.animalThreshold.set(1);this.seen=0;}if(!this.teacher())void this.report();}}
+ async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalTurnApplied.set(false);this.adjustCorrectAnimal.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(2);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
   if(this.polling||this.busy())return;
   this.polling=true;
@@ -148,20 +166,11 @@ export class Exercise implements OnInit,OnDestroy {
  adjust(i:number,d:number){this.showAnimalResults.set(false);this.w.update(a=>a.map((v,j)=>v+(i===j?d:0)));}
  adjustThreshold(d:number){this.showAnimalResults.set(false);this.animalThreshold.update(threshold=>threshold+d);}
  testAnimals(){
-  if(this.phase()===3&&!this.hasAnimalCorrection())return;
   this.showAnimalResults.set(true);
   afterNextRender(()=>this.resultsHeading()?.nativeElement.scrollIntoView({block:'nearest'}),{injector:this.injector});
   if(!this.testResults().every(result=>result.ok)){
    this.msg.set('Teste les animaux un par un et corrige ceux que le robot confond.');
    return;
-  }
-  if(this.phase()===3){
-   const cat=this.animals[0], score=sum(this.w(),cat.x);
-   const missing=this.features.find((_,i)=>cat.x[i]===1&&score-this.w()[i]>=this.animalThreshold());
-   if(missing){
-    this.msg.set(`Les quatre réponses sont bonnes, mais le robot dirait encore « Chat » sans l’indice « ${missing} ». Ajuste les réglages sur le chat.`);
-    return;
-   }
   }
   this.complete();
  }
@@ -189,18 +198,18 @@ export class Exercise implements OnInit,OnDestroy {
  learnAnimal(dialog:HTMLDialogElement){
   if(this.animalTurnApplied())return;
   const weight=this.weightCorrection(), adjustment=this.thresholdCorrection();
-  if(weight===null||adjustment===null){
-   this.msg.set('Choisis quoi faire des poids marqués « Oui », puis choisis un seuil.');
+  if(weight===null&&adjustment===null){
+   this.msg.set('Change les poids ou le seuil, puis observe le résultat.');
    return;
   }
   const animal=this.animal();
   const expectedCat=animal.kind===0;
-  if((expectedCat&&weight<0)||(!expectedCat&&weight>0)){
+  if((expectedCat&&(weight??0)<0)||(!expectedCat&&(weight??0)>0)){
    this.msg.set(expectedCat?'Cet animal est un chat. Garde ou augmente les poids de ses indices.'
     :'Cet animal n’est pas un chat. Garde ou baisse les poids de ses indices.');
    return;
   }
-  const threshold=this.animalThreshold()+adjustment;
+  const threshold=this.previewThreshold();
   const score=this.proposedScores()[animal.kind];
   if((score>=threshold)!==expectedCat){
    this.msg.set(expectedCat
@@ -211,23 +220,39 @@ export class Exercise implements OnInit,OnDestroy {
   const before=this.animalChecks();
   this.w.set(this.proposedWeights());
   this.animalThreshold.set(threshold);
-  this.hasAnimalCorrection.set(true);
   this.animalRegressions.set(this.animalChecks()
    .filter((result,i)=>before[i].ok&&!result.ok)
    .map(result=>result.animal.name));
-  this.showAnimalResults.set(false);
   this.finishAnimalTurn(dialog, 'Correction appliquée. Le robot répond correctement pour cet animal.');
  }
  private finishAnimalTurn(dialog:HTMLDialogElement,message:string){
   this.animalTurnApplied.set(true);
   this.seen++;
   this.resetCorrection();
-  this.msg.set(message);
+  const kind=this.animal().kind;
+  this.verifiedAnimals.update(verified=>verified.includes(kind)?verified:[...verified,kind]);
+  let feedback=message;
+  if(this.verifiedAnimals().length===this.animals.length&&this.animalChecks().every(result=>result.ok)){
+   const cat=this.animals[0], score=sum(this.w(),cat.x);
+   const missing=this.features.find((_,i)=>cat.x[i]===1&&score-this.w()[i]>=this.animalThreshold());
+   if(missing){
+    feedback+=` Le robot dirait encore « Chat » sans l’indice « ${missing} ». Ajuste les réglages sur le chat.`;
+   }else{
+    this.complete();
+    feedback+=' Mission terminée !';
+   }
+  }
+  this.msg.set(feedback);
+  void this.report();
   dialog.showModal();
  }
  continueAnimal(dialog:HTMLDialogElement){
   dialog.close();
-  this.next();
+  const results=this.animalChecks();
+  const next=trainingOrder.find(kind=>kind!==this.idx()&&this.verifiedAnimals().includes(kind)&&!results[kind].ok)
+   ??trainingOrder.find(kind=>!this.verifiedAnimals().includes(kind));
+  if(next!==undefined)this.selectAnimal(next);
+  else if(!this.done()[3])this.selectAnimal(0);
  }
  learnMulti(t:number){
   const a=this.animal(),p=this.winning();

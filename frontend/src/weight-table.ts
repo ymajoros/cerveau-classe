@@ -8,7 +8,7 @@ import {Component, computed, input, output} from '@angular/core';
       <thead><tr><th scope="col">Entrées</th><th scope="col">Poids</th><th scope="col">Points</th></tr></thead>
       <tbody>
         @for(feature of features();track feature;let i=$index){
-          <tr [class.inactive-input]="!entries()[i]">
+          <tr [class.inactive-input]="!entries()[i]" [class.active-input]="entries()[i]">
             <th scope="row"><span>{{feature}}</span><small>{{entries()[i]?'✓ Oui':'— Non'}}</small></th>
             <td><div class="number-control">
               @if(editable().includes(i)){

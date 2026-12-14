@@ -142,7 +142,6 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .connection-notice p{margin:2px 0}
 
 .animal-turn-dialog .regression-note{padding:7px 9px;border-radius:6px;background:#fff2da;color:#633f12}
-.test-unlock-note{display:block;margin:3px 0}
 
 .bonus-screen h2{margin-top:8px}
 .bonus-weight-example{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
@@ -154,3 +153,5 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 
 .lesson-heading{position:sticky;top:0;z-index:2;background:#fff;padding:3px 0}
 .lesson-heading span{color:#176b63;font-weight:650}
+
+.neuron-table .active-input td,.neuron-table tr:focus-within td{background:#dcefe5;color:#164e3b;font-weight:750}
