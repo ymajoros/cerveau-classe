@@ -260,7 +260,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   this.next();
   this.msg.set(p===t?`Exact, c’était bien « ${a.name} ». Le robot avait trouvé aussi.`:`Exact, c’était bien « ${a.name} ». Le robot a corrigé ses points.`);
  }
- fresh(){this.digitSaved.set(false);this.msg.set('');this.current.set(null);this.pixels.set(zeros(64));this.label.set(-1);}
+ fresh(){this.mode.set(1);this.digitSaved.set(false);this.msg.set('');this.current.set(null);this.pixels.set(zeros(64));this.label.set(-1);}
  browse(offset:number){
   if(this.busy())return;
   const drawings=this.history(), index=this.at();
