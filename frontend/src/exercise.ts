@@ -21,6 +21,12 @@ export class Exercise implements OnInit,OnDestroy {
  animals=lessonAnimals;
  state=signal<State>({phase:1,groups:{},neurons:{},samples:[],participants:[]}); phase=computed(()=>this.state().phase); group=computed(()=>this.session().group); idx=signal(0); animal=computed(()=>this.animals[this.idx()]); animalSelector=signal(false); checks=signal(zeros(this.features.length)); w=signal(zeros(this.features.length)); animalThreshold=signal(1); multi=signal(Array.from({length:4},()=>zeros(this.features.length))); multiBias=signal(zeros(4)); weightCorrection=signal<number|null>(null); thresholdCorrection=signal<number|null>(null); scores=computed(()=>this.multi().map((w,i)=>sum(w,this.animal().x,this.multiBias()[i]))); winning=computed(()=>winner(this.scores())); animalScore=computed(()=>sum(this.w(),this.animal().x)); isCat=computed(()=>this.animalScore()>=this.animalThreshold());
  showAnimalResults=signal(false);
+ animalTurnApplied=signal(false);
+ adjustCorrectAnimal=signal(false);
+ connectionNotice=signal('');
+ progressNotice=signal('');
+ private progressDirty=false;
+ private reporting=false;
  activeCriteria=computed(()=>this.features.filter((_,index)=>this.animal().x[index]===1).join(', '));
  proposedWeights=computed(()=>this.w().map((weight,i)=>weight+(this.weightCorrection()??0)*this.animal().x[i]));
  proposedScores=computed(()=>this.animals.map(animal=>sum(this.proposedWeights(),animal.x)));
@@ -59,9 +65,38 @@ export class Exercise implements OnInit,OnDestroy {
  ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);}
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));}
- async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===3){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);this.seen=0;}if(!this.teacher())void this.report();}}
- async poll(){if(this.polling||this.busy())return;this.polling=true;try{await this.refresh();}catch{this.msg.set('Connexion perdue. Nouvelle tentative automatique.');}finally{this.polling=false;}}
- async report(){try{await this.post('progress',{group:this.group(),phase:this.phase(),done:this.done(),seen:this.seen});}catch{this.msg.set('Progression non enregistrée.');}}
+ async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(this.destroyed)return;const old=this.phase();this.state.set(s);if(old!==s.phase){this.exerciseHint.set('');this.idx.set(0);this.animalSelector.set(false);this.showAnimalResults.set(false);this.animalTurnApplied.set(false);this.adjustCorrectAnimal.set(false);this.resetCorrection();this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===3){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);this.seen=0;}if(!this.teacher())void this.report();}}
+ async poll(){
+  if(this.polling||this.busy())return;
+  this.polling=true;
+  try{
+   await this.refresh();
+   this.connectionNotice.set('');
+   if(this.progressDirty)void this.flushProgress();
+  }catch{
+   this.connectionNotice.set(this.phase()===3&&!this.teacher()
+    ?'Connexion à la classe interrompue. Le réglage affiché reste sur cet appareil.'
+    :'Connexion à la classe interrompue. Nouvelle tentative automatique.');
+  }finally{this.polling=false;}
+ }
+ report(){
+  this.progressDirty=true;
+  return this.flushProgress();
+ }
+ private async flushProgress(){
+  if(this.reporting)return;
+  this.reporting=true;
+  try{
+   while(this.progressDirty){
+    this.progressDirty=false;
+    await this.post('progress',{group:this.group(),phase:this.phase(),done:this.done(),seen:this.seen});
+    this.progressNotice.set('');
+   }
+  }catch{
+   this.progressDirty=true;
+   this.progressNotice.set('Progression en attente de synchronisation.');
+  }finally{this.reporting=false;}
+ }
  async openPhase(phase:number){try{await this.post('phase',{phase});await this.refresh();}catch{this.msg.set('Changement de phase impossible.');}}
  async removeGroup(group:number){
   const assignment=this.participants(group)[0]?.assignment;
@@ -75,8 +110,12 @@ export class Exercise implements OnInit,OnDestroy {
  complete(){this.done.update(d=>({...d,[this.phase()]:true}));void this.report();this.msg.set('Mission terminée ! Attendez la mise en commun ou essayez le défi bonus.');}
  resetCorrection(){this.weightCorrection.set(null);this.thresholdCorrection.set(null);}
  selectAnimal(index:number){
+  const nextIndex=(index+this.animals.length)%this.animals.length;
+  if(this.phase()===3&&nextIndex===this.idx())return;
+  this.animalTurnApplied.set(false);
+  this.adjustCorrectAnimal.set(false);
   this.resetCorrection();
-  this.idx.set((index+this.animals.length)%this.animals.length);
+  this.idx.set(nextIndex);
   this.checks.set(zeros(this.features.length));
   this.msg.set('');
  }
@@ -88,7 +127,19 @@ export class Exercise implements OnInit,OnDestroy {
  adjustThreshold(d:number){this.showAnimalResults.set(false);this.animalThreshold.update(threshold=>threshold+d);}
  testAnimals(){
   this.showAnimalResults.set(true);
-  if(this.testResults().every(result=>result.ok))this.complete();
+  if(!this.testResults().every(result=>result.ok)){
+   this.msg.set('Teste les animaux un par un et corrige ceux que le robot confond.');
+   return;
+  }
+  if(this.phase()===3){
+   const cat=this.animals[0], score=sum(this.w(),cat.x);
+   const missing=this.features.find((_,i)=>cat.x[i]===1&&score-this.w()[i]>=this.animalThreshold());
+   if(missing){
+    this.msg.set(`Les quatre réponses sont bonnes, mais le robot dirait encore « Chat » sans l’indice « ${missing} ». Ajuste les réglages sur le chat.`);
+    return;
+   }
+  }
+  this.complete();
  }
  private correctionIsValid(expected:number){
   const weight=this.weightCorrection(), threshold=this.thresholdCorrection();
@@ -106,38 +157,48 @@ export class Exercise implements OnInit,OnDestroy {
   }
   return true;
  }
- learnAnimal(){
-  const adjustment=this.thresholdCorrection();
-  if(this.weightCorrection()===null||adjustment===null){
+ currentAnswerIsCorrect=computed(()=>this.isCat()===(this.animal().kind===0));
+ confirmAnimal(dialog:HTMLDialogElement){
+  if(this.animalTurnApplied()||!this.currentAnswerIsCorrect())return;
+  this.finishAnimalTurn(dialog, 'Bonne réponse. Les poids et le seuil restent tels quels.');
+ }
+ learnAnimal(dialog:HTMLDialogElement){
+  if(this.animalTurnApplied())return;
+  const weight=this.weightCorrection(), adjustment=this.thresholdCorrection();
+  if(weight===null||adjustment===null){
    this.msg.set('Choisis quoi faire des poids marqués « Oui », puis choisis un seuil.');
    return;
   }
-  const weights=this.proposedWeights();
-  const scores=this.proposedScores();
+  const animal=this.animal();
+  const expectedCat=animal.kind===0;
+  if((expectedCat&&weight<0)||(!expectedCat&&weight>0)){
+   this.msg.set(expectedCat?'Cet animal est un chat. Garde ou augmente les poids de ses indices.'
+    :'Cet animal n’est pas un chat. Garde ou baisse les poids de ses indices.');
+   return;
+  }
   const threshold=this.animalThreshold()+adjustment;
-  const cat=this.animals[0];
-  const catScore=scores[cat.kind];
-  if(catScore<threshold){
-   this.msg.set(`Le chat a ${catScore} point(s) et le seuil vaut ${threshold}. Donne plus de points à ses indices ou essaie un seuil qu’il atteint.`);
+  const score=this.proposedScores()[animal.kind];
+  if((score>=threshold)!==expectedCat){
+   this.msg.set(expectedCat
+    ?`Avec ${score} point(s), le chat doit atteindre le seuil de ${threshold}. Ajuste les poids ou le seuil.`
+    :`Avec ${score} point(s), cet animal atteint le seuil de ${threshold}. Pour obtenir « Pas chat », son total doit rester en dessous.`);
    return;
   }
-  const other=this.animals.slice(1).find(animal=>scores[animal.kind]>=threshold);
-  if(other){
-   this.msg.set(`Le ${other.name.toLowerCase()} atteint aussi le seuil avec ${scores[other.kind]} point(s). Essaie un seuil plus haut si le chat peut encore l’atteindre.`);
-   return;
-  }
-  const missing=this.features.find((_,i)=>cat.x[i]===1&&catScore-weights[i]>=threshold);
-  if(missing){
-   this.msg.set(`Le robot répondrait encore « Chat » sans l’indice « ${missing} ». Il doit avoir besoin des trois indices.`);
-   return;
-  }
-  this.w.set(weights);
+  this.w.set(this.proposedWeights());
   this.animalThreshold.set(threshold);
-  if(++this.seen>=this.animals.length)this.complete();
-  else{
-   this.next();
-   this.msg.set('Réussi ! Le chat atteint le seuil et il a besoin de ses trois indices.');
-  }
+  this.showAnimalResults.set(false);
+  this.finishAnimalTurn(dialog, 'Correction appliquée. Le robot répond correctement pour cet animal.');
+ }
+ private finishAnimalTurn(dialog:HTMLDialogElement,message:string){
+  this.animalTurnApplied.set(true);
+  this.seen++;
+  this.resetCorrection();
+  this.msg.set(message);
+  dialog.showModal();
+ }
+ continueAnimal(dialog:HTMLDialogElement){
+  dialog.close();
+  this.next();
  }
  learnMulti(t:number){
   const a=this.animal(),p=this.winning();

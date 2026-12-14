@@ -14,7 +14,7 @@ import {Component, input, model} from '@angular/core';
     <fieldset class="correction-options" [class.compact-correction]="compact()">
       <legend>2. Que faire du seuil ?</legend>
       @if (availableThresholds(); as values) {
-        <p>Seul le chat doit atteindre le seuil, avec ses trois indices.</p>
+        <p>Corrige d’abord l’animal affiché. Tu pourras ensuite tester les quatre.</p>
         <label class="threshold-choice">Points minimum pour dire « Chat »
           <select (change)="setMinimum($any($event.target).value)">
             <option value="" [selected]="threshold()===null">Choisir</option>

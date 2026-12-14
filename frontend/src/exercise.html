@@ -89,16 +89,32 @@
   @if(phase()===2){
     <button class="primary" aria-controls="animal-test-results" (click)="testAnimals()">✓ Vérifier les 4 animaux</button>
   }@else{
-    <correction-choices [compact]="true" weightPrompt="Que faire des poids marqués « Oui » ?"
-      [activeDescription]="activeCriteria()" [availableThresholds]="thresholdChoices()"
-      [currentThreshold]="animalThreshold()" [(weight)]="weightCorrection" [(threshold)]="thresholdCorrection"/>
-    @if(weightCorrection()!==null){
-      <div class="score-preview">
-        <small>Nouveaux totaux</small>
-        @for(a of animals;track a.kind){<span>{{a.name}} <strong>{{proposedScores()[a.kind]}}</strong></span>}
+    <dialog #turnDialog class="animal-turn-dialog" aria-labelledby="turn-dialog-title">
+      <h3 id="turn-dialog-title">✓ {{animal().name}} · Bien joué !</h3>
+      <p>{{msg()}}</p>
+      <div>
+        <button type="button" class="primary" autofocus (click)="continueAnimal(turnDialog)">Passer à l’animal suivant →</button>
+        <button type="button" (click)="turnDialog.close()">Rester ici</button>
       </div>
+    </dialog>
+    @if(animalTurnApplied()){
+      <button class="primary" (click)="continueAnimal(turnDialog)">Animal suivant →</button>
+    }@else if(currentAnswerIsCorrect()&&!adjustCorrectAnimal()){
+      <button class="primary" (click)="confirmAnimal(turnDialog)">✓ Confirmer sans changer</button>
+      <button (click)="adjustCorrectAnimal.set(true)">Ajuster les réglages</button>
+    }@else{
+      <correction-choices [compact]="true" weightPrompt="Que faire des poids marqués « Oui » ?"
+        [activeDescription]="activeCriteria()" [availableThresholds]="thresholdChoices()"
+        [currentThreshold]="animalThreshold()" [(weight)]="weightCorrection" [(threshold)]="thresholdCorrection"/>
+      @if(weightCorrection()!==null){
+        <div class="score-preview">
+          <small>Nouveaux totaux</small>
+          @for(a of animals;track a.kind){<span>{{a.name}} <strong>{{proposedScores()[a.kind]}}</strong></span>}
+        </div>
+      }
+      <button class="primary" (click)="learnAnimal(turnDialog)">✓ Vérifier la correction</button>
     }
-    <button class="primary" (click)="learnAnimal()">✓ Vérifier la correction</button>
+    <button aria-controls="animal-test-results" (click)="testAnimals()">Tester les 4 animaux</button>
   }
 }
 @if(phase()===4){
@@ -117,7 +133,7 @@
   <p role="status" class="exercise-feedback">{{msg()}}</p>
 </div>
 }
-@if(phase()===2||phase()===4){
+@if(phase()>=2&&phase()<=4){
   <div id="animal-test-results" aria-live="polite">
     @if(showAnimalResults()){
       <div class="animal-test-results">
@@ -206,3 +222,10 @@
   }
 }
 @if(teacher()){<p role="status">{{msg()}}</p>}
+
+@if(connectionNotice()||progressNotice()){
+  <aside class="connection-notice" role="status">
+    @if(connectionNotice()){<p>{{connectionNotice()}}</p>}
+    @if(progressNotice()){<p>{{progressNotice()}}</p>}
+  </aside>
+}
