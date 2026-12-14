@@ -63,8 +63,9 @@
 .criterion-columns span{font-size:.72em;color:#52666b}
 .criterion-columns span:first-child{grid-column:3}
 .balance-criterion>span:nth-child(2){white-space:nowrap}
-.balance-criterion>strong,.criterion-columns span{text-align:center}
-.criterion-weights{display:flex;justify-content:center;gap:2px}
+.balance-criterion>strong,.criterion-columns span:first-child{text-align:center}
+.criterion-columns span:last-child{text-align:start}
+.criterion-weights{display:flex;justify-content:flex-start;gap:2px}
 .criterion-weights .weight{border:1px solid transparent}
 .criterion-weights.weights-pending .green-weight{background:none;border-color:#16744c;color:#16744c}
 .criterion-weights.weights-pending .red-weight{background:none;border-color:#a43934;color:#a43934}
