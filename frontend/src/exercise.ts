@@ -22,12 +22,20 @@ export class Exercise implements OnInit,OnDestroy {
  state=signal<State>({phase:1,groups:{},neurons:{},samples:[],participants:[]}); phase=computed(()=>this.state().phase); group=computed(()=>this.session().group); idx=signal(0); animal=computed(()=>this.animals[this.idx()]); animalSelector=signal(false); checks=signal(zeros(this.features.length)); w=signal(zeros(this.features.length)); animalThreshold=signal(1); multi=signal(Array.from({length:4},()=>zeros(this.features.length))); multiBias=signal(zeros(4)); weightCorrection=signal<number|null>(null); thresholdCorrection=signal<number|null>(null); scores=computed(()=>this.multi().map((w,i)=>sum(w,this.animal().x,this.multiBias()[i]))); winning=computed(()=>winner(this.scores())); animalScore=computed(()=>sum(this.w(),this.animal().x)); isCat=computed(()=>this.animalScore()>=this.animalThreshold());
  showAnimalResults=signal(false);
  activeCriteria=computed(()=>this.features.filter((_,index)=>this.animal().x[index]===1).join(', '));
+ proposedWeights=computed(()=>this.w().map((weight,i)=>weight+(this.weightCorrection()??0)*this.animal().x[i]));
+ proposedScores=computed(()=>this.animals.map(animal=>sum(this.proposedWeights(),animal.x)));
+ thresholdChoices=computed(()=>{
+  const scores=this.proposedScores();
+  const current=this.animalThreshold();
+  const selected=current+(this.thresholdCorrection()??0);
+  return [...new Set([current,selected,...scores.flatMap(score=>[score,score+1])])].sort((a,b)=>a-b);
+ });
  exerciseHint=signal('');
  showHint(){
   const hints=[
    'Regarde les oreilles, le museau et ce qui couvre le corps. Le « Ouaf ! » t’aide à repérer qui aboie.',
    'Cherche un indice qui distingue le chat. Seuls les critères marqués « Oui » donnent des points.',
-   'Si le robot doit dire « Chat » plus facilement, ajoute des points et baisse le seuil. Pour l’aider à dire « Pas chat », fais l’inverse.',
+   'Compare les nouveaux totaux. Le seuil doit laisser passer le chat, mais rester au-dessus des points des autres animaux.',
    'Nomme d’abord l’animal que tu vois. Tu peux ensuite comparer le nom que tu as choisi et celui annoncé par le robot.',
    'Ton robot surveille un seul chiffre. Il doit dire « oui » si c’est le chiffre de ton groupe et « non » pour les autres.',
    'Essaie de placer le même chiffre à un autre endroit de la grille. Compare ce que le cerveau répond.',
@@ -78,7 +86,6 @@ export class Exercise implements OnInit,OnDestroy {
  eyes(){if(this.checks().every((v,i)=>v===this.animal().x[i])){if(++this.eyesCount>=4)this.complete();else{this.next();this.msg.set('Bravo ! Animal suivant.');}}else{const differences=this.checks().filter((value,i)=>value!==this.animal().x[i]).length;this.msg.set(differences===1?'Il reste un critère à revoir. Essaie encore.':`Il reste ${differences} critères à revoir. Essaie encore.`);}}
  adjust(i:number,d:number){this.showAnimalResults.set(false);this.w.update(a=>a.map((v,j)=>v+(i===j?d:0)));}
  adjustThreshold(d:number){this.showAnimalResults.set(false);this.animalThreshold.update(threshold=>threshold+d);}
- animalOK(){return this.animalChecks().every(result=>result.ok);}
  testAnimals(){
   this.showAnimalResults.set(true);
   if(this.testResults().every(result=>result.ok))this.complete();
@@ -100,15 +107,36 @@ export class Exercise implements OnInit,OnDestroy {
   return true;
  }
  learnAnimal(){
-  const a=this.animal();
-  const expected=Number(a.kind===0)-Number(this.isCat());
-  if(!this.correctionIsValid(expected))return;
-  this.w.update(w=>w.map((v,i)=>v+expected*a.x[i]));
-  this.animalThreshold.update(value=>value-expected);
-  if(++this.seen>=4&&this.animalOK())this.complete();
+  const adjustment=this.thresholdCorrection();
+  if(this.weightCorrection()===null||adjustment===null){
+   this.msg.set('Choisis quoi faire des poids marqués « Oui », puis choisis un seuil.');
+   return;
+  }
+  const weights=this.proposedWeights();
+  const scores=this.proposedScores();
+  const threshold=this.animalThreshold()+adjustment;
+  const cat=this.animals[0];
+  const catScore=scores[cat.kind];
+  if(catScore<threshold){
+   this.msg.set(`Le chat a ${catScore} point(s) et le seuil vaut ${threshold}. Donne plus de points à ses indices ou essaie un seuil qu’il atteint.`);
+   return;
+  }
+  const other=this.animals.slice(1).find(animal=>scores[animal.kind]>=threshold);
+  if(other){
+   this.msg.set(`Le ${other.name.toLowerCase()} atteint aussi le seuil avec ${scores[other.kind]} point(s). Essaie un seuil plus haut si le chat peut encore l’atteindre.`);
+   return;
+  }
+  const missing=this.features.find((_,i)=>cat.x[i]===1&&catScore-weights[i]>=threshold);
+  if(missing){
+   this.msg.set(`Le robot répondrait encore « Chat » sans l’indice « ${missing} ». Il doit avoir besoin des trois indices.`);
+   return;
+  }
+  this.w.set(weights);
+  this.animalThreshold.set(threshold);
+  if(++this.seen>=this.animals.length)this.complete();
   else{
    this.next();
-   this.msg.set(expected===0?`Exact, le robot avait déjà reconnu ${a.name.toLowerCase()}.`:`Correction appliquée pour ${a.name.toLowerCase()}. Essaie avec l’animal suivant.`);
+   this.msg.set('Réussi ! Le chat atteint le seuil et il a besoin de ses trois indices.');
   }
  }
  learnMulti(t:number){

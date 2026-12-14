@@ -70,7 +70,10 @@
   <div class="neuron-output" [class.answer-incorrect]="!correct" aria-live="polite">
     <div>
       <small>Sortie du robot</small>
-      <strong [class.wrong-answer]="!correct">{{isCat()?'Chat':'Pas chat'}}</strong>
+      <span class="robot-speech">
+        <span class="robot-face" aria-hidden="true"><i></i></span>
+        <strong class="speech-bubble" [class.wrong-answer]="!correct">{{isCat()?'Chat':'Pas chat'}}</strong>
+      </span>
       <small class="answer-status" [class.good]="correct" [class.bad]="!correct">
         <span aria-hidden="true">{{correct?'✓':'×'}}</span> {{correct?'Correct':'Incorrect'}}
       </small>
@@ -86,8 +89,15 @@
   @if(phase()===2){
     <button class="primary" aria-controls="animal-test-results" (click)="testAnimals()">✓ Vérifier les 4 animaux</button>
   }@else{
-    <correction-choices [compact]="true" [activeDescription]="'Les points changent seulement pour les critères « Oui » : '+activeCriteria()+'.'"
+    <correction-choices [compact]="true" weightPrompt="Que faire des poids marqués « Oui » ?"
+      [activeDescription]="activeCriteria()" [availableThresholds]="thresholdChoices()"
       [currentThreshold]="animalThreshold()" [(weight)]="weightCorrection" [(threshold)]="thresholdCorrection"/>
+    @if(weightCorrection()!==null){
+      <div class="score-preview">
+        <small>Nouveaux totaux</small>
+        @for(a of animals;track a.kind){<span>{{a.name}} <strong>{{proposedScores()[a.kind]}}</strong></span>}
+      </div>
+    }
     <button class="primary" (click)="learnAnimal()">✓ Vérifier la correction</button>
   }
 }
