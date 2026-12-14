@@ -8,7 +8,10 @@ import {animalFeatures, lessonAnimals} from './animals';
 })
 export class Intro {
   readonly animals = lessonAnimals;
-  readonly criteria = animalFeatures.map((label, index) => ({label, weight: [1, -1, -2, 1, 1][index]}));
+  readonly criteria = animalFeatures.map((label, index) => {
+    const weight = [1, -1, -2, 1, 1][index];
+    return {label, weight, units: Array.from({length: Math.abs(weight)}, (_, unit) => unit)};
+  });
   readonly page = signal(1);
   readonly revealed = signal(false);
   readonly selected = signal<readonly number[]>(this.criteria.map(() => 0));

@@ -34,11 +34,17 @@
       <div class="balance-input-output">
       <fieldset class="balance-controls">
         <legend>Quels indices sont présents ?</legend>
+        <div class="criterion-columns" aria-hidden="true"><span>Points</span><span>Poids</span></div>
         @for(criterion of criteria;track criterion.label;let i=$index){
-          <label>
+          <label class="balance-criterion">
             <input type="checkbox" [checked]="selected()[i]===1" (change)="changeCriterion(i,$any($event.target).checked)">
             <span>{{criterion.label}}</span>
             <strong [class.good]="criterion.weight>0" [class.bad]="criterion.weight<0">{{criterion.weight>0?'+':''}}{{criterion.weight}}</strong>
+            <span class="criterion-weights" [class.weights-pending]="!selected()[i]" aria-hidden="true">
+              @for(unit of criterion.units;track unit){
+                <span class="weight" [class.green-weight]="criterion.weight>0" [class.red-weight]="criterion.weight<0">{{criterion.weight>0?'+':'−'}}</span>
+              }
+            </span>
           </label>
         }
         @if(page()===3){
@@ -85,7 +91,7 @@
         }
         @else{
           <small>Il faut atteindre {{minimum()}} point(s).<br>
-            @if(offset()){Le seuil place @if(offset()===1){un contrepoids gris}@else{deux contrepoids gris} sur le plateau opposé.}
+            @if(offset()){Le seuil place @if(offset()===1){un contrepoids ocre}@else{deux contrepoids ocre} sur le plateau opposé.}
           </small>
         }
       </div>
