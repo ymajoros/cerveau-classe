@@ -72,31 +72,25 @@
   @if(phase()===2){
     <button class="primary" aria-controls="animal-test-results" (click)="testAnimals()">✓ Vérifier les 4 animaux</button>
   }@else{
-    <p class="compact-instruction">{{trainingPrompt()}}</p>
-    <dialog #turnDialog class="animal-turn-dialog" aria-labelledby="turn-dialog-title">
-      <h3 id="turn-dialog-title">✓ {{animal().name}} · Bien joué !</h3>
-      <p>{{msg()}}</p>
-      @for(regression of animalRegressions();track regression.name){
-        <p class="regression-note"><strong>{{regression.name}} à revoir</strong><br>
-          Son total passe de {{regression.before}} à {{regression.after}}.
-          Le robot disait « {{regression.before>=animalThreshold()?'Chat':'Pas chat'}} ».<br>Il dit maintenant « {{regression.after>=animalThreshold()?'Chat':'Pas chat'}} ».</p>
-      }
-      <div>
-        <button type="button" class="primary" autofocus (click)="continueAnimal(turnDialog)">{{done()[3]?'Voir le bilan':animalRegressions().length?'Revoir '+animalRegressions()[0].name+' →':'Passer à l’animal suivant →'}}</button>
-        <button type="button" (click)="turnDialog.close()">Rester ici</button>
-      </div>
-    </dialog>
-    @if(animalTurnApplied()){
-      @if(!done()[3]){<button class="primary" (click)="continueAnimal(turnDialog)">Animal suivant →</button>}
-    }@else{
+    @if(!animalTurnApplied()){
+      <p class="compact-instruction">{{trainingPrompt()}}</p>
       <fieldset class="correction-options compact-correction">
         <legend>Que faire des poids marqués « Oui » ?</legend>
         <p>Le robot apprend en ajustant tous ces poids ensemble.</p>
-        <button type="button" (click)="teachAnimal(1,turnDialog)">+1 point</button>
-        <button type="button" (click)="teachAnimal(0,turnDialog)">0 · Garder</button>
-        <button type="button" (click)="teachAnimal(-1,turnDialog)">−1 point</button>
+        <button type="button" (click)="teachAnimal(1)">+1 point</button>
+        <button type="button" (click)="teachAnimal(0)">0 · Garder</button>
+        <button type="button" (click)="teachAnimal(-1)">−1 point</button>
       </fieldset>
     }
+    @for(regression of animalRegressions();track regression.name){
+      <p class="regression-note" role="status"><strong>{{regression.name}} à revoir</strong><br>
+        Son total passe de {{regression.before}} à {{regression.after}}.
+        Le robot disait « {{regression.before>=animalThreshold()?'Chat':'Pas chat'}} ».
+        Il dit maintenant « {{regression.after>=animalThreshold()?'Chat':'Pas chat'}} ».</p>
+    }
+    <button class="primary" [disabled]="!animalTurnApplied()" (click)="continueAnimal()">
+      {{done()[3]?'Voir le bilan':animalRegressions().length?'Revoir '+animalRegressions()[0].name+' →':'Animal suivant →'}}
+    </button>
 
   }
 }

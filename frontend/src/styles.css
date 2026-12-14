@@ -134,14 +134,10 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .score-preview span{background:#edf5f2;padding:2px 3px;text-align:center;border-radius:4px}
 .score-preview small{grid-column:1/-1}
 
-.animal-turn-dialog{width:min(420px,calc(100% - 24px));padding:16px;border:1px solid #a6b9b8;border-radius:12px;color:#172e35}
-.animal-turn-dialog::backdrop{background:#172e3570}
-.animal-turn-dialog h3{margin:0;color:#176b63}
-.animal-turn-dialog div{display:flex;flex-wrap:wrap;gap:6px}
 .connection-notice{margin:6px 0;padding:5px 8px;border-left:3px solid #926424;background:#fff2da;font-size:.85em}
 .connection-notice p{margin:2px 0}
 
-.animal-turn-dialog .regression-note{padding:7px 9px;border-radius:6px;background:#fff2da;color:#633f12}
+.regression-note{padding:7px 9px;border-radius:6px;background:#fff2da;color:#633f12}
 
 .bonus-screen h2{margin-top:8px}
 .bonus-weight-example{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}

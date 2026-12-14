@@ -174,7 +174,7 @@ export class Exercise implements OnInit,OnDestroy {
   }
   return true;
  }
- teachAnimal(change:number,dialog:HTMLDialogElement){
+ teachAnimal(change:number){
   if(this.animalTurnApplied())return;
   const animal=this.animal();
   const expectedChange=Number(animal.kind===0)-Number(this.isCat());
@@ -201,10 +201,13 @@ export class Exercise implements OnInit,OnDestroy {
   if(this.done()[3])feedback+=' Mission terminée !';
   this.msg.set(feedback);
   void this.report();
-  dialog.showModal();
  }
- continueAnimal(dialog:HTMLDialogElement){
-  dialog.close();
+ continueAnimal(){
+  if(!this.animalTurnApplied())return;
+  if(this.done()[3]){
+   this.resultsHeading()?.nativeElement.scrollIntoView({block:'nearest'});
+   return;
+  }
   const results=this.animalChecks();
   const next=trainingOrder.find(kind=>kind!==this.idx()&&this.verifiedAnimals().includes(kind)&&!results[kind].ok)
    ??trainingOrder.find(kind=>!this.verifiedAnimals().includes(kind))
