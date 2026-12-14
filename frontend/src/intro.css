@@ -69,3 +69,4 @@
 .criterion-weights .weight{border:1px solid transparent}
 .criterion-weights.weights-pending .green-weight{background:none;border-color:#16744c;color:#16744c}
 .criterion-weights.weights-pending .red-weight{background:none;border-color:#a43934;color:#a43934}
+.balance-false-positive{margin:8px 0 0;padding:5px 8px;border-radius:6px;background:#fbede9;color:#8e3026;font-size:.8em}
