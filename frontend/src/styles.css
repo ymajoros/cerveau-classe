@@ -217,3 +217,6 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .collective-plan-values li{display:flex;flex-wrap:wrap;gap:2px 5px;border-radius:4px;background:#edf0ee;padding:2px 6px}
 .collective-plan-values li.bad{background:#faeae7}
 .collective-plan-values li.good{background:#e2f1e7}
+
+.multi-correction label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}
+.compact-correction .answer-options,.multi-correction label,.multi-correction>button{grid-column:1/-1}

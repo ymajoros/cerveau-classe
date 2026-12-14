@@ -38,7 +38,7 @@
         <tr><th scope="row">Points de départ</th>@for(a of animals;track a.kind){<td>{{multiBias()[a.kind]}}</td>}</tr>
       </tbody>
       <tfoot><tr><th scope="row">↓ Total</th>
-        @for(a of animals;track a.kind){<td [class.winning-score]="winning()===a.kind">{{scores()[a.kind]}}</td>}
+        @for(a of animals;track a.kind){<td [class.winning-score]="multiRevealed()&&winning()===a.kind">{{scores()[a.kind]}}</td>}
       </tr></tfoot>
     </table>
   }@else{
@@ -91,16 +91,43 @@
   }
 }
 @if(phase()===4){
-  <div class="neuron-output" aria-live="polite">
-    <div><small>Sortie du robot</small><strong>{{animals[winning()].name}}</strong></div>
-    <small>Le plus grand total gagne.</small>
-  </div>
-  <p class="compact-instruction">Quel animal vois-tu ?</p>
-  <div class="answer-options">
-    @for(a of animals;track a.kind){<button (click)="learnMulti(a.kind)" [attr.aria-label]="'Choisir '+a.name.toLowerCase()">{{a.name}}</button>}
-  </div>
-  <button class="primary" aria-controls="animal-test-results" (click)="testAnimals()">✓ Vérifier les 4 animaux</button>
+  @if(!multiRevealed()){
+    <fieldset class="correction-options compact-correction">
+      <legend>Que va répondre le robot ?</legend>
+      <p>Lis les quatre totaux. Le plus grand gagne.</p>
+      <div class="answer-options">
+        @for(a of animals;track a.kind){<button type="button" (click)="predictMulti(a.kind)">{{a.name}}</button>}
+      </div>
+    </fieldset>
+  }@else{
+    <div class="neuron-output" [class.answer-incorrect]="winning()!==animal().kind" aria-live="polite">
+      <div><small>Sortie du robot</small><robot-speech [answer]="animals[winning()].name" [correct]="winning()===animal().kind"/></div>
+      <small class="expected-answer">Réponse attendue <strong>{{animal().name}}</strong></small>
+    </div>
+    @if(winning()!==animal().kind&&!multiCorrected()){
+      <fieldset class="correction-options compact-correction multi-correction">
+        <legend>Quels neurones faut-il corriger ?</legend>
+        <label>Donner des points à
+          <select [value]="multiHelp()" (change)="multiHelp.set(+$any($event.target).value)">
+            <option value="-1" disabled>Choisir</option>
+            @for(a of animals;track a.kind){<option [value]="a.kind">{{a.name}}</option>}
+          </select>
+        </label>
+        <label>Retirer des points à
+          <select [value]="multiHinder()" (change)="multiHinder.set(+$any($event.target).value)">
+            <option value="-1" disabled>Choisir</option>
+            @for(a of animals;track a.kind){<option [value]="a.kind">{{a.name}}</option>}
+          </select>
+        </label>
+        <button type="button" class="primary" [disabled]="multiHelp()<0||multiHinder()<0" (click)="correctMulti()">✓ Appliquer la correction</button>
+      </fieldset>
+    }@else{
+      <button type="button" class="primary" (click)="next()">Animal suivant →</button>
+    }
+  }
+  <button type="button" aria-controls="animal-test-results" [disabled]="multiChecked().length<animals.length" (click)="testAnimals()">Voir le bilan · {{multiChecked().length}}/4</button>
 }
+
   <button type="button" (click)="showHint()">Indice</button>
   @if(exerciseHint()){<p role="status" class="exercise-hint">{{exerciseHint()}}</p>}
   <p role="status" class="exercise-feedback">{{msg()}}</p>
