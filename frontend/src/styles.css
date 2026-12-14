@@ -117,3 +117,9 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
  .animal-lesson .exercise-feedback:empty{margin:0}
  .animal-lesson .compact-correction button+button,.animal-lesson .answer-options button+button{margin-inline-start:0}
 }
+
+.neuron-output.answer-incorrect{background:#fbede9}
+.neuron-output .wrong-answer{color:#8e3026;text-decoration:line-through;text-decoration-thickness:1px}
+.neuron-output .answer-status{display:inline;margin-inline-start:5px;font-weight:700}
+.neuron-output .expected-answer{grid-column:1/-1;color:#174e3c}
+.neuron-output .expected-answer strong{font-size:1em;margin-inline-start:4px}

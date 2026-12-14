@@ -65,19 +65,27 @@
 @if(phase()>=2&&phase()<=4){
 <div class="neuron-panel">
 @if(phase()===2||phase()===3){
-  <div class="neuron-output" aria-live="polite">
-    <div><small>Sortie du robot</small><strong>{{isCat()?'Chat':'Pas chat'}}</strong></div>
+  @let expectedCat = animal().kind===0;
+  @let correct = isCat()===expectedCat;
+  <div class="neuron-output" [class.answer-incorrect]="!correct" aria-live="polite">
+    <div>
+      <small>Sortie du robot</small>
+      <strong [class.wrong-answer]="!correct">{{isCat()?'Chat':'Pas chat'}}</strong>
+      <small class="answer-status" [class.good]="correct" [class.bad]="!correct">
+        <span aria-hidden="true">{{correct?'✓':'×'}}</span> {{correct?'Correct':'Incorrect'}}
+      </small>
+    </div>
     <div><small>Seuil minimum</small><div class="number-control">
       @if(phase()===2){<button aria-label="Diminuer le seuil minimum" (click)="adjustThreshold(-1)">−</button>}
       <strong>{{animalThreshold()}}</strong>
       @if(phase()===2){<button aria-label="Augmenter le seuil minimum" (click)="adjustThreshold(1)">+</button>}
     </div></div>
+    <small class="expected-answer">Réponse attendue <strong>{{expectedCat?'Chat':'Pas chat'}}</strong></small>
     <small class="output-explanation">{{animalScore()}} {{isCat()?'atteint':'n’atteint pas'}} le seuil de {{animalThreshold()}}.</small>
   </div>
   @if(phase()===2){
     <button class="primary" aria-controls="animal-test-results" (click)="testAnimals()">✓ Vérifier les 4 animaux</button>
   }@else{
-    <p class="compact-instruction">Bonne réponse <strong>{{animal().kind===0?'Chat':'Pas chat'}}</strong></p>
     <correction-choices [compact]="true" [activeDescription]="'Les points changent seulement pour les critères « Oui » : '+activeCriteria()+'.'"
       [currentThreshold]="animalThreshold()" [(weight)]="weightCorrection" [(threshold)]="thresholdCorrection"/>
     <button class="primary" (click)="learnAnimal()">✓ Vérifier la correction</button>
