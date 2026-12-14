@@ -46,9 +46,9 @@ export class Exercise implements OnInit,OnDestroy {
  private progressDirty=false;
  private reporting=false;
  trainingPrompt=computed(()=>{
-  if(!this.verifiedAnimals().length&&this.idx()===0)return 'Observe les trois indices du chat, puis donne la bonne réponse au robot.';
-  if(this.idx()===1)return 'Le chien a des poils et des moustaches lui aussi. Donne la bonne réponse, puis regarde ce qui arrive au chat.';
-  return 'Donne la bonne réponse au robot. S’il se trompe, il change lui-même les poids des indices marqués « Oui ».';
+  if(!this.verifiedAnimals().length&&this.idx()===0)return 'Observe les trois indices du chat. Comment aider le robot à dire « Chat » ?';
+  if(this.idx()===1)return 'Le chien a des poils et des moustaches lui aussi. Choisis comment ajuster ses poids, puis regarde ce qui arrive au chat.';
+  return 'Compare la réponse du robot à la réponse attendue. Que faut-il faire des poids ?';
  });
  exerciseHint=signal('');
  showHint(){
@@ -174,16 +174,17 @@ export class Exercise implements OnInit,OnDestroy {
   }
   return true;
  }
- teachAnimal(isCat:boolean,dialog:HTMLDialogElement){
+ teachAnimal(change:number,dialog:HTMLDialogElement){
   if(this.animalTurnApplied())return;
   const animal=this.animal();
-  const expectedCat=animal.kind===0;
-  if(isCat!==expectedCat){
-   this.msg.set(expectedCat?'Observe le portrait. Cet animal est un chat.':'Observe le portrait. Choisis « Pas chat » pour cet animal.');
+  const expectedChange=Number(animal.kind===0)-Number(this.isCat());
+  if(change!==expectedChange){
+   this.msg.set(expectedChange>0?'Le robot devrait dire « Chat ». Quel choix augmente le total ?'
+    :expectedChange<0?'Le robot devrait dire « Pas chat ». Quel choix diminue le total ?'
+    :'Le robot a déjà la bonne réponse. Quel choix garde les mêmes poids ?');
    return;
   }
   const before=this.animalChecks();
-  const change=Number(isCat)-Number(this.isCat());
   this.animalWeightChange.set(change);
   if(change)this.w.update(weights=>weights.map((weight,i)=>weight+change*animal.x[i]));
   const results=this.animalChecks();

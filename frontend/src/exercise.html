@@ -89,10 +89,13 @@
     @if(animalTurnApplied()){
       @if(!done()[3]){<button class="primary" (click)="continueAnimal(turnDialog)">Animal suivant →</button>}
     }@else{
-      <div class="answer-options" role="group" aria-label="Donner la bonne réponse">
-        <button class="primary" (click)="teachAnimal(true,turnDialog)">Chat</button>
-        <button class="primary" (click)="teachAnimal(false,turnDialog)">Pas chat</button>
-      </div>
+      <fieldset class="correction-options compact-correction">
+        <legend>Que faire des poids marqués « Oui » ?</legend>
+        <p>Le robot apprend en ajustant tous ces poids ensemble.</p>
+        <button type="button" (click)="teachAnimal(1,turnDialog)">+1 point</button>
+        <button type="button" (click)="teachAnimal(0,turnDialog)">0 · Garder</button>
+        <button type="button" (click)="teachAnimal(-1,turnDialog)">−1 point</button>
+      </fieldset>
     }
 
   }
