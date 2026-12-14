@@ -1,5 +1,6 @@
-import {Component, computed, input, signal} from '@angular/core';
+import {Component, computed, input, output, signal} from '@angular/core';
 import {PixelGrid} from './grid';
+import {WeightTable} from './weight-table';
 
 import {Animal, bonusMouse} from './animals';
 import {AnimalPortrait} from './animal-portrait';
@@ -16,7 +17,7 @@ const dot = (weights: number[], pixels: number[], bias: number) =>
 
 @Component({
   selector: 'class-bonus',
-  imports: [PixelGrid, AnimalPortrait],
+  imports: [PixelGrid, AnimalPortrait, WeightTable],
   templateUrl: './bonus.html',
 })
 export class Bonus {
@@ -28,6 +29,32 @@ export class Bonus {
 
   level = signal(1);
   completed = signal(false);
+  close = output<void>();
+  weightAnimalKind = signal<number | null>(null);
+  weightAnimal = computed(() => this.animals()[this.weightAnimalKind() ?? (this.phase() === 3 ? 1 : 0)]);
+  editableWeights = computed(() => this.phase() === 2 ? [1, 2, 3, 4] : this.phase() === 3 ? [2] : [0]);
+  shownWeights = computed(() => this.features().map((_, i) => {
+    if (this.phase() === 2) return this.weights()[i] ?? 0;
+    if (this.phase() === 3) return i === 2 ? this.barkWeight() : 0;
+    return i === 0 ? this.furWeight() : Number(i === 3);
+  }));
+  strongestNegative = computed(() => this.phase() === 3 && this.level() > 1 ? -2 : -1);
+  startingPoints = computed(() => {
+    if (this.phase() !== 3) return null;
+    return this.negativeStartingPoints(this.weightAnimal().kind);
+  });
+  weightScore = computed(() => dot(this.shownWeights(), [...this.weightAnimal().x], this.startingPoints() ?? 0));
+  weightPrediction = computed(() => this.phase() === 4
+    ? this.predictAnimal(this.weightAnimal(), this.furWeight(), 1).name
+    : this.weightScore() >= this.minimum() ? 'Oui' : 'Non');
+  expectedWeightPrediction = computed(() => {
+    const kind = this.weightAnimal().kind;
+    if (this.phase() === 4) return this.weightAnimal().name;
+    if (this.phase() === 3) return kind === 0 ? 'Oui' : 'Non';
+    return this.targetAnimals().includes(kind) ? 'Oui' : 'Non';
+  });
+  shownAnimals = computed(() => this.animals().filter(animal =>
+    this.phase() !== 3 || animal.kind < 2 || (this.level() === 3 && animal.kind === 3)));
   first = signal('');
   second = signal('');
   animal = signal('');
@@ -72,6 +99,7 @@ export class Bonus {
   nextChallenge() {
     if (this.level() >= 3 || !this.feedback()?.ok) return;
     this.hint.set('');
+    this.weightAnimalKind.set(null);
     this.first.set('');
     this.second.set('');
     this.animal.set('');
@@ -85,9 +113,27 @@ export class Bonus {
     this.level.update(level => level + 1);
   }
 
-  changeWeight(index: number, weight: number) {
-    this.weights.update(weights => ({...weights, [index]: weight}));
+  adjustWeight(index: number, delta: number) {
+    const value = this.shownWeights()[index] + delta;
+    if (this.phase() === 2) this.weights.update(weights => ({...weights, [index]: value}));
+    else if (this.phase() === 3) this.barkWeight.set(value);
+    else this.furWeight.set(value);
     this.feedback.set(null);
+  }
+
+  adjustMinimum(delta: number) {
+    this.minimum.update(minimum => minimum + delta);
+    this.feedback.set(null);
+  }
+
+  private targetAnimals() {
+    return this.level() === 1 ? [0] : this.level() === 2 ? [0, 2] : [0, 1, 3];
+  }
+
+  private negativeStartingPoints(kind: number) {
+    if (kind === 1) return this.level();
+    if (kind === 0 && this.level() === 3) return 2;
+    return 1;
   }
 
   draw(which: 'original' | 'alternate', pixels: number[]) {
@@ -129,7 +175,7 @@ export class Bonus {
   }
 
   verifyCat() {
-    const targets = this.level() === 1 ? [0] : this.level() === 2 ? [0, 2] : [0, 1, 3];
+    const targets = this.targetAnimals();
     const errors = this.animals().filter(animal => {
       const score = animal.x.reduce((sum, bit, i) => sum + bit * (this.weights()[i] ?? 0), 0);
       return (score > 0) !== targets.includes(animal.kind);
@@ -142,8 +188,8 @@ export class Bonus {
 
   verifyNegative() {
     const level = this.level();
-    const dog = level + this.barkWeight();
-    const cat = level === 3 ? 2 : 1;
+    const dog = this.negativeStartingPoints(1) + this.barkWeight();
+    const cat = this.negativeStartingPoints(0);
     const threshold = this.minimum();
     const ok = dog < threshold && cat >= threshold && (level < 3 || 1 < threshold);
     const scores = level === 3 ? `Chat : ${cat}. Chien : ${dog}. Lapin : 1.`

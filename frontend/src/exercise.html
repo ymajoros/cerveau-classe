@@ -1,4 +1,5 @@
 <p>Classe {{session().code}} · {{teacher()?'Animateur':'Groupe '+group()+' · '+session().name}}</p>
+<div class="main-exercise" [hidden]="bonusOpen()">
 @if(teacher()){
 <section><h2>Tableau de bord</h2><p>Phase ouverte : {{phase()}} — {{names[phase()-1]}}</p>
 @for(n of names;track $index){<button [class.primary]="phase()===$index+1" (click)="openPhase($index+1)">{{$index+1}}. {{n}}</button>}
@@ -22,45 +23,26 @@
       }
     </div>
   </div>
-  <table class="neuron-table" [class.binary-table]="phase()!==4" aria-label="Des entrées à la sortie">
-    <thead><tr>
-      <th scope="col">Entrées</th>
-      @if(phase()===4){
-        @for(a of animals;track a.kind){<th scope="col">{{a.name}}</th>}
-      }@else{
-        <th scope="col">Poids</th><th scope="col">Points</th>
-      }
-    </tr></thead>
-    <tbody>
-      @for(feature of features;track feature;let i=$index){
-        <tr [class.inactive-input]="!animal().x[i]">
-          <th scope="row"><span>{{feature}}</span><small>{{animal().x[i]?'✓ Oui':'— Non'}}</small></th>
-          @if(phase()===4){
+  @if(phase()===4){
+    <table class="neuron-table" aria-label="Des entrées à la sortie">
+      <thead><tr><th scope="col">Entrées</th>@for(a of animals;track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
+      <tbody>
+        @for(feature of features;track feature;let i=$index){
+          <tr [class.inactive-input]="!animal().x[i]">
+            <th scope="row"><span>{{feature}}</span><small>{{animal().x[i]?'✓ Oui':'— Non'}}</small></th>
             @for(a of animals;track a.kind){<td>{{animal().x[i]*multi()[a.kind][i]}}</td>}
-          }@else{
-            <td><div class="number-control">
-              @if(phase()===2){<button [attr.aria-label]="'Diminuer le poids : '+feature" (click)="adjust(i,-1)">−</button>}
-              <strong>{{w()[i]}}</strong>
-              @if(phase()===2){<button [attr.aria-label]="'Augmenter le poids : '+feature" (click)="adjust(i,1)">+</button>}
-            </div></td>
-            <td class="table-points">{{animal().x[i]*w()[i]}}</td>
-          }
-        </tr>
-      }
-      @if(phase()===4){
-        <tr><th scope="row">Points de départ</th>@for(a of animals;track a.kind){<td>{{multiBias()[a.kind]}}</td>}</tr>
-      }
-    </tbody>
-    <tfoot><tr><th scope="row">↓ Total</th>
-      @if(phase()===4){
-        @for(a of animals;track a.kind){
-          <td [class.winning-score]="winning()===a.kind">{{scores()[a.kind]}}</td>
+          </tr>
         }
-      }@else{
-        <td></td><td>{{animalScore()}}</td>
-      }
-    </tr></tfoot>
-  </table>
+        <tr><th scope="row">Points de départ</th>@for(a of animals;track a.kind){<td>{{multiBias()[a.kind]}}</td>}</tr>
+      </tbody>
+      <tfoot><tr><th scope="row">↓ Total</th>
+        @for(a of animals;track a.kind){<td [class.winning-score]="winning()===a.kind">{{scores()[a.kind]}}</td>}
+      </tr></tfoot>
+    </table>
+  }@else{
+    <weight-table [features]="features" [entries]="animal().x" [weights]="w()"
+      [editable]="phase()===2?featureIndices:[]" (adjust)="adjust($event.index,$event.delta)"/>
+  }
 }
 @if(phase()>=2&&phase()<=4){
 <div class="neuron-panel">
@@ -222,9 +204,15 @@
   </section>
 }
 @if(!teacher()){
-  @for(step of [phase()]; track step){
-    <class-bonus [phase]="step" [features]="features" [animals]="animals" [group]="group()" [neurons]="bonusNeurons()"/>
-  }
+  <button id="open-bonus" (click)="showBonus(true)">Ouvrir les défis bonus →</button>
+}
+</div>
+@if(!teacher()){
+  <div [hidden]="!bonusOpen()">
+    @for(step of [phase()]; track step){
+      <class-bonus [phase]="step" [features]="features" [animals]="animals" [group]="group()" [neurons]="bonusNeurons()" (close)="showBonus(false)"/>
+    }
+  </div>
 }
 @if(teacher()){<p role="status">{{msg()}}</p>}
 

@@ -1,6 +1,6 @@
-<section aria-labelledby="bonus-heading">
-  <details class="bonus-details">
-    <summary id="bonus-heading">Défis bonus</summary>
+<section class="compact-lesson bonus-screen" aria-labelledby="bonus-heading">
+    <button type="button" (click)="close.emit()">← Retour à l’exercice</button>
+    <h2 id="bonus-heading" tabindex="-1">Défis bonus</h2>
     <p>Défi {{level()}} sur 3</p>
     @for (currentLevel of [level()]; track currentLevel) {
     @switch (phase()) {
@@ -34,16 +34,7 @@
           @case (2) {<p>Cette fois, le chat et l’oiseau doivent obtenir un score positif. Le chien et le lapin doivent rester à zéro ou en dessous.</p>}
           @case (3) {<p>Fais reconnaître tous les animaux à poils sans utiliser le poids des poils. Cherche un autre indice qu’ils ont tous en commun.</p>}
         }
-        @for (feature of features(); track feature; let index = $index) {
-          @if (index > 0) {
-            <label>{{feature}}
-              <select #weight (change)="changeWeight(index, +weight.value)">
-                <option value="0">0</option><option value="-1">−1</option><option value="1">+1</option>
-              </select>
-            </label>
-          }
-        }
-        <button class="primary" (click)="verifyCat()"><span class="button-icon" aria-hidden="true">▷</span>Tester les quatre animaux</button>
+
       }
       @case (3) {
         @switch (currentLevel) {
@@ -51,30 +42,12 @@
           @case (2) {<p>Le chat part de 1 et le chien de 2. Essaie un poids assez négatif pour que le chien reste sous le seuil de 1.</p>}
           @case (3) {<p>Le chat part de 2, le chien de 3 et le lapin de 1. Règle le poids d’« Aboie » et le seuil minimum. Seul le chat doit atteindre le seuil.</p>}
         }
-        <label>Poids du critère « Aboie »
-          <select #bark (change)="barkWeight.set(+bark.value); feedback.set(null)">
-            <option value="0">0</option><option value="-1">−1</option><option value="1">+1</option>
-            @if (currentLevel >= 2) {<option value="-2">−2</option>}
-          </select>
-        </label>
-        @if (currentLevel===3) {
-          <label>Seuil minimum
-            <select #threshold (change)="minimum.set(+threshold.value); feedback.set(null)">
-              <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-            </select>
-          </label>
-        }
-        <button class="primary" (click)="verifyNegative()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier le poids</button>
+
       }
       @case (4) {
         @if (currentLevel===3) {
           <p>Le robot donne trop d’importance aux poils. Règle leur poids pour qu’il reconnaisse les quatre animaux.</p>
-          <label>Poids des poils
-            <select #fur (change)="furWeight.set(+fur.value); feedback.set(null)">
-              <option value="2">+2</option><option value="1">+1</option><option value="0">0</option><option value="-1">−1</option>
-            </select>
-          </label>
-          <button class="primary" (click)="verifyClassifier()"><span class="button-icon" aria-hidden="true">▷</span>Tester le réglage</button>
+
         } @else {
           <p>{{currentLevel===1 ? 'Le robot se trompe sur l’un des quatre animaux. Trouve lequel.' : 'Le robot a changé de réglage et confond maintenant deux animaux. Trouve les deux.'}}</p>
           <label>Animal à présenter
@@ -111,6 +84,36 @@
       }
     }
 
+    @if(phase()===2||phase()===3||(phase()===4&&currentLevel===3)){
+      <div class="bonus-weight-example" aria-label="Animal à essayer">
+        @for(a of shownAnimals();track a.kind){
+          <button type="button" [class.primary]="weightAnimal().kind===a.kind" [attr.aria-pressed]="weightAnimal().kind===a.kind"
+            (click)="weightAnimalKind.set(a.kind)">{{a.name}}</button>
+        }
+      </div>
+      <div class="bonus-weight-layout">
+        <weight-table [features]="features()" [entries]="weightAnimal().x" [weights]="shownWeights()"
+          [editable]="editableWeights()" [startingPoints]="startingPoints()"
+          [minimum]="strongestNegative()" [maximum]="phase()===4?2:1"
+          (adjust)="adjustWeight($event.index,$event.delta)"/>
+        <div>
+          <div class="neuron-output" [class.answer-incorrect]="weightPrediction()!==expectedWeightPrediction()" aria-live="polite">
+            <div><small>Sortie du robot</small><strong>{{weightPrediction()}}</strong></div>
+            @if(phase()!==4){
+              <div><small>Seuil minimum</small><div class="number-control">
+                @if(phase()===3&&currentLevel===3){<button aria-label="Diminuer le seuil minimum" [disabled]="minimum()===1" (click)="adjustMinimum(-1)">−</button>}
+                <strong>{{minimum()}}</strong>
+                @if(phase()===3&&currentLevel===3){<button aria-label="Augmenter le seuil minimum" [disabled]="minimum()===3" (click)="adjustMinimum(1)">+</button>}
+              </div></div>
+            }
+            <small class="expected-answer">Réponse attendue <strong>{{expectedWeightPrediction()}}</strong></small>
+          </div>
+          @if(phase()===2){<button class="primary" (click)="verifyCat()">✓ Tester les quatre animaux</button>}
+          @else if(phase()===3){<button class="primary" (click)="verifyNegative()">✓ Vérifier le réglage</button>}
+          @else{<button class="primary" (click)="verifyClassifier()">✓ Tester le réglage</button>}
+        </div>
+      </div>
+    }
     @if (phase() >= 5) {
       <div>
         <button [attr.aria-pressed]="drawingMode()===1" (click)="drawingMode.set(1)"><span class="button-icon" aria-hidden="true">✎</span>Crayon du défi</button>
@@ -152,5 +155,4 @@
     }
     }
     @if (completed()) {<p class="good" role="status">Série terminée : 3 défis sur 3 réussis !</p>}
-  </details>
 </section>
