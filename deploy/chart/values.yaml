@@ -1,2 +1,2 @@
-image: docker.io/library/cerveau-classe:0.1.25
+image: docker.io/library/cerveau-classe:0.1.26
 host: cerveau.valuya.be

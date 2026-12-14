@@ -19,9 +19,9 @@
       </div>
     </div>
   } @else {
-    <h2>{{page()===2?'Le neurone est une balance':'Changer la règle avec un seuil'}}</h2>
+    <h2>{{page()===2?'Une machine qui classe : Chat ou Pas chat':'Changer la règle avec un seuil'}}</h2>
     <p class="intro-instruction">
-      @if(page()===2){Coche un indice présent. Son poids tombe sur le plateau vert s’il ajoute des points, sur le rouge s’il en retire.}
+      @if(page()===2){Coche les indices présents. La balance les combine et le robot décide dans quelle catégorie ranger l’animal.}
       @else{Le lapin obtient 2 points. Essaie un seuil de 3, puis compare avec le chat.}
     </p>
     <div class="intro-example" aria-label="Exemples d’animaux">
@@ -31,6 +31,7 @@
       }
     </div>
     <div class="balance-activity">
+      <div class="balance-input-output">
       <fieldset class="balance-controls">
         <legend>Quels indices sont présents ?</legend>
         @for(criterion of criteria;track criterion.label;let i=$index){
@@ -48,6 +49,14 @@
           </label>
         }
       </fieldset>
+      <div class="intro-robot-output">
+        <div class="intro-robot" aria-hidden="true"><span class="intro-robot-head"><i></i></span><span class="intro-robot-body"></span></div>
+        <div class="intro-robot-label">
+          <small>Le robot classe l’animal</small>
+          <strong class="intro-speech" [class.speech-cat]="isCat()" aria-live="polite">{{isCat()?'Chat':'Pas chat'}}</strong>
+        </div>
+      </div>
+      </div>
       <div class="balance-model">
         <div class="balance" aria-hidden="true" [class.positive-heavy]="tilt()>0" [class.negative-heavy]="tilt()<0">
           <div class="balance-stand"></div>
@@ -67,9 +76,13 @@
         <div class="balance-labels"><span class="good">＋ {{green().length}} positif(s)</span><span class="bad">− {{red().length}} négatif(s)</span></div>
         <p class="balance-result" aria-live="polite">
           <span>{{green().length}} − {{red().length}} = <strong>{{score()}}</strong></span>
-          <strong>{{isCat()?'Chat':'Pas chat'}}</strong>
         </p>
-        @if(page()===2){<small>Si le vert est plus lourd, le robot dit « Chat ». À égalité, il dit « Pas chat ».</small>}
+        @if(page()===2){
+          <small class="balance-rules">
+            <span>Si le vert est plus lourd, le robot dit « Chat ».</span>
+            <span>Sinon, même à égalité, il dit « Pas chat ».</span>
+          </small>
+        }
         @else{
           <small>Il faut atteindre {{minimum()}} point(s).<br>
             @if(offset()){Le bloc gris ajoute {{offset()}} sur le plateau opposé, pour exiger {{minimum()}} au lieu de 1.}
@@ -77,6 +90,9 @@
         }
       </div>
     </div>
+    @if(page()===2){
+      <p class="balance-footnote">Son poids tombe sur le plateau vert s’il ajoute des points, sur le rouge s’il en retire.</p>
+    }
   }
   <nav class="intro-navigation" aria-label="Navigation de l’introduction">
     @if(page()>1){<button (click)="previous()">← Précédent</button>}
