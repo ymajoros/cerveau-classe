@@ -8,7 +8,7 @@ import {RobotSpeech} from './robot-speech';
 import {animalFeatureKeys, featureNames, lessonAnimals} from './animals';
 import {t} from './i18n';
 import {exampleDigits} from './examples';
-import {playReveal, playSuspense, setSoundEnabled, soundEnabled} from './suspense';
+import {playFailure, playReveal, playSuccess, playSuspense, setSoundEnabled, soundEnabled} from './suspense';
 export const stepNames=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
 export interface Session {code:string;id:string;name:string;group:number;token?:string}
 /** True while the facilitator runs the class review: the page then hides the class code and QR code. */
@@ -173,7 +173,11 @@ export class Exercise implements OnInit,OnDestroy {
   try{await playSuspense();}finally{this.revealing.set(false);}
   if(drawing!==this.drawingKeyNow())return;
   this.revealedFor.set(drawing);
-  playReveal();
+  // Digit already chosen: the sound tells at once whether the robot got it right.
+  const digit=this.collectiveLabel();
+  if(digit<0)playReveal();
+  else if(this.ranking()[0]?.g===digit)playSuccess();
+  else playFailure();
   // Read correctly on the first try: the drawing is validated as it is.
   if(this.collectiveLabel()>=0)await this.keepIfCorrect(this.collectiveLabel());
  }

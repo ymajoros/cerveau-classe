@@ -131,3 +131,64 @@ export function playReveal() {
     voice.stop(t + 1.4);
   }
 }
+
+// Short brass notes, played one after the other.
+function brassNotes(ctx: AudioContext, master: AudioNode, notes: [number, number, number][], vibratoLast = false) {
+  notes.forEach(([frequency, start, length], index) => {
+    const t = ctx.currentTime + 0.01 + start;
+    const voice = ctx.createOscillator();
+    voice.type = 'sawtooth';
+    voice.frequency.value = frequency;
+    if (vibratoLast && index === notes.length - 1) {
+      const wobble = ctx.createOscillator();
+      const depth = ctx.createGain();
+      wobble.frequency.value = 6;
+      depth.gain.value = frequency * 0.03;
+      wobble.connect(depth).connect(voice.frequency);
+      wobble.start(t);
+      wobble.stop(t + length);
+    }
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 1800;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.03);
+    gain.gain.setValueAtTime(0.25, t + length * 0.7);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+    voice.connect(tone).connect(gain).connect(master);
+    voice.start(t);
+    voice.stop(t + length);
+  });
+}
+
+/** Reveal when the robot reads the drawing correctly: a rising fanfare. */
+export function playSuccess() {
+  if (!soundEnabled()) return;
+  const ctx = audio();
+  const master = ctx.createGain();
+  master.gain.value = 0.5;
+  master.connect(ctx.destination);
+  brassNotes(ctx, master, [[392, 0, 0.14], [523.25, 0.14, 0.14], [659.25, 0.28, 0.14], [783.99, 0.42, 0.9]]);
+  const t = ctx.currentTime + 0.43;
+  const crash = ctx.createBufferSource();
+  crash.buffer = noise(ctx, 1.2);
+  const high = ctx.createBiquadFilter();
+  high.type = 'highpass';
+  high.frequency.value = 6000;
+  const crashGain = ctx.createGain();
+  crashGain.gain.setValueAtTime(0.35, t);
+  crashGain.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+  crash.connect(high).connect(crashGain).connect(master);
+  crash.start(t);
+}
+
+/** Reveal when the robot is wrong: a sad descending trombone. */
+export function playFailure() {
+  if (!soundEnabled()) return;
+  const ctx = audio();
+  const master = ctx.createGain();
+  master.gain.value = 0.5;
+  master.connect(ctx.destination);
+  brassNotes(ctx, master, [[233.08, 0, 0.35], [220, 0.38, 0.35], [207.65, 0.76, 0.35], [196, 1.14, 1.1]], true);
+}
