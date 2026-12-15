@@ -156,7 +156,8 @@ export class Exercise implements OnInit,OnDestroy {
  revealing=signal(false);
  sound=signal(soundEnabled());
  private hideOnNewDrawing=effect(()=>{this.pixels();this.liveCollective();this.revealed.set(false);});
- answerHidden=computed(()=>this.liveCollective()&&!this.revealed()&&this.pixels().includes(1));
+ // Nothing to reveal while no neuron answers yet: the class can then train the first one.
+ answerHidden=computed(()=>this.liveCollective()&&!this.revealed()&&this.pixels().includes(1)&&this.ranking().length>0);
  toggleSound(){const on=!this.sound();this.sound.set(on);setSoundEnabled(on);}
  async reveal(){
   if(this.revealing())return;
