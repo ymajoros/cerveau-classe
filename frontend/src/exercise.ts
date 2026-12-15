@@ -15,7 +15,7 @@ interface State {phase:number;groups:Record<number,Progress>;neurons:Record<numb
 const trainingOrder = [0, 1, 3, 2];
 const trainingStartingWeights = [1, 0, -1, -1, 1];
 // Lapin shares the cat's fur and whiskers, while miaowing distinguishes the cat.
-const multiStartingWeights = [[2,0,0,6,1],[0,0,7,0,0],[0,4,0,0,0],[2,0,0,0,0]];
+const multiStartingWeights = [[2,0,0,4,1],[0,0,7,0,0],[0,4,0,0,0],[2,0,0,0,0]];
 const zeros=(n:number)=>Array<number>(n).fill(0);
 const sum=(w:readonly number[],x:readonly number[],b=0)=>w.reduce((s,v,i)=>s+v*x[i],b);
 const winner=(a:number[])=>a.indexOf(Math.max(...a));
@@ -42,6 +42,13 @@ export class Exercise implements OnInit,OnDestroy {
  multiHelp=signal(-1);
  multiHinder=signal(-1);
  multiCorrected=signal(false);
+ activeCount=computed(()=>this.animal().x.filter(Boolean).length);
+ multiRegression=signal(-1);
+ multiNext=computed(()=>this.testResults().find(r=>!r.ok)?.animal.kind
+  ??this.animals.find(a=>!this.multiChecked().includes(a.kind))?.kind);
+ multiDelta(kind:number){
+  return this.multiCorrected()?Number(this.multiHelp()===kind)-Number(this.multiHinder()===kind):0;
+ }
  showAnimalResults=signal(false);
  animalSummaryOpen=signal(false);
  animalTurnApplied=signal(false);
@@ -277,7 +284,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   this.multiRevealed.set(false);
   this.multiHelp.set(-1);
   this.multiHinder.set(-1);
-  this.multiCorrected.set(false);
+  this.multiCorrected.set(false);this.multiRegression.set(-1);
  }
  predictMulti(kind:number){
   if(this.multiRevealed())return;
@@ -293,15 +300,18 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  correctMulti(){
   const target=this.animal().kind,winner=this.winning();
   if(!this.multiRevealed()||this.multiCorrected()||target===winner)return;
+  if(this.multiHelp()<0||this.multiHinder()<0)return;
   if(this.multiHelp()!==target||this.multiHinder()!==winner){
    this.msg.set('Aide le neurone de l’animal illustré et freine le neurone qui a donné la mauvaise réponse.');
    return;
   }
   const entries=this.animal().x;
-  const before=this.scores();
+  const before=this.scores(), previous=this.testResults();
   this.multi.update(models=>models.map((weights,i)=>weights.map((weight,j)=>weight+(Number(i===target)-Number(i===winner))*entries[j])));
   this.multiBias.update(points=>points.map((point,i)=>point+Number(i===target)-Number(i===winner)));
   this.multiCorrected.set(true);
+  const lost=previous.find(r=>r.ok&&!this.multiChecks()[r.animal.kind].ok);
+  if(lost)this.multiRegression.set(lost.animal.kind);
   this.msg.set(`${this.animals[target].name} passe de ${before[target]} à ${this.scores()[target]} points. ${this.animals[winner].name} passe de ${before[winner]} à ${this.scores()[winner]} points.`);
  }
  fresh(){this.mode.set(1);this.digitSaved.set(false);this.msg.set('');this.current.set(null);this.pixels.set(zeros(64));this.label.set(-1);}

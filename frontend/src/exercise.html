@@ -27,18 +27,18 @@
     (choose)="selectAnimal($event)"/>
   @if(phase()===4){
     <table class="neuron-table" aria-label="Des entrées à la sortie">
-      <thead><tr><th scope="col">Entrées</th>@for(a of animals;track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
+      <thead><tr><th rowspan="2" scope="col">Entrées</th><th colspan="4" scope="colgroup">Neurone</th></tr><tr>@for(a of animals;track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
       <tbody>
         @for(feature of features;track feature;let i=$index){
           <tr [class.inactive-input]="!animal().x[i]">
             <th scope="row"><span>{{feature}}</span><small>{{animal().x[i]?'✓ Oui':'— Non'}}</small></th>
-            @for(a of animals;track a.kind){<td>{{animal().x[i]*multi()[a.kind][i]}}</td>}
+            @for(a of animals;track a.kind){<td>@let delta=animal().x[i]*multiDelta(a.kind); @let points=animal().x[i]*multi()[a.kind][i]; @if(delta){<span class="multi-change" [class.down]="delta<0">{{points-delta}} → <b>{{points}}</b></span>}@else{ {{points}} }</td>}
           </tr>
         }
-        <tr><th scope="row">Points de départ</th>@for(a of animals;track a.kind){<td>{{multiBias()[a.kind]}}</td>}</tr>
+        <tr><th scope="row">Points de départ</th>@for(a of animals;track a.kind){<td>@let delta=multiDelta(a.kind); @let points=multiBias()[a.kind]; @if(delta){<span class="multi-change" [class.down]="delta<0">{{points-delta}} → <b>{{points}}</b></span>}@else{ {{points}} }</td>}</tr>
       </tbody>
       <tfoot><tr><th scope="row">↓ Total</th>
-        @for(a of animals;track a.kind){<td [class.winning-score]="multiRevealed()&&winning()===a.kind">{{scores()[a.kind]}}</td>}
+        @for(a of animals;track a.kind){<td [class.winning-score]="multiRevealed()&&winning()===a.kind">@let delta=multiDelta(a.kind)*(1+activeCount()); @let points=scores()[a.kind]; @if(delta){<span class="multi-change" [class.down]="delta<0">{{points-delta}} → <b>{{points}}</b></span>}@else{ {{points}} }</td>}
       </tr></tfoot>
     </table>
   }@else{
@@ -108,21 +108,24 @@
       <fieldset class="correction-options compact-correction multi-correction">
         <legend>Quels neurones faut-il corriger ?</legend>
         <label>Donner des points à
-          <select [value]="multiHelp()" (change)="multiHelp.set(+$any($event.target).value)">
+          <select [value]="multiHelp()" (change)="multiHelp.set(+$any($event.target).value);correctMulti()">
             <option value="-1" disabled>Choisir</option>
             @for(a of animals;track a.kind){<option [value]="a.kind">{{a.name}}</option>}
           </select>
         </label>
         <label>Retirer des points à
-          <select [value]="multiHinder()" (change)="multiHinder.set(+$any($event.target).value)">
+          <select [value]="multiHinder()" (change)="multiHinder.set(+$any($event.target).value);correctMulti()">
             <option value="-1" disabled>Choisir</option>
             @for(a of animals;track a.kind){<option [value]="a.kind">{{a.name}}</option>}
           </select>
         </label>
-        <button type="button" class="primary" [disabled]="multiHelp()<0||multiHinder()<0" (click)="correctMulti()">✓ Appliquer la correction</button>
+        <small>Choisis les deux neurones pour modifier les poids des lignes « Oui » et les points de départ.</small>
       </fieldset>
-    }@else{
-      <button type="button" class="primary" (click)="next()">Animal suivant →</button>
+    }@else if(multiNext()!==undefined){
+      @if(multiRegression()>=0){
+        <p class="bad" role="status">Attention ! Le robot reconnaissait le {{animals[multiRegression()].name.toLowerCase()}}. Maintenant, il répond « {{multiChecks()[multiRegression()].answer}} ». Les poils et les moustaches comptent pour les deux animaux.</p>
+      }
+      <button type="button" class="primary" (click)="selectAnimal(multiNext()!)">{{multiChecked().includes(multiNext()!)?'Revoir le '+animals[multiNext()!].name.toLowerCase():'Animal suivant'}} →</button>
     }
   }
   <button type="button" aria-controls="animal-test-results" [disabled]="multiChecked().length<animals.length" (click)="testAnimals()">Voir le bilan · {{multiChecked().length}}/4</button>
@@ -146,6 +149,7 @@
               <div>
                 <strong>{{result.animal.name}}</strong>
                 <span>Le robot répond « {{result.answer}} » @if(result.score!==null){· Score <strong class="recap-score">@if(phase()===3&&previousAnimalScores()[result.animal.kind]!==undefined&&previousAnimalScores()[result.animal.kind]!==result.score){<span class="previous-points">{{previousAnimalScores()[result.animal.kind]}} → </span>}{{result.score}}</strong>}</span>
+                @if(phase()===4&&multiRegression()===result.animal.kind){<strong class="bad">Avant la correction, le robot avait juste.</strong>}
                 @if(!result.ok){<span>Réponse attendue « {{result.expected}} »</span>}
               </div>
               <strong [class.good]="result.ok" [class.bad]="!result.ok">
