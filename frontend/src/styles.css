@@ -267,3 +267,4 @@ body:has(.compact-lesson:not([hidden] *)) .language-switch button{min-width:2.2e
 body.live-review main{max-width:none}
 body.live-review .digit-lesson{max-width:none}
 .gallery-add{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.home-links{display:flex;flex-wrap:wrap;gap:8px}

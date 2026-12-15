@@ -588,4 +588,6 @@ export const ro: Record<string, string> = {
   'étape 6': 'etapa 6',
   'Chiffre corrigé : %1. Le neurone du groupe %2 est recalculé.': 'Cifră corectată: %1. Neuronul grupului %2 este recalculat.',
   'Chiffre corrigé : %1.': 'Cifră corectată: %1.',
+  'Nouvelle classe': 'Clasă nouă',
+  'Nouvelle classe : pour l’animateur, qui projette le QR code que les élèves scannent.': 'Clasă nouă: pentru animator, care proiectează codul QR pe care elevii îl scanează.',
 };

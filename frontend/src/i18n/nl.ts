@@ -588,4 +588,6 @@ export const nl: Record<string, string> = {
   'étape 6': 'stap 6',
   'Chiffre corrigé : %1. Le neurone du groupe %2 est recalculé.': 'Cijfer verbeterd: %1. Het neuron van groep %2 wordt herberekend.',
   'Chiffre corrigé : %1.': 'Cijfer verbeterd: %1.',
+  'Nouvelle classe': 'Nieuwe klas',
+  'Nouvelle classe : pour l’animateur, qui projette le QR code que les élèves scannent.': 'Nieuwe klas: voor de begeleider, die de QR-code projecteert die de leerlingen scannen.',
 };

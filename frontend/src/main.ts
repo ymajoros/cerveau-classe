@@ -60,8 +60,9 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
       <label>{{t('Code de classe')}} <input #c [value]="code" maxlength="6" inputmode="numeric" autocomplete="off"></label>
       <button class="primary" type="submit" [disabled]="busy()"><span class="button-icon" aria-hidden="true">→</span>{{t('Commencer')}}</button>
     </form>
-    <p><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a></p>
-    <p><a href="/?animateur">{{t('Espace animateur')}}</a></p>
+    <p class="home-links"><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a>
+      <a class="solo-link" href="/?animateur">＋ {{t('Nouvelle classe')}}</a></p>
+    <p><small>{{t('Nouvelle classe : pour l’animateur, qui projette le QR code que les élèves scannent.')}}</small></p>
     @if(!code){<p><a href="/?intro">{{t('Introduction à projeter')}}</a></p>}
   }
 }
