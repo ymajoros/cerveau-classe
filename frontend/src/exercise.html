@@ -1,4 +1,4 @@
-@if(!previewPhase()){<p>{{t('Classe %1',session().code)}} · {{teacher()?t('Animateur'):t('Groupe %1',group())+' · '+session().name}}</p>}
+@if(!previewPhase()){<p>{{t('Classe %1',session().code)}} · {{teacher()?t('Animateur'):t('Groupe %1',group())+' · '+teamName()}}</p>}
 @if(introVisible()){
   <section class="step-intro">
     @if(liveCollective()){<button type="button" (click)="openCollective(false)">← {{t('Tableau de bord')}}</button>}
@@ -31,7 +31,7 @@
   }
 </div>
 @if(phase()===6){<button class="primary" type="button" (click)="openCollective(true)">▷ {{t('Ouvrir la mise en commun en direct')}}</button>}
-<div class="row">@for(g of groups;track g){<div class="tile"><b>{{t('Groupe %1',g)}}</b><p>{{state().groups[g]?t('Phase %1',state().groups[g].phase):t('Absent')}} {{state().groups[g]?.done?.[phase()]?'✓':''}}</p><small>{{state().neurons[g]?(classMade(g)?t('Neurone créé en mise en commun'):t('Neurone entraîné')):t('En attente')}}</small>@for(p of participants(g);track $index){<p>{{p.name}} : {{p.phase}}</p>}@if(participants(g).length){<button (click)="removeGroup(g)"><span class="button-icon" aria-hidden="true">×</span>{{t('Supprimer le groupe %1',g)}}</button>}</div>}</div><p>{{t('%1 dessins partagés · %2/10 neurones entraînés',state().samples.length,ranking().length)}}</p></section>
+<div class="row">@for(g of groups;track g){<div class="tile"><b>{{t('Groupe %1',g)}}</b><p>{{state().groups[g]?t('Phase %1',state().groups[g].phase):t('Absent')}} {{state().groups[g]?.done?.[phase()]?'✓':''}}</p><small>{{state().neurons[g]?(classMade(g)?t('Neurone créé en mise en commun'):t('Neurone entraîné')):t('En attente')}}</small>@for(p of participants(g);track $index){<p>{{p.name}} : {{p.phase}}</p>}@if(participants(g).length){<button type="button" (click)="renameGroup(g)"><span class="button-icon" aria-hidden="true">✎</span>{{t('Renommer le groupe %1',g)}}</button><button (click)="removeGroup(g)"><span class="button-icon" aria-hidden="true">×</span>{{t('Supprimer le groupe %1',g)}}</button>}</div>}</div><p>{{t('%1 dessins partagés · %2/10 neurones entraînés',state().samples.length,ranking().length)}}</p></section>
 <section><h2>{{t('Mise en commun')}}</h2><p>{{questions[phase()-1]}}</p><h3>{{t('Pour conclure avec la classe')}}</h3><p>{{conclusions[phase()-1]}}</p>
 <p><a href="/?exercice=7" target="_blank" rel="noopener">7 · {{t('Pour aller plus loin — À projeter ensemble (facultatif, 2 min)')}} ↗</a></p></section>
 }

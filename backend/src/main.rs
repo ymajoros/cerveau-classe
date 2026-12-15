@@ -72,7 +72,10 @@ impl RoomStore {
         let Some(stamp) = file_stamp(&path) else {
             return;
         };
-        if rooms.get(code).is_some_and(|room| room.stamp == Some(stamp)) {
+        if rooms
+            .get(code)
+            .is_some_and(|room| room.stamp == Some(stamp))
+        {
             return;
         }
         let loaded = File::open(&path)
@@ -484,64 +487,276 @@ async fn update(
     Ok(response)
 }
 
-const TEAM_NAMES: [[&str; 10]; 4] = [
-    [
-        "Les Renards futés",
-        "Les Hiboux curieux",
-        "Les Loutres malignes",
-        "Les Castors bricoleurs",
-        "Les Lynx discrets",
-        "Les Pies bavardes",
-        "Les Blaireaux tenaces",
-        "Les Geais observateurs",
-        "Les Hérissons en éclaireurs",
-        "Les Écureuils agiles",
-    ],
-    [
-        "De Slimme Vossen",
-        "De Nieuwsgierige Uilen",
-        "De Sluwe Otters",
-        "De Handige Bevers",
-        "De Stille Lynxen",
-        "De Kwebbelende Eksters",
-        "De Taaie Dassen",
-        "De Oplettende Gaaien",
-        "De Verkennende Egels",
-        "De Vlugge Eekhoorns",
-    ],
-    [
-        "The Clever Foxes",
-        "The Curious Owls",
-        "The Crafty Otters",
-        "The Handy Beavers",
-        "The Quiet Lynxes",
-        "The Chatty Magpies",
-        "The Stubborn Badgers",
-        "The Watchful Jays",
-        "The Scouting Hedgehogs",
-        "The Nimble Squirrels",
-    ],
-    [
-        "Vulpile Istețe",
-        "Bufnițele Curioase",
-        "Vidrele Șirete",
-        "Castorii Meșteri",
-        "Râșii Tăcuți",
-        "Coțofenele Vorbărețe",
-        "Bursucii Tenace",
-        "Gaițele Atente",
-        "Aricii Cercetași",
-        "Veverițele Agile",
-    ],
+/// Team names: one funny adjective and one animal, both drawn at random.
+/// Animals: French, French is feminine, Dutch, English, Romanian, Romanian is feminine.
+const TEAM_ANIMALS: [(&str, bool, &str, &str, &str, bool); 24] = [
+    (
+        "Pingouins",
+        false,
+        "Pinguïns",
+        "Penguins",
+        "Pinguinii",
+        false,
+    ),
+    ("Lamas", false, "Lama's", "Llamas", "Lamele", true),
+    ("Hérissons", false, "Egels", "Hedgehogs", "Aricii", false),
+    ("Paresseux", false, "Luiaards", "Sloths", "Leneșii", false),
+    ("Poules", true, "Kippen", "Chickens", "Găinile", true),
+    ("Loutres", true, "Otters", "Otters", "Vidrele", true),
+    ("Canards", false, "Eenden", "Ducks", "Rațele", true),
+    (
+        "Hamsters",
+        false,
+        "Hamsters",
+        "Hamsters",
+        "Hamsterii",
+        false,
+    ),
+    ("Grenouilles", true, "Kikkers", "Frogs", "Broaștele", true),
+    ("Chèvres", true, "Geiten", "Goats", "Caprele", true),
+    ("Hiboux", false, "Uilen", "Owls", "Bufnițele", true),
+    ("Escargots", false, "Slakken", "Snails", "Melcii", false),
+    ("Castors", false, "Bevers", "Beavers", "Castorii", false),
+    (
+        "Écureuils",
+        false,
+        "Eekhoorns",
+        "Squirrels",
+        "Veverițele",
+        true,
+    ),
+    ("Morses", false, "Walrussen", "Walruses", "Morsele", true),
+    (
+        "Autruches",
+        true,
+        "Struisvogels",
+        "Ostriches",
+        "Struții",
+        false,
+    ),
+    ("Chameaux", false, "Kamelen", "Camels", "Cămilele", true),
+    ("Dindons", false, "Kalkoenen", "Turkeys", "Curcanii", false),
+    ("Vaches", true, "Koeien", "Cows", "Vacile", true),
+    (
+        "Kangourous",
+        false,
+        "Kangoeroes",
+        "Kangaroos",
+        "Cangurii",
+        false,
+    ),
+    (
+        "Pieuvres",
+        true,
+        "Octopussen",
+        "Octopuses",
+        "Caracatițele",
+        true,
+    ),
+    ("Blaireaux", false, "Dassen", "Badgers", "Bursucii", false),
+    ("Moutons", false, "Schapen", "Sheep", "Oile", true),
+    (
+        "Tortues",
+        true,
+        "Schildpadden",
+        "Turtles",
+        "Țestoasele",
+        true,
+    ),
+];
+/// Adjectives: French masculine, French feminine, Dutch, English, Romanian masculine, Romanian feminine.
+const TEAM_ADJECTIVES: [(&str, &str, &str, &str, &str, &str); 20] = [
+    (
+        "chatouilleux",
+        "chatouilleuses",
+        "Kietelige",
+        "Ticklish",
+        "Gâdilicioși",
+        "Gâdilicioase",
+    ),
+    (
+        "grincheux",
+        "grincheuses",
+        "Mopperende",
+        "Grumpy",
+        "Morocănoși",
+        "Morocănoase",
+    ),
+    (
+        "farceurs",
+        "farceuses",
+        "Ondeugende",
+        "Cheeky",
+        "Poznași",
+        "Poznașe",
+    ),
+    (
+        "gourmands",
+        "gourmandes",
+        "Snoepende",
+        "Greedy",
+        "Pofticioși",
+        "Pofticioase",
+    ),
+    (
+        "étourdis",
+        "étourdies",
+        "Verstrooide",
+        "Scatterbrained",
+        "Zăpăciți",
+        "Zăpăcite",
+    ),
+    (
+        "dansants",
+        "dansantes",
+        "Dansende",
+        "Dancing",
+        "Dansatori",
+        "Dansatoare",
+    ),
+    (
+        "ébouriffés",
+        "ébouriffées",
+        "Warrige",
+        "Scruffy",
+        "Ciufuliți",
+        "Ciufulite",
+    ),
+    (
+        "bavards",
+        "bavardes",
+        "Kwebbelende",
+        "Chatty",
+        "Vorbăreți",
+        "Vorbărețe",
+    ),
+    (
+        "endormis",
+        "endormies",
+        "Slaperige",
+        "Sleepy",
+        "Somnoroși",
+        "Somnoroase",
+    ),
+    (
+        "maladroits",
+        "maladroites",
+        "Onhandige",
+        "Clumsy",
+        "Stângaci",
+        "Stângace",
+    ),
+    (
+        "rigolos",
+        "rigolotes",
+        "Grappige",
+        "Funny",
+        "Hazlii",
+        "Hazlii",
+    ),
+    (
+        "frileux",
+        "frileuses",
+        "Koukleumende",
+        "Chilly",
+        "Friguroși",
+        "Friguroase",
+    ),
+    (
+        "chanteurs",
+        "chanteuses",
+        "Zingende",
+        "Singing",
+        "Cântăreți",
+        "Cântărețe",
+    ),
+    (
+        "têtus",
+        "têtues",
+        "Koppige",
+        "Stubborn",
+        "Încăpățânați",
+        "Încăpățânate",
+    ),
+    (
+        "affamés",
+        "affamées",
+        "Uitgehongerde",
+        "Starving",
+        "Flămânzi",
+        "Flămânde",
+    ),
+    (
+        "courageux",
+        "courageuses",
+        "Dappere",
+        "Brave",
+        "Curajoși",
+        "Curajoase",
+    ),
+    (
+        "farfelus",
+        "farfelues",
+        "Gekke",
+        "Wacky",
+        "Trăsniți",
+        "Trăsnite",
+    ),
+    ("timides", "timides", "Verlegen", "Shy", "Timizi", "Timide"),
+    (
+        "musclés",
+        "musclées",
+        "Gespierde",
+        "Muscly",
+        "Musculoși",
+        "Musculoase",
+    ),
+    (
+        "pressés",
+        "pressées",
+        "Haastige",
+        "Hasty",
+        "Grăbiți",
+        "Grăbite",
+    ),
 ];
 
-fn team_names(lang: Option<&str>) -> &'static [&'static str; 10] {
+fn team_name(lang: Option<&str>, animal: usize, adjective: usize) -> String {
+    let (fr, fr_fem, nl, en, ro, ro_fem) = TEAM_ANIMALS[animal];
+    let (fr_m, fr_f, nl_adj, en_adj, ro_m, ro_f) = TEAM_ADJECTIVES[adjective];
     match lang {
-        Some("nl") => &TEAM_NAMES[1],
-        Some("en") => &TEAM_NAMES[2],
-        Some("ro") => &TEAM_NAMES[3],
-        _ => &TEAM_NAMES[0],
+        Some("nl") => format!("De {nl_adj} {nl}"),
+        Some("en") => format!("The {en_adj} {en}"),
+        Some("ro") => format!("{ro} {}", if ro_fem { ro_f } else { ro_m }),
+        _ => format!("Les {fr} {}", if fr_fem { fr_f } else { fr_m }),
     }
+}
+
+/// Draws a name whose animal no other team in the room has yet, when one is left.
+fn random_team_name(room: &Room, participant: &str, lang: Option<&str>) -> String {
+    let used = |animal: usize| {
+        let (fr, _, nl, en, ro, _) = TEAM_ANIMALS[animal];
+        let word = Some(match lang {
+            Some("nl") => nl,
+            Some("en") => en,
+            Some("ro") => ro,
+            _ => fr,
+        });
+        room.participants.iter().any(|(id, entry)| {
+            id != participant
+                && entry["name"]
+                    .as_str()
+                    .zip(word)
+                    .is_some_and(|(name, word)| name.split_whitespace().any(|part| part == word))
+        })
+    };
+    let free: Vec<usize> = (0..TEAM_ANIMALS.len()).filter(|&a| !used(a)).collect();
+    let animal = if free.is_empty() {
+        rand::random_range(0..TEAM_ANIMALS.len())
+    } else {
+        free[rand::random_range(0..free.len())]
+    };
+    team_name(lang, animal, rand::random_range(0..TEAM_ADJECTIVES.len()))
 }
 
 fn join_group(room: &mut Room, participant: Option<&str>, lang: Option<&str>) -> ResultJson {
@@ -563,8 +778,7 @@ fn join_group(room: &mut Room, participant: Option<&str>, lang: Option<&str>) ->
         })));
     }
 
-    let names = team_names(lang);
-    let group = (0..names.len())
+    let group = (0..10)
         .find(|&group| {
             !room
                 .participants
@@ -572,7 +786,7 @@ fn join_group(room: &mut Room, participant: Option<&str>, lang: Option<&str>) ->
                 .any(|entry| entry["group"] == group)
         })
         .ok_or(StatusCode::CONFLICT)?;
-    let base_name = names[group];
+    let base_name = random_team_name(room, &participant, lang);
     let mut name = base_name.to_owned();
     let mut suffix = 2;
     while group_name_taken(room, &name, &participant) {
@@ -598,12 +812,37 @@ fn group_name_taken(room: &Room, name: &str, participant: &str) -> bool {
     })
 }
 
-fn rename_group(room: &mut Room, d: &V) -> ResultJson {
-    let participant = d["participant"].as_str().ok_or(FORBIDDEN)?;
+fn rename_group(room: &mut Room, d: &V, teacher: bool) -> ResultJson {
     let name = d["name"].as_str().ok_or(BAD)?.trim();
     if name.is_empty() || name.chars().count() > 40 || name.chars().any(char::is_control) {
         return Err(BAD);
     }
+    if teacher && !d["group"].is_null() {
+        let group = num(d, "group", 0, 9)?;
+        let members: Vec<String> = room
+            .participants
+            .iter()
+            .filter(|(_, entry)| entry["group"].as_i64() == Some(group))
+            .map(|(id, _)| id.clone())
+            .collect();
+        if members.is_empty() {
+            return Err(NOT_FOUND);
+        }
+        let candidate = name.to_lowercase();
+        if room.participants.iter().any(|(id, entry)| {
+            !members.contains(id)
+                && entry["name"]
+                    .as_str()
+                    .is_some_and(|existing| existing.to_lowercase() == candidate)
+        }) {
+            return Err(StatusCode::CONFLICT);
+        }
+        for id in members {
+            room.participants.get_mut(&id).unwrap()["name"] = json!(name);
+        }
+        return Ok(Json(json!({"name": name})));
+    }
+    let participant = d["participant"].as_str().ok_or(FORBIDDEN)?;
     if !room.participants.contains_key(participant) {
         return Err(FORBIDDEN);
     }
@@ -622,7 +861,7 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
     }
     let teacher = d["token"].as_str().is_some_and(|key| r.teacher(key));
     if a == "rename-group" {
-        return rename_group(r, &d);
+        return rename_group(r, &d, teacher);
     }
     if a == "remove-group" {
         if !teacher {
@@ -706,12 +945,16 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
             return Err(BAD);
         }
         for (group, weights, bias) in adjustments {
-            r.samples.push(json!({"id":id(),"group":group,"test":false,"collective":true,
-                "adjust":{"weights":weights,"bias":bias}}));
+            r.samples.push(
+                json!({"id":id(),"group":group,"test":false,"collective":true,
+                "adjust":{"weights":weights,"bias":bias}}),
+            );
             replay(r, group);
             recheck_digit_progress(r, group);
         }
-        return Ok(Json(json!({"ok":true,"changed":changed,"remaining":remaining})));
+        return Ok(Json(
+            json!({"ok":true,"changed":changed,"remaining":remaining}),
+        ));
     }
     // Drawings added during the class review (the facilitator's own or handwritten
     // examples) join the gallery and the automatic correction. They belong to no
@@ -738,7 +981,10 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
             return Err(FORBIDDEN);
         }
         let most = if student.is_some() { 1 } else { 100 };
-        let drawings = d["drawings"].as_array().filter(|a| !a.is_empty() && a.len() <= most).ok_or(BAD)?;
+        let drawings = d["drawings"]
+            .as_array()
+            .filter(|a| !a.is_empty() && a.len() <= most)
+            .ok_or(BAD)?;
         let mut added = Vec::new();
         for drawing in drawings {
             let digit = num(drawing, "digit", 0, 9)?;
@@ -938,12 +1184,15 @@ async fn main() {
         .layer(middleware::map_response(revalidate_html))
         .with_state(store);
     let port = std::env::var("PORT").unwrap_or_else(|_| "8080".into());
-    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}")).await.unwrap();
+    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}"))
+        .await
+        .unwrap();
     // On SIGTERM (a new version is ready), finish the requests in flight first.
     axum::serve(listener, app)
         .with_graceful_shutdown(async {
-            let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-                .expect("Could not listen for SIGTERM");
+            let mut term =
+                tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+                    .expect("Could not listen for SIGTERM");
             tokio::select! {
                 _ = term.recv() => {}
                 _ = tokio::signal::ctrl_c() => {}
@@ -955,19 +1204,83 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    // Password hashing allows one request at a time, and tests run in parallel.
+    static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    async fn create_room(store: &Store) -> Json<V> {
+        loop {
+            match create(State(store.clone()), Json(json!({"password":id()}))).await {
+                Err(StatusCode::TOO_MANY_REQUESTS) => {
+                    tokio::time::sleep(std::time::Duration::from_millis(50)).await
+                }
+                result => return result.unwrap(),
+            }
+        }
+    }
+    // Every team gets a random funny name, and only the facilitator renames another team.
+    #[tokio::test]
+    async fn random_team_names_and_teacher_rename() {
+        let _serial = SERIAL.lock().await;
+        let store = Arc::new(RoomStore::open(None).unwrap());
+        let Json(created) = create_room(&store).await;
+        let code = created["code"].as_str().unwrap().to_string();
+        let mut names = Vec::new();
+        for lang in ["fr", "nl", "en", "ro", "fr", "fr", "en", "nl", "ro", "fr"] {
+            let Json(joined) = update(
+                State(store.clone()),
+                Path((code.clone(), "join".into())),
+                Json(json!({"lang":lang})),
+            )
+            .await
+            .unwrap();
+            let name = joined["name"].as_str().unwrap().to_string();
+            println!("{lang}: {name}");
+            assert!(!names.contains(&name));
+            names.push(name);
+        }
+        let rename = |data: V| {
+            update(
+                State(store.clone()),
+                Path((code.clone(), "rename-group".into())),
+                Json(data),
+            )
+        };
+        let session = created["session"].clone();
+        let Json(renamed) = rename(json!({"token":session,"group":0,"name":"Les Super Neurones"}))
+            .await
+            .unwrap();
+        assert_eq!(renamed["name"], "Les Super Neurones");
+        assert_eq!(
+            rename(json!({"token":session,"group":1,"name":"les super neurones"}))
+                .await
+                .err(),
+            Some(StatusCode::CONFLICT)
+        );
+        assert_eq!(
+            rename(json!({"group":1,"name":"Hack"})).await.err(),
+            Some(FORBIDDEN)
+        );
+        let rooms = store.rooms.lock().unwrap();
+        let room = &rooms[&code];
+        assert!(
+            room.participants
+                .values()
+                .any(|p| p["group"] == 0 && p["name"] == "Les Super Neurones")
+        );
+    }
     // During a rolling update the old and new servers share the volume.
     #[tokio::test]
     async fn two_servers_share_the_volume() {
+        let _serial = SERIAL.lock().await;
         let directory = std::env::temp_dir().join(format!("cerveau-test-{}", id()));
         let old = Arc::new(RoomStore::open(Some(directory.clone())).unwrap());
-        let Json(created) = create(State(old.clone()), Json(json!({"password":id()})))
-            .await
-            .unwrap();
+        let Json(created) = create_room(&old).await;
         let code = created["code"].as_str().unwrap().to_string();
         let mut headers = HeaderMap::new();
         headers.insert(
             header::AUTHORIZATION,
-            format!("Bearer {}", created["session"].as_str().unwrap()).parse().unwrap(),
+            format!("Bearer {}", created["session"].as_str().unwrap())
+                .parse()
+                .unwrap(),
         );
         let new = Arc::new(RoomStore::open(Some(directory.clone())).unwrap());
         // The facilitator stays signed in on the new server.
@@ -995,12 +1308,15 @@ mod tests {
         )
         .await
         .unwrap();
-        let Json(seen) = state(State(new.clone()), Path(code.clone()), headers).await.unwrap();
+        let Json(seen) = state(State(new.clone()), Path(code.clone()), headers)
+            .await
+            .unwrap();
         assert_eq!(seen["phase"], 4);
         fs::remove_dir_all(directory).unwrap();
     }
     #[tokio::test]
     async fn teacher_access() {
+        let _serial = SERIAL.lock().await;
         let store = Arc::new(RoomStore::open(None).unwrap());
         let state = State(store.clone());
         assert_eq!(

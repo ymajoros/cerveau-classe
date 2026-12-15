@@ -324,7 +324,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  }
  ngOnDestroy(){this.destroyed=true;clearInterval(this.timer);clearTimeout(this.toastTimer);}
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
- private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));if(path.startsWith('collective-'))return await r.json();}
+ private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({participant:s.id,token:s.token,name:s.name,...data})});if(!r.ok)throw Error(String(r.status));if(path.startsWith('collective-'))return await r.json();}
  async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(r.status===403&&this.teacher()&&!this.destroyed){location.reload();return;}if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(!this.destroyed)this.applyState(s);}
  private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.started.set(false);this.reviewingIntro.set(false);this.liveCollective.set(false);this.collectiveLabel.set(-1);this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(s.phase===4?3:0);this.resetMultiTurn();this.multiChecked.set([]);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.checks.set(zeros(animalFeatureKeys.length));this.msg.set('');this.fresh();if(s.phase===4){this.multi.set(multiStartingWeights.map(weights=>[...weights]));this.multiBias.set(zeros(4));}if(s.phase===2){this.w.set(zeros(animalFeatureKeys.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
@@ -360,6 +360,19 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   }finally{this.reporting=false;}
  }
  async openPhase(phase:number){try{await this.post('phase',{phase});await this.refresh();}catch{this.msg.set(t('Changement de phase impossible.'));}}
+ teamName=computed(()=>this.participants(this.group())[0]?.name??this.session().name);
+ async renameGroup(group:number){
+  const current=this.participants(group)[0]?.name??'';
+  const name=prompt(t('Nouveau nom pour le groupe %1 :',group),current)?.trim();
+  if(!name||name===current)return;
+  try {
+   await this.post('rename-group',{group,name});
+   await this.refresh();
+   this.msg.set(t('Le groupe %1 s’appelle maintenant « %2 ».',group,name));
+  } catch(error){
+   this.msg.set(String(error).includes('409')?t('Ce nom est déjà utilisé par une autre équipe. Choisis-en un autre.'):t('Impossible d’enregistrer le nom.'));
+  }
+ }
  async removeGroup(group:number){
   const assignment=this.participants(group)[0]?.assignment;
   if(!assignment||!confirm(t('Supprimer le groupe %1 ? Son numéro sera libéré et sa progression, ses dessins et son neurone seront effacés.',group)))return;
