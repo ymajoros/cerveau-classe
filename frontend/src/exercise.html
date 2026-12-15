@@ -263,6 +263,7 @@
           [attr.aria-label]="'Dessin '+item.number+' : chiffre '+item.drawing.digit+(item.incorrect?' · À corriger':'')"
           [disabled]="busy()" (click)="showDigit(item.drawing)">
           <pixel-grid [values]="item.drawing.pixels" [editable]="false" aria-hidden="true"/>
+          <span class="thumbnail-digit" aria-hidden="true">{{item.drawing.digit}}</span>
         </button>
       }
     </div>
