@@ -579,4 +579,5 @@ export const en: Record<string, string> = {
   'Dessin supprimé.': 'Drawing deleted.',
   'Réponse affichée tout de suite': 'Answer shown at once',
   'Réponse cachée jusqu’à « Révéler »': 'Answer hidden until revealed',
+  '1 dessin de la classe': '1 class drawing',
 };

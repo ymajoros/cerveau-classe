@@ -579,4 +579,5 @@ export const nl: Record<string, string> = {
   'Dessin supprimé.': 'Tekening verwijderd.',
   'Réponse affichée tout de suite': 'Antwoord meteen zichtbaar',
   'Réponse cachée jusqu’à « Révéler »': 'Antwoord verborgen tot je het toont',
+  '1 dessin de la classe': '1 tekening van de klas',
 };

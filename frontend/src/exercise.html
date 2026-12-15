@@ -370,7 +370,7 @@
     }
     @if(liveCollective()&&collectivePool().length){
       <div class="digit-history">
-        <span>{{t('%1 dessins de la classe',collectivePool().length)}} @if(collectiveAt()>=0){· {{t('Dessin %1',collectiveAt()+1)}} }</span>
+        <span>{{collectivePool().length===1?t('1 dessin de la classe'):t('%1 dessins de la classe',collectivePool().length)}} @if(collectiveAt()>=0){· {{t('Dessin %1',collectiveAt()+1)}} }</span>
         <button type="button" aria-keyshortcuts="ArrowLeft" [attr.aria-label]="t('Dessin précédent')" [disabled]="busy()||collectiveAt()===0" (click)="browseCollective(-1)">←</button>
         <button type="button" aria-keyshortcuts="ArrowRight" [attr.aria-label]="t('Dessin suivant')" [disabled]="busy()||collectiveAt()>=collectivePool().length-1" (click)="browseCollective(1)">→</button>
         @if(collectiveCurrent()){<button type="button" [disabled]="busy()" (click)="deleteCollectiveDrawing()">× {{t('Supprimer ce dessin')}}</button>}

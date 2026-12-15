@@ -35,8 +35,8 @@ pour activer la persistance.
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.74 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.74
+docker build -t cerveau-classe:0.1.75 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.75
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -63,16 +63,16 @@ Importer quand même l’image sur le nœud avant `helm upgrade`.
 
 ```sh
 K3S_SSH=root@159.69.83.141
-docker save cerveau-classe:0.1.74 | gzip -1 > cerveau-0.1.74.tar.gz
-scp cerveau-0.1.74.tar.gz "$K3S_SSH":/tmp/
-ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.74.tar.gz > /tmp/cerveau-0.1.74.tar &&
-  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.74.tar &&
-  k3s ctr images ls -q | grep cerveau-classe:0.1.74'
+docker save cerveau-classe:0.1.75 | gzip -1 > cerveau-0.1.75.tar.gz
+scp cerveau-0.1.75.tar.gz "$K3S_SSH":/tmp/
+ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.75.tar.gz > /tmp/cerveau-0.1.75.tar &&
+  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.75.tar &&
+  k3s ctr images ls -q | grep cerveau-classe:0.1.75'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```
 
-Pendant la mise en commun, l’animateur peut ajouter son dessin à la galerie ou
+Pendant la mise en commun, un dessin que le robot lit correctement après correction rejoint la galerie tout seul ; l’animateur peut aussi y ajouter un dessin ou
 20 chiffres manuscrits d’exemple (jeu UCI optdigits, CC BY 4.0, générés par
 `python3 tools/make_examples.py`). La réponse du robot reste cachée jusqu’à
 « Révéler » pour chaque nouveau dessin, sauf si « Réponse affichée tout de suite » est activé.

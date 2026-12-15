@@ -579,4 +579,5 @@ export const ro: Record<string, string> = {
   'Dessin supprimé.': 'Desen șters.',
   'Réponse affichée tout de suite': 'Răspuns afișat imediat',
   'Réponse cachée jusqu’à « Révéler »': 'Răspuns ascuns până la dezvăluire',
+  '1 dessin de la classe': 'Desenele clasei: 1',
 };

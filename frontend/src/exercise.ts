@@ -207,14 +207,15 @@ export class Exercise implements OnInit,OnDestroy {
  canAddToGallery=computed(()=>this.liveCollective()&&this.hasDrawing()&&this.collectiveLabel()>=0&&!this.collectiveCurrent());
  private drawingKey(digit:number,pixels:number[]){return digit+':'+pixels.join('');}
  examplesLeft=computed(()=>{const known=new Set(this.collectivePool().map(sample=>this.drawingKey(sample.digit,sample.pixels)));return exampleDigits.filter(example=>!known.has(this.drawingKey(example.digit,example.pixels)));});
- private async addToGallery(drawings:{digit:number;pixels:number[]}[]){
+ private async addToGallery(drawings:{digit:number;pixels:number[]}[],show=true){
   this.busy.set(true);
   try{
    const result=await this.post('collective-add',{drawings});
    await this.refresh();
    this.busy.set(false);
    const first=this.collectivePool().find(sample=>sample.id===result.ids[0]);
-   if(first)this.showCollectiveDrawing(first);
+   if(first&&show)this.showCollectiveDrawing(first);
+   else if(first)this.collectiveCurrent.set(first.id??null);
    return true;
   }catch{this.msg.set(t('Modification non enregistrée.'));return false;}finally{this.busy.set(false);}
  }
@@ -610,6 +611,17 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   this.msg.set(all?(changed?(changed===1?t('1 neurone corrigé. Regardez le nouveau classement.'):t('%1 neurones corrigés. Regardez le nouveau classement.',changed)):t('Tous les neurones présents répondent correctement à ce dessin.'))
    :change?t('Poids du neurone %1 mis à jour. Regardez le nouveau classement.',neuron.group)
    :t('Le neurone %1 garde ses poids.',neuron.group));
+  await this.keepIfCorrect(digit);
+ }
+ // Once the robot reads a new drawing correctly, it joins the gallery on its own,
+ // so the automatic correction keeps it right later on.
+ private async keepIfCorrect(digit:number){
+  if(this.previewPhase()||!this.canAddToGallery()||this.collectiveLabel()!==digit||this.ranking()[0]?.g!==digit)return;
+  const key=this.drawingKey(digit,this.pixels());
+  const known=this.collectivePool().find(sample=>this.drawingKey(sample.digit,sample.pixels)===key);
+  if(known){this.collectiveCurrent.set(known.id??null);return;}
+  const message=this.msg();
+  if(await this.addToGallery([{digit,pixels:[...this.pixels()]}],false))this.msg.set(message+' '+t('Dessin ajouté à la galerie.'));
  }
  participants(g:number){return this.state().participants.filter(p=>p.group===g);}
  // A neuron the class created in step 6 for a digit that no group holds.
