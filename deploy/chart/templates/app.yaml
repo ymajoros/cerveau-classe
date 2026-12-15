@@ -4,8 +4,15 @@ metadata:
   name: {{ .Release.Name }}
 spec:
   replicas: 1
+  # The new pod starts next to the old one and gets traffic once ready; a
+  # failed start (missing image, crash) leaves the old version serving.
+  # The volume is ReadWriteOnce: fine on this single-node cluster, both pods
+  # run on the same node.
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: {{ .Release.Name }}
@@ -37,6 +44,11 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          lifecycle:
+            # Let the ingress drop the old pod before it stops accepting requests.
+            preStop:
+              sleep:
+                seconds: 5
           readinessProbe:
             httpGet:
               path: /

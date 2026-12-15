@@ -35,8 +35,8 @@ pour activer la persistance.
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.71 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.71
+docker build -t cerveau-classe:0.1.72 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.72
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -50,18 +50,24 @@ cert-manager. La zone DNS doit pointer vers l’adresse de Traefik.
 Sur le cluster Valuya à un seul nœud, l’image est importée dans containerd.
 Utiliser un nouveau tag pour chaque version.
 
-Le déploiement utilise `strategy: Recreate` : l’ancien pod s’arrête avant que le
-nouveau démarre. Importer et vérifier l’image sur le nœud **avant** `helm upgrade`,
-sinon le site reste en erreur (`ErrImageNeverPull`) ; `helm rollback` rétablit la
-version précédente.
+Les classes sont enregistrées sur un volume persistant (`/var/lib/cerveau`, PVC
+`cerveau-classe-classrooms`) : elles survivent aux redéploiements, et les
+animateurs connectés le restent (sessions enregistrées sous forme d’empreinte).
+
+Le déploiement est progressif (`RollingUpdate`, `maxUnavailable: 0`) : le nouveau
+pod démarre à côté de l’ancien et ne reçoit le trafic qu’une fois prêt. Les deux
+pods partagent le volume pendant la bascule et relisent une classe modifiée par
+l’autre. Si le nouveau pod ne démarre pas (image absente, erreur), l’ancien
+continue de servir et `helm --wait` échoue ; `helm rollback` nettoie.
+Importer quand même l’image sur le nœud avant `helm upgrade`.
 
 ```sh
 K3S_SSH=root@159.69.83.141
-docker save cerveau-classe:0.1.71 | gzip -1 > cerveau-0.1.71.tar.gz
-scp cerveau-0.1.71.tar.gz "$K3S_SSH":/tmp/
-ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.71.tar.gz > /tmp/cerveau-0.1.71.tar &&
-  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.71.tar &&
-  k3s ctr images ls -q | grep cerveau-classe:0.1.71'
+docker save cerveau-classe:0.1.72 | gzip -1 > cerveau-0.1.72.tar.gz
+scp cerveau-0.1.72.tar.gz "$K3S_SSH":/tmp/
+ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.72.tar.gz > /tmp/cerveau-0.1.72.tar &&
+  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.72.tar &&
+  k3s ctr images ls -q | grep cerveau-classe:0.1.72'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```

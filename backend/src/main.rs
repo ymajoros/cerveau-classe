@@ -8,7 +8,7 @@ use axum::{
     routing::{get, post},
 };
 use serde_json::{Value as V, json};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use std::{
     collections::HashMap,
     fs::{self, File, OpenOptions},
@@ -44,6 +44,7 @@ impl RoomStore {
                     })
                     .ok_or_else(|| io::Error::other("invalid classroom file name"))?;
                 let mut room: Room = serde_json::from_reader(File::open(&path)?)?;
+                room.stamp = file_stamp(&path);
                 for participant in room.participants.values_mut() {
                     if !participant["assignment"].is_string() {
                         participant["assignment"] = json!(id());
@@ -58,7 +59,37 @@ impl RoomStore {
         })
     }
 
-    fn save(&self, code: &str, room: &Room) -> Result<(), StatusCode> {
+    /// During a rolling update two servers share the volume: take the other one's
+    /// changes before reading or changing a class.
+    fn sync(&self, rooms: &mut HashMap<String, Room>, code: &str) {
+        let Some(directory) = &self.directory else {
+            return;
+        };
+        if code.len() != 6 || !code.bytes().all(|byte| byte.is_ascii_digit()) {
+            return;
+        }
+        let path = directory.join(format!("{code}.json"));
+        let Some(stamp) = file_stamp(&path) else {
+            return;
+        };
+        if rooms.get(code).is_some_and(|room| room.stamp == Some(stamp)) {
+            return;
+        }
+        let loaded = File::open(&path)
+            .and_then(|file| serde_json::from_reader::<_, Room>(file).map_err(io::Error::from));
+        match loaded {
+            Ok(mut room) => {
+                room.stamp = Some(stamp);
+                if let Some(current) = rooms.get(code) {
+                    room.attempts = current.attempts.clone();
+                }
+                rooms.insert(code.to_owned(), room);
+            }
+            Err(error) => eprintln!("Could not reload classroom {code}: {error}"),
+        }
+    }
+
+    fn save(&self, code: &str, room: &mut Room) -> Result<(), StatusCode> {
         let Some(directory) = &self.directory else {
             return Ok(());
         };
@@ -73,7 +104,8 @@ impl RoomStore {
                 .open(&pending)?;
             serde_json::to_writer(&mut file, room)?;
             file.sync_all()?;
-            fs::rename(&pending, target)?;
+            fs::rename(&pending, &target)?;
+            room.stamp = file_stamp(&target);
             if let Err(error) = File::open(directory).and_then(|dir| dir.sync_all()) {
                 eprintln!("Could not sync classroom directory: {error}");
             }
@@ -96,14 +128,40 @@ struct Room {
     token: String,
     #[serde(default)]
     password_hash: Option<String>,
+    // Facilitator sessions are saved as hashes with their expiry (Unix seconds),
+    // so a new server version keeps the facilitators signed in without the
+    // file holding a usable session.
+    #[serde(default)]
+    sessions: HashMap<String, u64>,
+    // Identity of the file this copy was read from or written to. Each save
+    // renames a new file into place, so the inode changes even when two saves
+    // fall in the same clock tick.
     #[serde(skip)]
-    sessions: HashMap<String, Instant>,
+    stamp: Option<FileStamp>,
     #[serde(skip)]
     attempts: Vec<Instant>,
     groups: HashMap<i64, V>,
     neurons: HashMap<i64, V>,
     participants: HashMap<String, V>,
     samples: Vec<V>,
+}
+type FileStamp = (u64, u64, Option<SystemTime>);
+fn file_stamp(path: &std::path::Path) -> Option<FileStamp> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = fs::metadata(path).ok()?;
+    Some((meta.ino(), meta.size(), meta.modified().ok()))
+}
+fn session_hash(session: &str) -> String {
+    use blake2::{Blake2s256, Digest};
+    Blake2s256::digest(session.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |time| time.as_secs())
 }
 fn id() -> String {
     Uuid::new_v4().to_string()
@@ -234,18 +292,16 @@ fn recheck_digit_progress(r: &mut Room, group: i64) {
 }
 impl Room {
     fn issue_session(&mut self) -> String {
-        self.sessions.retain(|_, expiry| *expiry > Instant::now());
+        let now = unix_now();
+        self.sessions.retain(|_, expiry| *expiry > now);
         let session = id();
-        self.sessions.insert(
-            session.clone(),
-            Instant::now() + Duration::from_secs(8 * 3600),
-        );
+        self.sessions.insert(session_hash(&session), now + 8 * 3600);
         session
     }
     fn teacher(&self, credential: &str) -> bool {
         self.sessions
-            .get(credential)
-            .is_some_and(|expiry| *expiry > Instant::now())
+            .get(&session_hash(credential))
+            .is_some_and(|expiry| *expiry > unix_now())
     }
 }
 
@@ -287,6 +343,7 @@ async fn unlock(
 ) -> ResultJson {
     let existing = {
         let mut rooms = s.rooms.lock().unwrap();
+        s.sync(&mut rooms, &code);
         let r = rooms.get_mut(&code).ok_or(NOT_FOUND)?;
         if data["token"].as_str() != Some(&r.token) {
             return Err(FORBIDDEN);
@@ -306,23 +363,34 @@ async fn unlock(
     };
     let hash = check_password(&data, existing.clone()).await?;
     let mut rooms = s.rooms.lock().unwrap();
+    s.sync(&mut rooms, &code);
     let room = rooms.get_mut(&code).ok_or(NOT_FOUND)?;
     if room.password_hash != existing {
         return Err(FORBIDDEN);
     }
+    let mut updated = room.clone();
     if existing.is_none() {
-        let mut updated = room.clone();
         updated.password_hash = Some(hash);
-        s.save(&code, &updated)?;
-        *room = updated;
     }
-    room.attempts.clear();
-    Ok(Json(json!({"session":room.issue_session()})))
+    let session = updated.issue_session();
+    s.save(&code, &mut updated)?;
+    updated.attempts.clear();
+    *room = updated;
+    Ok(Json(json!({"session":session})))
 }
 async fn lock(State(s): State<Store>, Path(code): Path<String>, headers: HeaderMap) -> StatusCode {
     let mut rooms = s.rooms.lock().unwrap();
-    if let Some(room) = rooms.get_mut(&code) {
-        room.sessions.remove(bearer(&headers).unwrap_or_default());
+    s.sync(&mut rooms, &code);
+    if let Some(room) = rooms.get_mut(&code)
+        && room
+            .sessions
+            .remove(&session_hash(bearer(&headers).unwrap_or_default()))
+            .is_some()
+    {
+        let mut updated = room.clone();
+        if s.save(&code, &mut updated).is_ok() {
+            *room = updated;
+        }
     }
     StatusCode::NO_CONTENT
 }
@@ -331,6 +399,7 @@ async fn create(State(s): State<Store>, Json(data): Json<V>) -> ResultJson {
     let mut rooms = s.rooms.lock().unwrap();
     let code = loop {
         let c = format!("{:06}", rand::random_range(0..1_000_000));
+        s.sync(&mut rooms, &c);
         if !rooms.contains_key(&c) {
             break c;
         }
@@ -339,6 +408,7 @@ async fn create(State(s): State<Store>, Json(data): Json<V>) -> ResultJson {
     let mut room = Room {
         password_hash,
         sessions: HashMap::new(),
+        stamp: None,
         attempts: vec![],
         phase: 1,
         token: token.clone(),
@@ -348,12 +418,13 @@ async fn create(State(s): State<Store>, Json(data): Json<V>) -> ResultJson {
         samples: vec![],
     };
     let session = room.issue_session();
-    s.save(&code, &room)?;
+    s.save(&code, &mut room)?;
     rooms.insert(code.clone(), room);
     Ok(Json(json!({"code":code,"token":token,"session":session})))
 }
 async fn state(State(s): State<Store>, Path(c): Path<String>, headers: HeaderMap) -> ResultJson {
-    let rooms = s.rooms.lock().unwrap();
+    let mut rooms = s.rooms.lock().unwrap();
+    s.sync(&mut rooms, &c);
     let r = rooms.get(&c).ok_or(NOT_FOUND)?;
     let authorized = bearer(&headers)
         .is_some_and(|credential| r.teacher(credential) || r.participants.contains_key(credential));
@@ -386,7 +457,8 @@ async fn dashboard(
     Path(code): Path<String>,
     headers: HeaderMap,
 ) -> StatusCode {
-    let rooms = s.rooms.lock().unwrap();
+    let mut rooms = s.rooms.lock().unwrap();
+    s.sync(&mut rooms, &code);
     let Some(room) = rooms.get(&code) else {
         return NOT_FOUND;
     };
@@ -403,9 +475,10 @@ async fn update(
     Json(d): Json<V>,
 ) -> ResultJson {
     let mut rooms = s.rooms.lock().unwrap();
+    s.sync(&mut rooms, &c);
     let mut room = rooms.get(&c).ok_or(NOT_FOUND)?.clone();
     let response = apply_update(&mut room, &a, d)?;
-    s.save(&c, &room)?;
+    s.save(&c, &mut room)?;
     rooms.insert(c, room);
     Ok(response)
 }
@@ -810,11 +883,66 @@ async fn main() {
         .with_state(store);
     let port = std::env::var("PORT").unwrap_or_else(|_| "8080".into());
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}")).await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+    // On SIGTERM (a new version is ready), finish the requests in flight first.
+    axum::serve(listener, app)
+        .with_graceful_shutdown(async {
+            let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+                .expect("Could not listen for SIGTERM");
+            tokio::select! {
+                _ = term.recv() => {}
+                _ = tokio::signal::ctrl_c() => {}
+            }
+        })
+        .await
+        .unwrap();
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    // During a rolling update the old and new servers share the volume.
+    #[tokio::test]
+    async fn two_servers_share_the_volume() {
+        let directory = std::env::temp_dir().join(format!("cerveau-test-{}", id()));
+        let old = Arc::new(RoomStore::open(Some(directory.clone())).unwrap());
+        let Json(created) = create(State(old.clone()), Json(json!({"password":id()})))
+            .await
+            .unwrap();
+        let code = created["code"].as_str().unwrap().to_string();
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            format!("Bearer {}", created["session"].as_str().unwrap()).parse().unwrap(),
+        );
+        let new = Arc::new(RoomStore::open(Some(directory.clone())).unwrap());
+        // The facilitator stays signed in on the new server.
+        assert_eq!(
+            dashboard(State(new.clone()), Path(code.clone()), headers.clone()).await,
+            StatusCode::NO_CONTENT
+        );
+        // A change made on the new server is seen by the old one, and back.
+        let session = created["session"].clone();
+        update(
+            State(new.clone()),
+            Path((code.clone(), "phase".into())),
+            Json(json!({"token":session,"phase":3})),
+        )
+        .await
+        .unwrap();
+        let Json(seen) = state(State(old.clone()), Path(code.clone()), headers.clone())
+            .await
+            .unwrap();
+        assert_eq!(seen["phase"], 3);
+        update(
+            State(old.clone()),
+            Path((code.clone(), "phase".into())),
+            Json(json!({"token":session,"phase":4})),
+        )
+        .await
+        .unwrap();
+        let Json(seen) = state(State(new.clone()), Path(code.clone()), headers).await.unwrap();
+        assert_eq!(seen["phase"], 4);
+        fs::remove_dir_all(directory).unwrap();
+    }
     #[tokio::test]
     async fn teacher_access() {
         let store = Arc::new(RoomStore::open(None).unwrap());
@@ -837,7 +965,8 @@ mod tests {
             let saved = serde_json::to_string(room).unwrap();
             assert!(!saved.contains(&pass) && !saved.contains(session.as_str().unwrap()));
             let mut reopened: Room = serde_json::from_str(&saved).unwrap();
-            assert!(!reopened.teacher(session.as_str().unwrap()));
+            // A restarted server keeps the facilitator signed in.
+            assert!(reopened.teacher(session.as_str().unwrap()));
             assert_eq!(
                 apply_update(&mut reopened, "phase", json!({"token":key,"phase":3})).unwrap_err(),
                 FORBIDDEN
