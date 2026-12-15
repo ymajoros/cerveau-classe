@@ -50,9 +50,22 @@ cert-manager. La zone DNS doit pointer vers l’adresse de Traefik.
 Sur le cluster Valuya à un seul nœud, l’image est importée dans containerd.
 Utiliser un nouveau tag pour chaque version.
 
+Le déploiement utilise `strategy: Recreate` : l’ancien pod s’arrête avant que le
+nouveau démarre. Importer et vérifier l’image sur le nœud **avant** `helm upgrade`,
+sinon le site reste en erreur (`ErrImageNeverPull`) ; `helm rollback` rétablit la
+version précédente.
+
 ```sh
-K3S_SSH=root@cerveau.valuya.be
-docker save cerveau-classe:0.1.71 | ssh "$K3S_SSH" 'k3s ctr images import -'
+K3S_SSH=root@159.69.83.141
+docker save cerveau-classe:0.1.71 | gzip -1 > cerveau-0.1.71.tar.gz
+scp cerveau-0.1.71.tar.gz "$K3S_SSH":/tmp/
+ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.71.tar.gz > /tmp/cerveau-0.1.71.tar &&
+  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.71.tar &&
+  k3s ctr images ls -q | grep cerveau-classe:0.1.71'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```
+
+Classe de démonstration pour la mise en commun (10 groupes entraînés sur de vrais
+chiffres manuscrits) : `python3 tools/seed_demo.py https://cerveau.valuya.be acces.txt fr`.
+Le mot de passe et le lien privé sont écrits dans `acces.txt`.
