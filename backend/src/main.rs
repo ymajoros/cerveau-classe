@@ -1,3 +1,4 @@
+use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier, password_hash::SaltString};
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -7,6 +8,7 @@ use axum::{
     routing::{get, post},
 };
 use serde_json::{Value as V, json};
+use std::time::{Duration, Instant};
 use std::{
     collections::HashMap,
     fs::{self, File, OpenOptions},
@@ -90,7 +92,14 @@ const NOT_FOUND: StatusCode = StatusCode::NOT_FOUND;
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct Room {
     phase: i64,
+    // The persistent recovery key identifies the room, never a dashboard session.
     token: String,
+    #[serde(default)]
+    password_hash: Option<String>,
+    #[serde(skip)]
+    sessions: HashMap<String, Instant>,
+    #[serde(skip)]
+    attempts: Vec<Instant>,
     groups: HashMap<i64, V>,
     neurons: HashMap<i64, V>,
     participants: HashMap<String, V>,
@@ -189,7 +198,102 @@ fn recheck_digit_progress(r: &mut Room, group: i64) {
         r.groups.get_mut(&group).unwrap()["done"]["5"] = json!(false);
     }
 }
-async fn create(State(s): State<Store>) -> ResultJson {
+impl Room {
+    fn issue_session(&mut self) -> String {
+        self.sessions.retain(|_, expiry| *expiry > Instant::now());
+        let session = id();
+        self.sessions.insert(
+            session.clone(),
+            Instant::now() + Duration::from_secs(8 * 3600),
+        );
+        session
+    }
+    fn teacher(&self, credential: &str) -> bool {
+        self.sessions
+            .get(credential)
+            .is_some_and(|expiry| *expiry > Instant::now())
+    }
+}
+
+// Limit concurrent memory use without holding the classroom lock during hashing.
+static PASSWORD_WORK: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+async fn check_password(data: &V, existing: Option<String>) -> Result<String, StatusCode> {
+    let password = data["password"]
+        .as_str()
+        .filter(|p| (8..=128).contains(&p.chars().count()))
+        .ok_or(BAD)?
+        .to_owned();
+    let permit = PASSWORD_WORK
+        .try_acquire()
+        .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
+    tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        let argon = Argon2::default();
+        if let Some(hash) = existing {
+            let parsed = PasswordHash::new(&hash).map_err(|_| FORBIDDEN)?;
+            argon
+                .verify_password(password.as_bytes(), &parsed)
+                .map_err(|_| FORBIDDEN)?;
+            Ok(hash)
+        } else {
+            let salt = SaltString::encode_b64(Uuid::new_v4().as_bytes()).map_err(|_| BAD)?;
+            argon
+                .hash_password(password.as_bytes(), &salt)
+                .map(|h| h.to_string())
+                .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    })
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+}
+async fn unlock(
+    State(s): State<Store>,
+    Path(code): Path<String>,
+    Json(data): Json<V>,
+) -> ResultJson {
+    let existing = {
+        let mut rooms = s.rooms.lock().unwrap();
+        let r = rooms.get_mut(&code).ok_or(NOT_FOUND)?;
+        if data["token"].as_str() != Some(&r.token) {
+            return Err(FORBIDDEN);
+        }
+        if data["check_setup"] == true {
+            return Ok(Json(json!({"setup":r.password_hash.is_none()})));
+        }
+        if r.password_hash.is_none() && data["setup"] != true {
+            return Err(StatusCode::PRECONDITION_REQUIRED);
+        }
+        r.attempts.retain(|t| t.elapsed() < Duration::from_secs(60));
+        if r.attempts.len() >= 5 {
+            return Err(StatusCode::TOO_MANY_REQUESTS);
+        }
+        r.attempts.push(Instant::now());
+        r.password_hash.clone()
+    };
+    let hash = check_password(&data, existing.clone()).await?;
+    let mut rooms = s.rooms.lock().unwrap();
+    let room = rooms.get_mut(&code).ok_or(NOT_FOUND)?;
+    if room.password_hash != existing {
+        return Err(FORBIDDEN);
+    }
+    if existing.is_none() {
+        let mut updated = room.clone();
+        updated.password_hash = Some(hash);
+        s.save(&code, &updated)?;
+        *room = updated;
+    }
+    room.attempts.clear();
+    Ok(Json(json!({"session":room.issue_session()})))
+}
+async fn lock(State(s): State<Store>, Path(code): Path<String>, headers: HeaderMap) -> StatusCode {
+    let mut rooms = s.rooms.lock().unwrap();
+    if let Some(room) = rooms.get_mut(&code) {
+        room.sessions.remove(bearer(&headers).unwrap_or_default());
+    }
+    StatusCode::NO_CONTENT
+}
+async fn create(State(s): State<Store>, Json(data): Json<V>) -> ResultJson {
+    let password_hash = Some(check_password(&data, None).await?);
     let mut rooms = s.rooms.lock().unwrap();
     let code = loop {
         let c = format!("{:06}", rand::random_range(0..1_000_000));
@@ -198,7 +302,10 @@ async fn create(State(s): State<Store>) -> ResultJson {
         }
     };
     let token = id();
-    let room = Room {
+    let mut room = Room {
+        password_hash,
+        sessions: HashMap::new(),
+        attempts: vec![],
         phase: 1,
         token: token.clone(),
         groups: HashMap::new(),
@@ -206,15 +313,16 @@ async fn create(State(s): State<Store>) -> ResultJson {
         participants: HashMap::new(),
         samples: vec![],
     };
+    let session = room.issue_session();
     s.save(&code, &room)?;
     rooms.insert(code.clone(), room);
-    Ok(Json(json!({"code":code,"token":token,"id":"teacher"})))
+    Ok(Json(json!({"code":code,"token":token,"session":session})))
 }
 async fn state(State(s): State<Store>, Path(c): Path<String>, headers: HeaderMap) -> ResultJson {
     let rooms = s.rooms.lock().unwrap();
     let r = rooms.get(&c).ok_or(NOT_FOUND)?;
     let authorized = bearer(&headers)
-        .is_some_and(|credential| credential == r.token || r.participants.contains_key(credential));
+        .is_some_and(|credential| r.teacher(credential) || r.participants.contains_key(credential));
     if !authorized {
         return Err(FORBIDDEN);
     }
@@ -248,7 +356,7 @@ async fn dashboard(
     let Some(room) = rooms.get(&code) else {
         return NOT_FOUND;
     };
-    if bearer(&headers) == Some(room.token.as_str()) {
+    if bearer(&headers).is_some_and(|key| room.teacher(key)) {
         StatusCode::NO_CONTENT
     } else {
         FORBIDDEN
@@ -290,7 +398,7 @@ fn join_group(room: &mut Room, participant: Option<&str>) -> ResultJson {
             .to_string(),
         None => id(),
     };
-    if participant == room.token {
+    if participant == room.token || room.teacher(&participant) {
         return Err(BAD);
     }
     if let Some(existing) = room.participants.get(&participant) {
@@ -356,7 +464,7 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
     if a == "join" {
         return join_group(r, d["participant"].as_str());
     }
-    let teacher = d["token"].as_str() == Some(r.token.as_str());
+    let teacher = d["token"].as_str().is_some_and(|key| r.teacher(key));
     if a == "rename-group" {
         return rename_group(r, &d);
     }
@@ -562,7 +670,8 @@ async fn main() {
     let app = Router::new()
         .route("/api/classes", post(create))
         .route("/api/classes/{code}/state", get(state))
-        .route("/api/classes/{code}/dashboard", get(dashboard))
+        .route("/api/classes/{code}/dashboard", get(dashboard).post(unlock))
+        .route("/api/classes/{code}/lock", post(lock))
         .route("/api/classes/{code}/{action}", post(update))
         .fallback_service(ServeDir::new("public"))
         .layer(middleware::map_response(revalidate_html))
@@ -573,6 +682,79 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn teacher_access() {
+        let store = Arc::new(RoomStore::open(None).unwrap());
+        let state = State(store.clone());
+        assert_eq!(
+            create(state.clone(), Json(json!({}))).await.unwrap_err(),
+            BAD
+        );
+        let pass = id();
+        let Json(created) = create(state.clone(), Json(json!({"password":pass})))
+            .await
+            .unwrap();
+        let code = created["code"].as_str().unwrap().to_string();
+        let key = &created["token"];
+        let session = &created["session"];
+        {
+            let rooms = store.rooms.lock().unwrap();
+            let room = &rooms[&code];
+            assert!(room.teacher(session.as_str().unwrap()));
+            let saved = serde_json::to_string(room).unwrap();
+            assert!(!saved.contains(&pass) && !saved.contains(session.as_str().unwrap()));
+            let mut reopened: Room = serde_json::from_str(&saved).unwrap();
+            assert!(!reopened.teacher(session.as_str().unwrap()));
+            assert_eq!(
+                apply_update(&mut reopened, "phase", json!({"token":key,"phase":3})).unwrap_err(),
+                FORBIDDEN
+            );
+        }
+        let login = |pwd: &str| {
+            unlock(
+                state.clone(),
+                Path(code.clone()),
+                Json(json!({"token":key,"password":pwd})),
+            )
+        };
+        assert_eq!(login(&id()).await.unwrap_err(), FORBIDDEN);
+        let Json(access) = login(&pass).await.unwrap();
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            format!("Bearer {}", access["session"].as_str().unwrap())
+                .parse()
+                .unwrap(),
+        );
+        assert_eq!(
+            dashboard(state.clone(), Path(code.clone()), headers.clone()).await,
+            StatusCode::NO_CONTENT
+        );
+        lock(state.clone(), Path(code.clone()), headers.clone()).await;
+        assert_eq!(
+            dashboard(state.clone(), Path(code.clone()), headers).await,
+            FORBIDDEN
+        );
+        store
+            .rooms
+            .lock()
+            .unwrap()
+            .get_mut(&code)
+            .unwrap()
+            .password_hash = None;
+        assert_eq!(
+            login(&pass).await.unwrap_err(),
+            StatusCode::PRECONDITION_REQUIRED
+        );
+        let _ = unlock(
+            state,
+            Path(code),
+            Json(json!({"token":key,"password":pass,"setup":true})),
+        )
+        .await
+        .unwrap();
+    }
+
     #[test]
     fn rule() {
         assert_eq!(correction(7, 7, 0), 1);

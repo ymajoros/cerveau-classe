@@ -227,3 +227,11 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .step-intro p{margin:0 0 .75em}
 .step-intro .intro-goal{font-size:1.15em;font-weight:650}
 .bonus-screen .neuron-table{margin:.5em 0}
+.solo-link{display:inline-block;padding:.55em .85em;border:1px solid #166b62;border-radius:.6em;color:#166b62;font-weight:bold;text-decoration:none}
+.solo-nav{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:.6em;background:#f6f5ee;padding:.4em 0;flex-wrap:wrap}
+.solo-nav label{display:flex;align-items:center;gap:.4em;min-width:0;flex:1}
+.solo-nav select{min-width:0;max-width:100%}
+.solo-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));gap:.5em}
+.solo-choices button{text-align:left}
+.lock-class{float:right}
+input[type=password]{max-width:100%;display:block}

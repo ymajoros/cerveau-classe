@@ -4,9 +4,8 @@
     @if(liveCollective()){<button type="button" (click)="openCollective(false)">← Tableau de bord</button>}
     <h2 class="lesson-heading">Étape {{phase()}} · {{names[phase()-1]}}</h2>
     <p class="intro-goal">{{intro()[0]}}</p>
-    <h3>Et dans une vraie IA ?</h3>
     <p>{{intro()[1]}}</p>
-    <h3>À toi de jouer</h3>
+    <h3>Comment faire ?</h3>
     <p>{{intro()[2]}}</p>
     <button class="primary" (click)="started.set(true)">Commencer →</button>
   </section>
@@ -28,7 +27,7 @@
 </div>
 @if(phase()===6){<button class="primary" type="button" (click)="openCollective(true)">▷ Ouvrir la mise en commun en direct</button>}
 <div class="row">@for(g of groups;track g){<div class="tile"><b>Groupe {{g}}</b><p>{{state().groups[g]?'Phase '+state().groups[g].phase:'Absent'}} {{state().groups[g]?.done?.[phase()]?'✓':''}}</p><small>{{state().neurons[g]?'Neurone entraîné':'En attente'}}</small>@for(p of participants(g);track $index){<p>{{p.name}} : {{p.phase}}</p>}@if(participants(g).length){<button (click)="removeGroup(g)"><span class="button-icon" aria-hidden="true">×</span>Supprimer le groupe {{g}}</button>}</div>}</div><p>{{state().samples.length}} dessins partagés · {{ranking().length}}/10 neurones entraînés</p></section>
-<section><h2>Mise en commun</h2><p>{{questions[phase()-1]}}</p></section>
+<section><h2>Mise en commun</h2><p>{{questions[phase()-1]}}</p><h3>Pour conclure avec la classe</h3><p>{{conclusions[phase()-1]}}</p></section>
 }
 }@else{
 <progress [value]="phase()" max="6"></progress>@if(phase()!==6){<section [class.compact-lesson]="phase()>=2&&phase()<=5" [class.digit-lesson]="phase()===5" [class.animal-lesson]="phase()>=2&&phase()<=4"><h2 class="lesson-heading">Étape {{phase()}} · {{names[phase()-1]}} <span>— {{objective()}}</span></h2>
@@ -285,7 +284,7 @@
     @if(liveCollective()){<button type="button" (click)="openCollective(false)">← Tableau de bord</button>}
     <h2 id="collective-heading" class="lesson-heading" tabindex="-1">Étape 6 · Le cerveau collectif <span>— {{objective()}}</span></h2>
     @if(canTeachCollective()){
-      <p class="digit-instruction">Dessinez un chiffre. Demandez au groupe comment corriger le neurone choisi.</p>
+      <p class="digit-instruction">{{solo()?'Dessine un chiffre, puis choisis les neurones à corriger.':'Dessinez un chiffre. Demandez au groupe comment corriger le neurone choisi.'}}</p>
     }
     <div class="collective-flow" [class.collective-training]="canTeachCollective()">
       <div>
@@ -314,7 +313,7 @@
         <div class="collective-readiness" aria-live="polite">
           @if(previewPhase()===6){
             <strong>10 neurones de démonstration</strong>
-            <small class="collective-demo-note">Exemples préchargés pour tester. Les résultats des groupes s’affichent en mise en commun depuis le tableau de bord.</small>
+            <small class="collective-demo-note">{{solo()?'Ces dix neurones sont fournis pour tes essais en solo.':'Exemples préchargés pour tester. Les résultats des groupes s’affichent en mise en commun depuis le tableau de bord.'}}</small>
           }@else{
             <strong>{{ranking().length}}/10 neurones prêts</strong>
           }

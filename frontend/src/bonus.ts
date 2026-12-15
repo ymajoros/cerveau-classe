@@ -1,4 +1,4 @@
-import {Component, computed, input, output, signal} from '@angular/core';
+import {ElementRef, inject, Component, computed, input, output, signal} from '@angular/core';
 import {extraChallenges} from './bonus-extension';
 import {PixelGrid} from './grid';
 import {WeightTable} from './weight-table';
@@ -24,6 +24,7 @@ const dot = (weights: number[], pixels: number[], bias: number) =>
   templateUrl: './bonus.html',
 })
 export class Bonus {
+  private host=inject<ElementRef<HTMLElement>>(ElementRef);
   phase = input.required<number>();
   features = input.required<string[]>();
   animals = input.required<readonly Animal[]>();
@@ -128,7 +129,7 @@ export class Bonus {
     this.draw('alternate', blank());
     this.drawingMode.set(1);
     this.level.update(level => level + 1);
-    document.getElementById("bonus-heading")?.focus();
+    this.host.nativeElement.querySelector<HTMLElement>("#bonus-heading")?.focus();
   }
 
   adjustWeight(index: number, delta: number) {
