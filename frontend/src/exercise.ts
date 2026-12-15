@@ -174,6 +174,8 @@ export class Exercise implements OnInit,OnDestroy {
   if(drawing!==this.drawingKeyNow())return;
   this.revealedFor.set(drawing);
   playReveal();
+  // Read correctly on the first try: the drawing is validated as it is.
+  if(this.collectiveLabel()>=0)await this.keepIfCorrect(this.collectiveLabel());
  }
  readonly blankDigit=zeros(64);
  digitSaved=signal(false);
@@ -629,13 +631,18 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  }
  // Once the robot reads a new drawing correctly, it joins the gallery on its own,
  // so the automatic correction keeps it right later on.
+ // Choosing the digit once the answer is visible validates a drawing the robot already reads correctly.
+ async chooseCollectiveLabel(digit:number){
+  this.collectiveLabel.set(digit);
+  if(this.liveCollective()&&!this.answerHidden())await this.keepIfCorrect(digit);
+ }
  private async keepIfCorrect(digit:number){
   if(this.previewPhase()||!this.canAddToGallery()||this.collectiveLabel()!==digit||this.ranking()[0]?.g!==digit)return;
   const key=this.drawingKey(digit,this.pixels());
   const known=this.collectivePool().find(sample=>this.drawingKey(sample.digit,sample.pixels)===key);
   if(known){this.collectiveCurrent.set(known.id??null);return;}
   const message=this.msg();
-  if(await this.addToGallery([{digit,pixels:[...this.pixels()]}],false))this.msg.set(message+' '+t('Dessin ajouté à la galerie.'));
+  if(await this.addToGallery([{digit,pixels:[...this.pixels()]}],false))this.msg.set((message?message+' ':'')+t('Dessin ajouté à la galerie.'));
  }
  participants(g:number){return this.state().participants.filter(p=>p.group===g);}
  // A neuron the class created in step 6 for a digit that no group holds.

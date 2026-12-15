@@ -404,7 +404,7 @@
         <div class="digit-options">
           @for(digit of groups;track digit){
             <button type="button" [class.primary]="collectiveLabel()===digit" [attr.aria-pressed]="collectiveLabel()===digit"
-              [disabled]="busy()" (click)="collectiveLabel.set(digit)">{{digit}}</button>
+              [disabled]="busy()" (click)="chooseCollectiveLabel(digit)">{{digit}}</button>
           }
         </div>
       </fieldset>
