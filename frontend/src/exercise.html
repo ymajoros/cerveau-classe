@@ -27,7 +27,8 @@
 </div>
 @if(phase()===6){<button class="primary" type="button" (click)="openCollective(true)">▷ Ouvrir la mise en commun en direct</button>}
 <div class="row">@for(g of groups;track g){<div class="tile"><b>Groupe {{g}}</b><p>{{state().groups[g]?'Phase '+state().groups[g].phase:'Absent'}} {{state().groups[g]?.done?.[phase()]?'✓':''}}</p><small>{{state().neurons[g]?'Neurone entraîné':'En attente'}}</small>@for(p of participants(g);track $index){<p>{{p.name}} : {{p.phase}}</p>}@if(participants(g).length){<button (click)="removeGroup(g)"><span class="button-icon" aria-hidden="true">×</span>Supprimer le groupe {{g}}</button>}</div>}</div><p>{{state().samples.length}} dessins partagés · {{ranking().length}}/10 neurones entraînés</p></section>
-<section><h2>Mise en commun</h2><p>{{questions[phase()-1]}}</p><h3>Pour conclure avec la classe</h3><p>{{conclusions[phase()-1]}}</p></section>
+<section><h2>Mise en commun</h2><p>{{questions[phase()-1]}}</p><h3>Pour conclure avec la classe</h3><p>{{conclusions[phase()-1]}}</p>
+<p><a href="/?exercice=7" target="_blank" rel="noopener">7 · Pour aller plus loin — À projeter ensemble (facultatif, 2 min) ↗</a></p></section>
 }
 }@else{
 <progress [value]="phase()" max="6"></progress>@if(phase()!==6){<section [class.compact-lesson]="phase()>=2&&phase()<=5" [class.digit-lesson]="phase()===5" [class.animal-lesson]="phase()>=2&&phase()<=4"><h2 class="lesson-heading">Étape {{phase()}} · {{names[phase()-1]}} <span>— {{objective()}}</span></h2>
@@ -389,6 +390,9 @@
     @if(exerciseHint()){<p role="status" class="exercise-hint">{{exerciseHint()}}</p>}
     <p role="status" class="exercise-feedback">{{msg()}}</p>
   </section>
+}
+@if(phase()===6&&(liveCollective()||previewPhase()===6)){
+  <p><a href="/?exercice=7" target="_blank" rel="noopener">7 · Pour aller plus loin (facultatif) ↗</a></p>
 }
 @if(!teacher()){
   <button id="open-bonus" (click)="showBonus(true)">Ouvrir les défis bonus →</button>

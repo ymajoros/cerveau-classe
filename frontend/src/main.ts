@@ -2,6 +2,7 @@ import {Component, signal, provideZonelessChangeDetection} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
 import QRCode from 'qrcode';
 import {Exercise,Session,stepNames} from './exercise';
+import {Further} from './further';
 import {Intro} from './intro';
 interface TeacherAccess {
   code: string;
@@ -17,8 +18,8 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
     : null;
 }
 
-@Component({selector:'app-root',imports:[Exercise,Intro],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>{{solo?"Mode solo":"10 équipes, une IA"}}</div></header><main>
-@if(solo){
+@Component({selector:'app-root',imports:[Exercise,Intro,Further],template:`<header class="brand"><img src="/assets/cerf-veau.webp" alt="Un cerf et un veau" width="72" height="72"><div><h1>Construisons un cerveau artificiel</h1>{{solo?"Mode solo":"10 équipes, une IA"}}</div></header><main>
+@if(further){<class-further/>}@else if(solo){
   <nav class="solo-nav" aria-label="Étapes du mode solo">
     <a href="/">Accueil</a>
     <label>Étape
@@ -32,7 +33,7 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
     <section><h2>Jouer en solo</h2><p>Choisis une étape. Tu peux en changer à tout moment. Tes essais restent dans cet onglet jusqu’à ce que tu actualises ou quittes la page.</p>
     <div class="solo-choices">@for(title of titles;track title){
       <button (click)="chooseStep($index+1)">{{$index+1}} · {{title}}</button>
-    }</div></section>
+    }</div><p><a href="/?exercice=7" target="_blank" rel="noopener">7 · Pour aller plus loin (facultatif) ↗</a></p></section>
   }
   @for(step of visited();track step){
     <div [hidden]="soloStep()!==step">
@@ -91,6 +92,7 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
 </section>}
 @if(session();as s){<class-exercise [session]="s" [teacher]="teacher"/>}}</main>`})
 class App {
+  readonly further = new URLSearchParams(location.search).get("exercice")==="7";
   readonly solo = new URLSearchParams(location.search).has('solo');
   readonly titles=stepNames;
   readonly soloStep=signal(0);
@@ -119,7 +121,7 @@ class App {
   private readonly participantIds = new Map<string, string>();
 
   constructor() {
-    if (this.solo || this.intro || this.previewPhase) return;
+    if (this.further || this.solo || this.intro || this.previewPhase) return;
     if (!this.teacher) {
       this.restoreStudentSelection();
       return;
