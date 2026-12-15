@@ -86,7 +86,7 @@ export class Exercise implements OnInit,OnDestroy {
   return {animal,answer:this.animals[kind].name,expected:animal.name,score:null,ok:kind===animal.kind};
  }));
  testResults=computed(()=>{
-  if(this.phase()===4)return this.multiChecks();
+  if(this.phase()===4)return this.multiChecked().map(kind=>this.multiChecks()[kind]);
   const results=this.animalChecks();
   return this.phase()===3?results.filter(({animal})=>this.verifiedAnimals().includes(animal.kind)):results;
  });
@@ -299,7 +299,6 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   }
   const entries=this.animal().x;
   const before=this.scores();
-  this.showAnimalResults.set(false);
   this.multi.update(models=>models.map((weights,i)=>weights.map((weight,j)=>weight+(Number(i===target)-Number(i===winner))*entries[j])));
   this.multiBias.update(points=>points.map((point,i)=>point+Number(i===target)-Number(i===winner)));
   this.multiCorrected.set(true);

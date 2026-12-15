@@ -136,9 +136,9 @@
 }
 @if(phase()>=2&&phase()<=4){
   <div id="animal-test-results" aria-live="polite">
-    @if(phase()===3 ? verifiedAnimals().length : showAnimalResults()){
+    @if(phase()===3 ? verifiedAnimals().length : phase()===4 ? multiChecked().length : showAnimalResults()){
       <div class="animal-test-results">
-        <h3 #animalTestHeading tabindex="-1">{{phase()===3 ? 'Résultats des animaux vérifiés' : 'Résultat pour chaque animal'}}</h3>
+        <h3 #animalTestHeading tabindex="-1">{{phase()>=3 ? 'Résultats des animaux vérifiés' : 'Résultat pour chaque animal'}}</h3>
         <ul>
           @for(result of testResults();track result.animal.kind){
             <li>
