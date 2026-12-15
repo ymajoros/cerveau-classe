@@ -171,12 +171,11 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .digit-grids h3{margin:0 0 4px;font-size:1em}
 .digit-grids .grid{max-width:190px}
 .digit-grids .drawing-tools{margin-top:4px}
-.weight-positive{background:#b9dfef}
-.weight-negative{background:#f4b9b4}
-.pixel-muted{background:#f1f3f1;color:#586965}
-.pixel-highlight{background:#136554;color:white;position:relative;z-index:1;box-shadow:inset 0 0 0 1px #d4fff0,0 0 0 1px #45b995,0 0 5px 1px #44bb98b3;font-weight:750}
-.pixel-highlight.weight-positive{background:#165d77}
-.pixel-highlight.weight-negative{background:#a13731}
+.pixel.dark-weight{color:white}
+.pixel-highlight{position:relative;z-index:1;box-shadow:inset 0 0 0 1px white,0 0 0 1.5px #006949,0 0 5px 1px #44bb98b3;font-weight:800}
+.heat-key{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:650;margin-top:5px;width:100%;max-width:218px}
+.heat-scale{display:flex;flex:1;height:9px;border-radius:4px;overflow:hidden}
+.heat-scale i{flex:1}
 .digit-label{min-width:0;margin:0 0 4px;padding:0;border:0}
 .digit-label legend{padding:0;margin-bottom:3px}
 .digit-options{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
