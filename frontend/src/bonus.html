@@ -30,7 +30,7 @@
       @case (2) {
         @switch (currentLevel) {
           @case (1) {<p>Règle les poids pour que seul le chat obtienne un score positif. Pour cet exercice, on a bloqué le poids des poils à 0 pour t’obliger à utiliser d’autres critères.</p>}
-          @case (2) {<p>Tu règles un nouveau neurone. Il répond à une seule question : « Est-ce un chat ou un oiseau ? » Règle ses poids pour qu’il dise « Oui » au chat et à l’oiseau, et « Non » au chien et au lapin.</p>}
+          @case (2) {<p>Le chat et l’oiseau sont invités à la fête. Règle les poids du nouveau neurone « Invité » pour que le robot les laisse entrer et réponde « Non » au chien et au lapin.</p>}
           @case (3) {<p>Fais reconnaître tous les animaux à poils sans utiliser le poids des poils. Cherche un autre indice qu’ils ont tous en commun.</p>}
         }
 
@@ -95,7 +95,7 @@
         <div>
           <div class="neuron-output" [class.answer-incorrect]="weightPrediction()!==expectedWeightPrediction()" aria-live="polite">
             <div>
-              <small>{{phase()===2&&level()===2 ? "Est-ce un chat ou un oiseau ?" : "Sortie du robot"}}</small>
+              <small>{{phase()===2&&level()===2 ? "Cet animal est-il invité à la fête ?" : "Sortie du robot"}}</small>
               <robot-speech [answer]="weightPrediction()" [correct]="weightPrediction()===expectedWeightPrediction()"/>
             </div>
             @if(phase()!==4){

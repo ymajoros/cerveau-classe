@@ -32,7 +32,7 @@ export class Bonus {
   level = signal(1);
   objective = computed(() => [
     ['Trouve deux animaux aux indices identiques', 'Repère un seul indice différent', 'Repère qui miaule'],
-    ['Fais reconnaître seulement le chat', 'Un nouveau neurone « Chat ou oiseau »', 'Fais reconnaître les animaux à poils'],
+    ['Fais reconnaître seulement le chat', 'Le robot à l’entrée de la fête', 'Fais reconnaître les animaux à poils'],
     ['Empêche le robot de prendre le chien pour un chat', 'Écarte le chien avec un poids plus négatif', 'Règle les poids et le seuil pour reconnaître seulement le chat'],
     ['Trouve l’animal mal classé', 'Trouve les deux animaux mal classés', 'Répare le neurone « Chat »'],
     ['Compare deux écritures', 'Compare deux dessins avec autant de pixels', 'Essaie un dessin avec moins de pixels'],
@@ -100,7 +100,7 @@ export class Bonus {
   showHint() {
     const hints = [
       ['Regarde du côté des petits animaux à poils avec des moustaches.', 'Compare deux animaux qui se ressemblent. Vérifie chaque critère à tour de rôle.', 'Compare le chat avec un autre animal qui a aussi des poils et des moustaches. Lequel miaule ?'],
-      ['Cherche un indice présent seulement chez le chat.', 'Tu peux donner un poids positif à un indice du chat et à un indice de l’oiseau.', 'Regarde le museau des trois animaux à poils. Qu’ont-ils en commun ?'],
+      ['Cherche un indice présent seulement chez le chat.', 'Cherche un indice propre à chaque invité. Donne un poids positif à chacun de ces deux indices.', 'Regarde le museau des trois animaux à poils. Qu’ont-ils en commun ?'],
       ['Un poids négatif retire des points à l’animal qui aboie.', 'Il faut retirer assez de points pour passer sous le seuil de 1.', 'Si un animal ne peut pas perdre de points avec « Aboie », essaie de monter le seuil.'],
       ['Essaie un animal à poils avec des moustaches qui n’est pas le chat.', 'Observe ce que le robot répond aux animaux à poils.', 'Essaie un poids plus petit pour que les poils comptent moins dans le choix du robot.'],
       ['Modifie un trait de ta première écriture dans la seconde grille.', 'Change la place d’une case sans en ajouter ni en retirer.', 'Garde la forme du chiffre et enlève quelques pixels à ses extrémités.'],
