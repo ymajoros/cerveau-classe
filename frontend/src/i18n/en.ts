@@ -586,4 +586,6 @@ export const en: Record<string, string> = {
   'Dessin envoyé à la mise en commun. Merci !': 'Drawing sent to the class review. Thank you!',
   'Tu as déjà envoyé beaucoup de dessins.': 'You have already sent a lot of drawings.',
   'étape 6': 'step 6',
+  'Chiffre corrigé : %1. Le neurone du groupe %2 est recalculé.': 'Digit corrected: %1. Group %2’s neuron is recalculated.',
+  'Chiffre corrigé : %1.': 'Digit corrected: %1.',
 };

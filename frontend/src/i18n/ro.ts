@@ -586,4 +586,6 @@ export const ro: Record<string, string> = {
   'Dessin envoyé à la mise en commun. Merci !': 'Desen trimis la discuția comună. Mulțumim!',
   'Tu as déjà envoyé beaucoup de dessins.': 'Ai trimis deja multe desene.',
   'étape 6': 'etapa 6',
+  'Chiffre corrigé : %1. Le neurone du groupe %2 est recalculé.': 'Cifră corectată: %1. Neuronul grupului %2 este recalculat.',
+  'Chiffre corrigé : %1.': 'Cifră corectată: %1.',
 };

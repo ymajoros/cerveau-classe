@@ -637,8 +637,21 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  // so the automatic correction keeps it right later on.
  // Choosing the digit once the answer is visible validates a drawing the robot already reads correctly.
  async chooseCollectiveLabel(digit:number){
+  // A gallery drawing with the wrong digit: the new digit is saved for it everywhere.
+  const shown=this.collectivePool().find(sample=>sample.id===this.collectiveCurrent());
+  if(this.liveCollective()&&shown&&shown.digit!==digit){await this.relabelCollective(shown,digit);return;}
   this.collectiveLabel.set(digit);
   if(this.liveCollective()&&!this.answerHidden())await this.keepIfCorrect(digit);
+ }
+ private async relabelCollective(sample:Sample,digit:number){
+  if(this.busy())return;
+  this.busy.set(true);
+  try{
+   await this.post('edit-example',{id:sample.id,digit});
+   this.collectiveLabel.set(digit);
+   await this.refresh();
+   this.msg.set(sample.group>=0?t('Chiffre corrigé : %1. Le neurone du groupe %2 est recalculé.',digit,sample.group):t('Chiffre corrigé : %1.',digit));
+  }catch{this.msg.set(t('Modification non enregistrée.'));}finally{this.busy.set(false);}
  }
  private async keepIfCorrect(digit:number){
   if(this.previewPhase()||!this.canAddToGallery()||this.collectiveLabel()!==digit||this.ranking()[0]?.g!==digit)return;

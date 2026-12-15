@@ -586,4 +586,6 @@ export const nl: Record<string, string> = {
   'Dessin envoyé à la mise en commun. Merci !': 'Tekening naar de klasbespreking gestuurd. Bedankt!',
   'Tu as déjà envoyé beaucoup de dessins.': 'Je hebt al veel tekeningen gestuurd.',
   'étape 6': 'stap 6',
+  'Chiffre corrigé : %1. Le neurone du groupe %2 est recalculé.': 'Cijfer verbeterd: %1. Het neuron van groep %2 wordt herberekend.',
+  'Chiffre corrigé : %1.': 'Cijfer verbeterd: %1.',
 };
