@@ -7,9 +7,12 @@ import {AnimalToolbar} from './animal-toolbar';
 import {RobotSpeech} from './robot-speech';
 import {animalFeatureKeys, featureNames, lessonAnimals} from './animals';
 import {t} from './i18n';
+import {exampleDigits} from './examples';
 import {playReveal, playSuspense, setSoundEnabled, soundEnabled} from './suspense';
 export const stepNames=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
 export interface Session {code:string;id:string;name:string;group:number;token?:string}
+/** True while the facilitator runs the class review: the page then hides the class code and QR code. */
+export const liveReview=signal(false);
 interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:string;test:boolean;repeat_of?:string;collective?:boolean}
 interface Neuron {group:number;weights:number[];bias:number;count:number}
 interface Progress {phase:number;done:Record<number,boolean>}
@@ -151,21 +154,25 @@ export class Exercise implements OnInit,OnDestroy {
   return neuron?sum(neuron.weights,this.pixels(),neuron.bias):0;
  });
  canTeachCollective=computed(()=>this.liveCollective()||this.previewPhase()===6);
- // During the live class review the robot's answer stays hidden until the reveal music ends.
- revealed=signal(false);
+ // During the live class review the robot's answer stays hidden until it is revealed
+ // for this exact drawing (reveal button, or a correction the class just made on it).
+ // Any change to the drawing hides it again. "Reveal automatically" shows it at once.
+ revealedFor=signal('');
  revealing=signal(false);
  sound=signal(soundEnabled());
- private hideOnNewDrawing=effect(()=>{this.pixels();this.liveCollective();this.revealed.set(false);});
+ autoReveal=signal(localStorage.getItem('cerveau.autoreveal')==='1');
+ private drawingKeyNow(){return this.pixels().join('');}
  // Nothing to reveal while no neuron answers yet: the class can then train the first one.
- answerHidden=computed(()=>this.liveCollective()&&!this.revealed()&&this.pixels().includes(1)&&this.ranking().length>0);
+ answerHidden=computed(()=>this.liveCollective()&&!this.autoReveal()&&this.pixels().includes(1)&&this.ranking().length>0&&this.revealedFor()!==this.pixels().join(''));
+ toggleAutoReveal(){const on=!this.autoReveal();this.autoReveal.set(on);localStorage.setItem('cerveau.autoreveal',on?'1':'0');}
  toggleSound(){const on=!this.sound();this.sound.set(on);setSoundEnabled(on);}
  async reveal(){
   if(this.revealing())return;
   this.revealing.set(true);
-  const drawing=this.pixels();
+  const drawing=this.drawingKeyNow();
   try{await playSuspense();}finally{this.revealing.set(false);}
-  if(drawing!==this.pixels())return;
-  this.revealed.set(true);
+  if(drawing!==this.drawingKeyNow())return;
+  this.revealedFor.set(drawing);
   playReveal();
  }
  readonly blankDigit=zeros(64);
@@ -196,6 +203,33 @@ export class Exercise implements OnInit,OnDestroy {
  // Step 6 review: every drawing saved by the groups in step 5.
  collectivePool=computed(()=>this.state().samples.filter(s=>s.id&&!s.test&&!s.repeat_of&&!s.collective&&s.pixels));
  collectiveCurrent=signal<string|null>(null);
+ private shareLiveReview=effect(()=>{const live=this.liveCollective();if(this.teacher())liveReview.set(live);});
+ canAddToGallery=computed(()=>this.liveCollective()&&this.hasDrawing()&&this.collectiveLabel()>=0&&!this.collectiveCurrent());
+ private drawingKey(digit:number,pixels:number[]){return digit+':'+pixels.join('');}
+ examplesLeft=computed(()=>{const known=new Set(this.collectivePool().map(sample=>this.drawingKey(sample.digit,sample.pixels)));return exampleDigits.filter(example=>!known.has(this.drawingKey(example.digit,example.pixels)));});
+ private async addToGallery(drawings:{digit:number;pixels:number[]}[]){
+  this.busy.set(true);
+  try{
+   const result=await this.post('collective-add',{drawings});
+   await this.refresh();
+   this.busy.set(false);
+   const first=this.collectivePool().find(sample=>sample.id===result.ids[0]);
+   if(first)this.showCollectiveDrawing(first);
+   return true;
+  }catch{this.msg.set(t('Modification non enregistrée.'));return false;}finally{this.busy.set(false);}
+ }
+ async addCurrentToGallery(){
+  if(!this.canAddToGallery()||this.busy())return;
+  if(await this.addToGallery([{digit:this.collectiveLabel(),pixels:[...this.pixels()]}]))this.msg.set(t('Dessin ajouté à la galerie.'));
+ }
+ exampleBatch=computed(()=>Math.min(20,this.examplesLeft().length));
+ async addExamples(){
+  const left=[...this.examplesLeft()];
+  if(!left.length||this.busy())return;
+  for(let i=left.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[left[i],left[j]]=[left[j],left[i]];}
+  const batch=left.slice(0,20);
+  if(await this.addToGallery(batch))this.msg.set(t('%1 chiffres manuscrits ajoutés à la galerie.',batch.length));
+ }
  collectiveAt=computed(()=>this.collectivePool().findIndex(s=>s.id===this.collectiveCurrent()));
  collectiveErrors=computed(()=>{
   if(!this.bonusNeurons().length)return [];
@@ -224,12 +258,13 @@ export class Exercise implements OnInit,OnDestroy {
  async deleteCollectiveDrawing(){
   const id=this.collectiveCurrent();
   if(!id||this.busy()||!confirm(t('Supprimer ce dessin ?')))return;
+  const deleted=this.collectivePool().find(sample=>sample.id===id);
   this.busy.set(true);
   try{
    await this.post('edit-example',{id,delete:true});
    await this.refresh();
    this.collectiveCurrent.set(null);this.pixels.set(zeros(64));this.collectiveLabel.set(-1);
-   this.msg.set(t('Dessin supprimé. Le neurone de son groupe est recalculé.'));
+   this.msg.set(deleted?.group!==undefined&&deleted.group<0?t('Dessin supprimé.'):t('Dessin supprimé. Le neurone de son groupe est recalculé.'));
   }catch{this.msg.set(t('Modification non enregistrée.'));}finally{this.busy.set(false);}
  }
  async fixAll(group:number|null){
@@ -561,6 +596,8 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   }else if(all||change){
    this.busy.set(true);
    try{
+    // The class has just seen and corrected this drawing: keep its answer visible.
+    this.revealedFor.set(this.drawingKeyNow());
     const result=await this.post('collective-train',{all,group:neuron.group,digit,pixels:this.pixels(),correction:change});
     changed=result.changed;
     await this.refresh();

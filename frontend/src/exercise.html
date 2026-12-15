@@ -289,7 +289,8 @@
 @if(phase()===6&&(!teacher()||liveCollective())){
   <section class="compact-lesson" [class.digit-lesson]="canTeachCollective()">
     @if(liveCollective()){<button type="button" (click)="openCollective(false)">← {{t('Tableau de bord')}}</button>
-      <button type="button" class="sound-toggle" [attr.aria-pressed]="sound()" (click)="toggleSound()">{{sound()?'🔊 '+t('Musique activée'):'🔇 '+t('Musique coupée')}}</button>}
+      <button type="button" class="sound-toggle" [attr.aria-pressed]="sound()" (click)="toggleSound()">{{sound()?'🔊 '+t('Musique activée'):'🔇 '+t('Musique coupée')}}</button>
+      <button type="button" class="sound-toggle" [attr.aria-pressed]="autoReveal()" (click)="toggleAutoReveal()">{{autoReveal()?'👁 '+t('Réponse affichée tout de suite'):'🥁 '+t('Réponse cachée jusqu’à « Révéler »')}}</button>}
     <h2 id="collective-heading" class="lesson-heading" tabindex="-1">{{t('Étape %1',6)}} · {{t('Le cerveau collectif')}} <span>— {{objective()}}</span></h2>
     @if(canTeachCollective()){
       <p class="digit-instruction">{{solo()?t('Dessine un chiffre, puis choisis les neurones à corriger.'):t('Dessinez un chiffre. Demandez au groupe comment corriger le neurone choisi.')}}</p>
@@ -361,6 +362,12 @@
         <small>{{t('Le score le plus haut gagne.')}}</small>
       </div>
     </div>
+    @if(liveCollective()){
+      <div class="gallery-add">
+        <button type="button" [disabled]="busy()||!canAddToGallery()" (click)="addCurrentToGallery()">＋ {{t('Ajouter ce dessin à la galerie')}}</button>
+        <button type="button" [disabled]="busy()||!examplesLeft().length" (click)="addExamples()">✍ {{t('Ajouter %1 chiffres manuscrits',exampleBatch())}}</button>
+      </div>
+    }
     @if(liveCollective()&&collectivePool().length){
       <div class="digit-history">
         <span>{{t('%1 dessins de la classe',collectivePool().length)}} @if(collectiveAt()>=0){· {{t('Dessin %1',collectiveAt()+1)}} }</span>
@@ -372,7 +379,7 @@
         @for(item of collectiveThumbnails();track item.drawing.id){
           <button type="button" class="digit-thumbnail" [class.digit-error]="item.incorrect" [attr.aria-current]="collectiveCurrent()===item.drawing.id?'true':null"
             [attr.aria-label]="t('Dessin %1 : chiffre %2',item.number,item.drawing.digit)+(item.incorrect?' · '+t('À corriger'):'')"
-            [title]="t('Groupe %1',item.drawing.group)" [disabled]="busy()" (click)="showCollectiveDrawing(item.drawing)">
+            [title]="item.drawing.group<0?t('Ajouté en mise en commun'):t('Groupe %1',item.drawing.group)" [disabled]="busy()" (click)="showCollectiveDrawing(item.drawing)">
             <pixel-grid [values]="item.drawing.pixels" [editable]="false" aria-hidden="true"/>
             <span class="thumbnail-digit" aria-hidden="true">{{item.drawing.digit}}</span>
           </button>

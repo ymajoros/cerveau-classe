@@ -571,4 +571,12 @@ export const nl: Record<string, string> = {
   'Pas de groupe pour ce chiffre : la classe crée son neurone.': 'Geen groep voor dit cijfer: de klas maakt zelf het neuron.',
   'Rien à corriger : chaque neurone répond déjà correctement à tous les dessins de la classe.': 'Niets te verbeteren: elk neuron antwoordt al juist op alle tekeningen van de klas.',
   'créé en mise en commun': 'gemaakt in de klasbespreking',
+  'Ajouter ce dessin à la galerie': 'Deze tekening aan de galerij toevoegen',
+  'Ajouter %1 chiffres manuscrits': '%1 handgeschreven cijfers toevoegen',
+  'Ajouté en mise en commun': 'Toegevoegd in de klasbespreking',
+  'Dessin ajouté à la galerie.': 'Tekening aan de galerij toegevoegd.',
+  '%1 chiffres manuscrits ajoutés à la galerie.': '%1 handgeschreven cijfers aan de galerij toegevoegd.',
+  'Dessin supprimé.': 'Tekening verwijderd.',
+  'Réponse affichée tout de suite': 'Antwoord meteen zichtbaar',
+  'Réponse cachée jusqu’à « Révéler »': 'Antwoord verborgen tot je het toont',
 };

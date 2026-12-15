@@ -712,6 +712,30 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
         }
         return Ok(Json(json!({"ok":true,"changed":changed,"remaining":remaining})));
     }
+    // Drawings added during the class review (the facilitator's own or handwritten
+    // examples) join the gallery and the automatic correction. They belong to no
+    // group (group -1), so no neuron is replayed from them.
+    if a == "collective-add" {
+        if !teacher || r.phase != 6 {
+            return Err(FORBIDDEN);
+        }
+        let drawings = d["drawings"].as_array().filter(|a| !a.is_empty() && a.len() <= 100).ok_or(BAD)?;
+        let mut added = Vec::new();
+        for drawing in drawings {
+            let digit = num(drawing, "digit", 0, 9)?;
+            let pixels = vector(drawing, "pixels", 0, 1)?;
+            if !pixels.contains(&1) {
+                return Err(BAD);
+            }
+            added.push(json!({"id":id(),"group":-1,"digit":digit,"pixels":pixels,"test":false,"review":true}));
+        }
+        if r.samples.len() + added.len() > 10000 {
+            return Err(BAD);
+        }
+        let ids: Vec<V> = added.iter().map(|sample| sample["id"].clone()).collect();
+        r.samples.extend(added);
+        return Ok(Json(json!({"ids":ids})));
+    }
     if a == "collective-train" {
         if !teacher || r.phase != 6 {
             return Err(FORBIDDEN);
@@ -772,7 +796,7 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
             })
             .ok_or(NOT_FOUND)?;
         let g = r.samples[i]["group"].as_i64().ok_or(BAD)?;
-        if !teacher && p.and_then(|p| p["group"].as_i64()) != Some(g) {
+        if (g < 0 && !teacher) || (!teacher && p.and_then(|p| p["group"].as_i64()) != Some(g)) {
             return Err(FORBIDDEN);
         }
         let id = r.samples[i]["id"].clone();
@@ -787,8 +811,10 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
                 }
             }
         }
-        replay(r, g);
-        recheck_digit_progress(r, g);
+        if g >= 0 {
+            replay(r, g);
+            recheck_digit_progress(r, g);
+        }
         return Ok(Json(json!({"ok":true})));
     }
     let p = p.ok_or(FORBIDDEN)?;

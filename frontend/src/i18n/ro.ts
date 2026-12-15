@@ -571,4 +571,12 @@ export const ro: Record<string, string> = {
   'Pas de groupe pour ce chiffre : la classe crée son neurone.': 'Nicio grupă nu are această cifră: clasa îi creează neuronul.',
   'Rien à corriger : chaque neurone répond déjà correctement à tous les dessins de la classe.': 'Nimic de corectat: fiecare neuron răspunde deja corect la toate desenele clasei.',
   'créé en mise en commun': 'creat în discuția comună',
+  'Ajouter ce dessin à la galerie': 'Adaugă acest desen în galerie',
+  'Ajouter %1 chiffres manuscrits': 'Adaugă cifre scrise de mână: %1',
+  'Ajouté en mise en commun': 'Adăugat în discuția comună',
+  'Dessin ajouté à la galerie.': 'Desen adăugat în galerie.',
+  '%1 chiffres manuscrits ajoutés à la galerie.': 'Cifre scrise de mână adăugate în galerie: %1.',
+  'Dessin supprimé.': 'Desen șters.',
+  'Réponse affichée tout de suite': 'Răspuns afișat imediat',
+  'Réponse cachée jusqu’à « Révéler »': 'Răspuns ascuns până la dezvăluire',
 };

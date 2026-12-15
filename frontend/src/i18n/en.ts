@@ -571,4 +571,12 @@ export const en: Record<string, string> = {
   'Pas de groupe pour ce chiffre : la classe crée son neurone.': 'No group has this digit: the class creates its neuron.',
   'Rien à corriger : chaque neurone répond déjà correctement à tous les dessins de la classe.': 'Nothing to correct: every neuron already answers correctly for all the class drawings.',
   'créé en mise en commun': 'created in the class review',
+  'Ajouter ce dessin à la galerie': 'Add this drawing to the gallery',
+  'Ajouter %1 chiffres manuscrits': 'Add %1 handwritten digits',
+  'Ajouté en mise en commun': 'Added during the class review',
+  'Dessin ajouté à la galerie.': 'Drawing added to the gallery.',
+  '%1 chiffres manuscrits ajoutés à la galerie.': '%1 handwritten digits added to the gallery.',
+  'Dessin supprimé.': 'Drawing deleted.',
+  'Réponse affichée tout de suite': 'Answer shown at once',
+  'Réponse cachée jusqu’à « Révéler »': 'Answer hidden until revealed',
 };

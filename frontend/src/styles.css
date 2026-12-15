@@ -262,3 +262,8 @@ body:has(.compact-lesson:not([hidden] *)) .language-switch button{min-width:2.2e
 @media (max-width:520px){.brand{flex-wrap:wrap}.language-switch{margin-left:0;width:100%}}
 .neuron-readiness>.is-class-made{background:#fff1d6;color:#8a5200}
 .class-made-note{color:#8a5200;font-size:.92em}
+
+/* Class review: full page width, gallery tools */
+body.live-review main{max-width:none}
+body.live-review .digit-lesson{max-width:none}
+.gallery-add{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}

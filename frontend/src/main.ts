@@ -1,7 +1,7 @@
-import {Component, signal, provideZonelessChangeDetection} from '@angular/core';
+import {Component, effect, signal, provideZonelessChangeDetection} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
 import QRCode from 'qrcode';
-import {Exercise,Session,stepNames} from './exercise';
+import {Exercise,Session,stepNames,liveReview} from './exercise';
 import {Further} from './further';
 import {Intro} from './intro';
 import {lang, languages, setLang, t} from './i18n';
@@ -87,7 +87,7 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
   <p><a href="/?intro">{{t('Introduction à projeter')}}</a> · <a href="/">{{t('Accueil')}}</a></p>
 }
 <p role="alert">{{error()}}</p></section>}
-@if(qr()){<section><button class="lock-class" (click)="lock()">{{t('Verrouiller')}}</button><p><a href="/?intro" target="_blank" rel="noopener">{{t('Introduction à projeter')}}</a></p><h2>{{t('Code : %1',code)}}</h2><img [src]="qr()" width="220" [alt]="t('QR code pour rejoindre la classe')"><p><a [href]="link">{{link}}</a></p>
+@if(qr()&&!liveReview()){<section><button class="lock-class" (click)="lock()">{{t('Verrouiller')}}</button><p><a href="/?intro" target="_blank" rel="noopener">{{t('Introduction à projeter')}}</a></p><h2>{{t('Code : %1',code)}}</h2><img [src]="qr()" width="220" [alt]="t('QR code pour rejoindre la classe')"><p><a [href]="link">{{link}}</a></p>
   <button (click)="copyRecovery()"><span class="button-icon" aria-hidden="true">⧉</span>{{t('Copier le lien privé de reprise')}}</button>
   <p>{{t('Pour reprendre la classe sur un autre appareil, utilise ce lien privé et ton mot de passe. Partage le QR code avec les élèves.')}}</p>
   @if(showRecovery()){<label>{{t('Lien privé de reprise')}} <input readonly [value]="recoveryLink()" (focus)="$any($event.target).select()"></label>}
@@ -119,6 +119,9 @@ class App {
   readonly pendingGroup = signal<Session | null>(null);
   readonly error = signal('');
   readonly qr = signal('');
+  readonly liveReview = liveReview;
+  // The class review takes the whole page width.
+  private readonly fullWidth = effect(() => document.body.classList.toggle('live-review', liveReview()));
   readonly saved = signal<TeacherAccess | null>(null);
   readonly busy = signal(false);
   readonly copyStatus = signal('');
