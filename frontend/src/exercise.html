@@ -379,7 +379,7 @@
         @for(item of collectiveThumbnails();track item.drawing.id){
           <button type="button" class="digit-thumbnail" [class.digit-error]="item.incorrect" [attr.aria-current]="collectiveCurrent()===item.drawing.id?'true':null"
             [attr.aria-label]="t('Dessin %1 : chiffre %2',item.number,item.drawing.digit)+(item.incorrect?' · '+t('À corriger'):'')"
-            [title]="item.drawing.group<0?t('Ajouté en mise en commun'):t('Groupe %1',item.drawing.group)" [disabled]="busy()" (click)="showCollectiveDrawing(item.drawing)">
+            [title]="item.drawing.from_group!==undefined?t('Groupe %1',item.drawing.from_group)+' · '+t('étape 6'):item.drawing.group<0?t('Ajouté en mise en commun'):t('Groupe %1',item.drawing.group)" [disabled]="busy()" (click)="showCollectiveDrawing(item.drawing)">
             <pixel-grid [values]="item.drawing.pixels" [editable]="false" aria-hidden="true"/>
             <span class="thumbnail-digit" aria-hidden="true">{{item.drawing.digit}}</span>
           </button>
@@ -420,6 +420,19 @@
         <button type="button" class="adjustment-positive" [disabled]="busy()||!hasDrawing()||collectiveLabel()<0||answerHidden()" (click)="teachCollective(1)">{{t('+1 point')}}</button>
       </fieldset>
       }
+    }
+    @if(canSendToGallery()){
+      <fieldset class="digit-label send-to-gallery">
+        <legend>{{t('Envoyer ce dessin à la mise en commun')}}</legend>
+        <p>{{t('Quel chiffre as-tu dessiné ?')}}</p>
+        <div class="digit-options">
+          @for(digit of groups;track digit){
+            <button type="button" [class.primary]="collectiveLabel()===digit" [attr.aria-pressed]="collectiveLabel()===digit"
+              [disabled]="busy()" (click)="collectiveLabel.set(digit)">{{digit}}</button>
+          }
+        </div>
+        <button type="button" class="primary" [disabled]="busy()||!hasDrawing()||collectiveLabel()<0" (click)="sendToGallery()">📤 {{t('Envoyer')}}</button>
+      </fieldset>
     }
     @if(canTeachCollective()&&collectiveAnswers().length&&!answerHidden()){
       <fieldset class="collective-plan">

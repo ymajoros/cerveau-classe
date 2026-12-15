@@ -580,4 +580,10 @@ export const en: Record<string, string> = {
   'Réponse affichée tout de suite': 'Answer shown at once',
   'Réponse cachée jusqu’à « Révéler »': 'Answer hidden until revealed',
   '1 dessin de la classe': '1 class drawing',
+  'Envoyer ce dessin à la mise en commun': 'Send this drawing to the class review',
+  'Quel chiffre as-tu dessiné ?': 'Which digit did you draw?',
+  'Envoyer': 'Send',
+  'Dessin envoyé à la mise en commun. Merci !': 'Drawing sent to the class review. Thank you!',
+  'Tu as déjà envoyé beaucoup de dessins.': 'You have already sent a lot of drawings.',
+  'étape 6': 'step 6',
 };

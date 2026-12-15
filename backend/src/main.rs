@@ -194,6 +194,7 @@ fn class_drawings(r: &Room) -> Vec<(i64, Vec<i64>)> {
                 && s["test"] != true
                 && !s["repeat_of"].is_string()
                 && s["collective"] != true
+                && s["deleted"] != true
         })
         .filter_map(|s| Some((s["digit"].as_i64()?, vector(s, "pixels", 0, 1).ok()?)))
         .collect()
@@ -715,11 +716,29 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
     // Drawings added during the class review (the facilitator's own or handwritten
     // examples) join the gallery and the automatic correction. They belong to no
     // group (group -1), so no neuron is replayed from them.
+    // A student may send one drawing at a time from step 6, up to 30 each.
     if a == "collective-add" {
-        if !teacher || r.phase != 6 {
+        let student = if teacher {
+            None
+        } else {
+            let key = d["participant"].as_str().ok_or(FORBIDDEN)?;
+            let participant = r.participants.get(key).ok_or(FORBIDDEN)?;
+            let group = participant["group"].as_i64().ok_or(FORBIDDEN)?;
+            let sent = r
+                .samples
+                .iter()
+                .filter(|sample| sample["review"] == true && sample["owner"] == key)
+                .count();
+            if sent >= 30 {
+                return Err(StatusCode::TOO_MANY_REQUESTS);
+            }
+            Some((key.to_owned(), group, participant["name"].clone()))
+        };
+        if r.phase != 6 {
             return Err(FORBIDDEN);
         }
-        let drawings = d["drawings"].as_array().filter(|a| !a.is_empty() && a.len() <= 100).ok_or(BAD)?;
+        let most = if student.is_some() { 1 } else { 100 };
+        let drawings = d["drawings"].as_array().filter(|a| !a.is_empty() && a.len() <= most).ok_or(BAD)?;
         let mut added = Vec::new();
         for drawing in drawings {
             let digit = num(drawing, "digit", 0, 9)?;
@@ -727,7 +746,13 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
             if !pixels.contains(&1) {
                 return Err(BAD);
             }
-            added.push(json!({"id":id(),"group":-1,"digit":digit,"pixels":pixels,"test":false,"review":true}));
+            let mut sample = json!({"id":id(),"group":-1,"digit":digit,"pixels":pixels,"test":false,"review":true});
+            if let Some((key, group, name)) = &student {
+                sample["owner"] = json!(key);
+                sample["from_group"] = json!(group);
+                sample["author"] = name.clone();
+            }
+            added.push(sample);
         }
         if r.samples.len() + added.len() > 10000 {
             return Err(BAD);
@@ -793,6 +818,7 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
                     && e["id"] == d["id"]
                     && !e["repeat_of"].is_string()
                     && e["collective"] != true
+                    && e["deleted"] != true
             })
             .ok_or(NOT_FOUND)?;
         let g = r.samples[i]["group"].as_i64().ok_or(BAD)?;
@@ -800,7 +826,11 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
             return Err(FORBIDDEN);
         }
         let id = r.samples[i]["id"].clone();
-        if d["delete"] == true {
+        if d["delete"] == true && g < 0 {
+            // A deleted review drawing stays as a marker, so the same handwritten
+            // example is never offered again.
+            r.samples[i]["deleted"] = json!(true);
+        } else if d["delete"] == true {
             r.samples
                 .retain(|sample| sample["id"] != id && sample["repeat_of"] != id);
         } else {

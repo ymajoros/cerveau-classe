@@ -580,4 +580,10 @@ export const ro: Record<string, string> = {
   'Réponse affichée tout de suite': 'Răspuns afișat imediat',
   'Réponse cachée jusqu’à « Révéler »': 'Răspuns ascuns până la dezvăluire',
   '1 dessin de la classe': 'Desenele clasei: 1',
+  'Envoyer ce dessin à la mise en commun': 'Trimite acest desen la discuția comună',
+  'Quel chiffre as-tu dessiné ?': 'Ce cifră ai desenat?',
+  'Envoyer': 'Trimite',
+  'Dessin envoyé à la mise en commun. Merci !': 'Desen trimis la discuția comună. Mulțumim!',
+  'Tu as déjà envoyé beaucoup de dessins.': 'Ai trimis deja multe desene.',
+  'étape 6': 'etapa 6',
 };

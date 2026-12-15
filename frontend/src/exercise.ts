@@ -13,7 +13,7 @@ export const stepNames=['Les yeux du robot','Un premier neurone','Apprendre de s
 export interface Session {code:string;id:string;name:string;group:number;token?:string}
 /** True while the facilitator runs the class review: the page then hides the class code and QR code. */
 export const liveReview=signal(false);
-interface Sample {id?:string;group:number;digit:number;pixels:number[];author?:string;test:boolean;repeat_of?:string;collective?:boolean}
+interface Sample {id?:string;from_group?:number;review?:boolean;deleted?:boolean;group:number;digit:number;pixels:number[];author?:string;test:boolean;repeat_of?:string;collective?:boolean}
 interface Neuron {group:number;weights:number[];bias:number;count:number}
 interface Progress {phase:number;done:Record<number,boolean>}
 interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number;assignment:string}[]}
@@ -201,12 +201,12 @@ export class Exercise implements OnInit,OnDestroy {
  }
  digitThumbnails=computed(()=>{const incorrect=this.digitChecklist().incorrect;return this.thumbnailWindow(this.history(),this.at(),sample=>incorrect.includes(sample));});
  // Step 6 review: every drawing saved by the groups in step 5.
- collectivePool=computed(()=>this.state().samples.filter(s=>s.id&&!s.test&&!s.repeat_of&&!s.collective&&s.pixels));
+ collectivePool=computed(()=>this.state().samples.filter(s=>s.id&&!s.test&&!s.repeat_of&&!s.collective&&!s.deleted&&s.pixels));
  collectiveCurrent=signal<string|null>(null);
  private shareLiveReview=effect(()=>{const live=this.liveCollective();if(this.teacher())liveReview.set(live);});
  canAddToGallery=computed(()=>this.liveCollective()&&this.hasDrawing()&&this.collectiveLabel()>=0&&!this.collectiveCurrent());
  private drawingKey(digit:number,pixels:number[]){return digit+':'+pixels.join('');}
- examplesLeft=computed(()=>{const known=new Set(this.collectivePool().map(sample=>this.drawingKey(sample.digit,sample.pixels)));return exampleDigits.filter(example=>!known.has(this.drawingKey(example.digit,example.pixels)));});
+ examplesLeft=computed(()=>{const known=new Set(this.state().samples.filter(sample=>sample.review&&sample.pixels).map(sample=>this.drawingKey(sample.digit,sample.pixels)));return exampleDigits.filter(example=>!known.has(this.drawingKey(example.digit,example.pixels)));});
  private async addToGallery(drawings:{digit:number;pixels:number[]}[],show=true){
   this.busy.set(true);
   try{
@@ -222,6 +222,20 @@ export class Exercise implements OnInit,OnDestroy {
  async addCurrentToGallery(){
   if(!this.canAddToGallery()||this.busy())return;
   if(await this.addToGallery([{digit:this.collectiveLabel(),pixels:[...this.pixels()]}]))this.msg.set(t('Dessin ajouté à la galerie.'));
+ }
+ // Step 6 on a student tablet: send the drawing to the class review gallery.
+ canSendToGallery=computed(()=>!this.teacher()&&!this.previewPhase()&&this.phase()===6);
+ async sendToGallery(){
+  const digit=this.collectiveLabel();
+  if(!this.canSendToGallery()||!this.hasDrawing()||digit<0||this.busy())return;
+  this.busy.set(true);
+  try{
+   await this.post('collective-add',{drawings:[{digit,pixels:[...this.pixels()]}]});
+   this.fresh();this.collectiveLabel.set(-1);
+   this.msg.set(t('Dessin envoyé à la mise en commun. Merci !'));
+  }catch(error){
+   this.msg.set(String(error).includes('429')?t('Tu as déjà envoyé beaucoup de dessins.'):t('Modification non enregistrée.'));
+  }finally{this.busy.set(false);}
  }
  exampleBatch=computed(()=>Math.min(20,this.examplesLeft().length));
  async addExamples(){

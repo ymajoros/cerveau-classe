@@ -580,4 +580,10 @@ export const nl: Record<string, string> = {
   'Réponse affichée tout de suite': 'Antwoord meteen zichtbaar',
   'Réponse cachée jusqu’à « Révéler »': 'Antwoord verborgen tot je het toont',
   '1 dessin de la classe': '1 tekening van de klas',
+  'Envoyer ce dessin à la mise en commun': 'Deze tekening naar de klasbespreking sturen',
+  'Quel chiffre as-tu dessiné ?': 'Welk cijfer heb je getekend?',
+  'Envoyer': 'Versturen',
+  'Dessin envoyé à la mise en commun. Merci !': 'Tekening naar de klasbespreking gestuurd. Bedankt!',
+  'Tu as déjà envoyé beaucoup de dessins.': 'Je hebt al veel tekeningen gestuurd.',
+  'étape 6': 'stap 6',
 };
