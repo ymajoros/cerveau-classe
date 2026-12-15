@@ -246,3 +246,19 @@ input[type=password]{max-width:100%;display:block}
 .digit-thumbnail.digit-error[aria-current=true]{outline:2px solid #166b62;outline-offset:1px}
 .thumbnail-digit{display:grid;place-items:center;min-width:1.15em;height:1.3em;border-radius:4px;background:#183f48;color:white;font-size:14px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
 .digit-error .thumbnail-digit{background:#a51e26}
+.sound-toggle{margin-left:.5em}
+.reveal-button{font-size:1.15em}
+.reveal-button.revealing{animation:suspense-shake .18s infinite alternate}
+.hidden-scores span{color:#7b8a8c}
+.reveal-pop{display:inline-block;animation:reveal-pop .6s cubic-bezier(.2,1.6,.4,1)}
+.reveal-pop strong{font-size:1.6em}
+@keyframes suspense-shake{from{transform:translateX(-2px) rotate(-1deg)}to{transform:translateX(2px) rotate(1deg)}}
+@keyframes reveal-pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.reveal-button.revealing,.reveal-pop{animation:none}}
+.language-switch{margin-left:auto;display:flex;gap:.3em;align-self:flex-start}
+.language-switch button{min-width:2.6em;padding:.35em .5em;font-weight:700}
+.panic-fix p{margin:.2em 0 .5em}
+body:has(.compact-lesson:not([hidden] *)) .language-switch button{min-width:2.2em;padding:.15em .35em;font-size:11px}
+@media (max-width:520px){.brand{flex-wrap:wrap}.language-switch{margin-left:0;width:100%}}
+.neuron-readiness>.is-class-made{background:#fff1d6;color:#8a5200}
+.class-made-note{color:#8a5200;font-size:.92em}

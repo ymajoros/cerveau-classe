@@ -1,4 +1,5 @@
 import {Component,input,output} from '@angular/core';
+import {t} from './i18n';
 
 // Fixed scale so a correction never changes the colour of an untouched cell.
 const negative = ['#ffdeda','#ffb9ae','#ff9585','#ff7666','#d13d35','#b7232a','#9a1526','#7f1027','#600c22'];
@@ -6,11 +7,12 @@ const positive = ['#d3efff','#a3ddff','#6fcaff','#38b5f5','#0576bd','#005ea9','#
 const shade = (v:number) => v===0 ? '#eff1f2' : (v<0?negative:positive)[Math.min(9,Math.abs(v))-1];
 
 @Component({selector:'pixel-grid',template:`<div class="grid" (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="end($event)" (pointercancel)="end($event)" (lostpointercapture)="end($event)">@for(v of values();track $index){<div class="pixel" [class.on]="!weights() && v" [class.pixel-highlight]="highlight()[$index]" [style.background-color]="weights()?shade(v):null" [class.dark-weight]="weights()&&(v>=5||v<=-5)">{{weights()?v:''}}</div>}</div>@if(weights()){
-  <div class="heat-key" aria-label="Rouge pour les poids négatifs, bleu pour les positifs. Plus la couleur est foncée, plus le poids est fort.">
+  <div class="heat-key" [attr.aria-label]="t('Rouge pour les poids négatifs, bleu pour les positifs. Plus la couleur est foncée, plus le poids est fort.')">
     <span>−9</span><span class="heat-scale">@for(v of scale;track v){<i [style.background-color]="shade(v)"></i>}</span><span>+9</span>
   </div>
 }`})
 export class PixelGrid {
+ readonly t=t;
  values=input.required<number[]>(); weights=input(false); highlight=input<readonly number[]>([]); readonly shade=shade; readonly scale=Array.from({length:19},(_,i)=>i-9); editable=input(true); mode=input(1); changed=output<number[]>();
  private pointer:number|null=null; private last:[number,number]|null=null;
  down(e:PointerEvent){if(!this.editable()||this.weights()||this.pointer!==null)return;this.pointer=e.pointerId;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);this.paint(e);}

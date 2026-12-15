@@ -1,46 +1,46 @@
 <section class="compact-lesson bonus-screen" aria-labelledby="bonus-heading">
-    <button type="button" (click)="close.emit()">← Retour à l’exercice</button>
-    <h2 id="bonus-heading" class="lesson-heading" tabindex="-1">Étape {{phase()}} · Défi bonus {{level()}} sur 6 <span>— {{objective()}}</span></h2>
+    <button type="button" (click)="close.emit()">← {{t('Retour à l’exercice')}}</button>
+    <h2 id="bonus-heading" class="lesson-heading" tabindex="-1">{{t('Étape %1',phase())}} · {{t('Défi bonus %1 sur 6',level())}} <span>— {{objective()}}</span></h2>
     @for (currentLevel of [level()]; track currentLevel) {
-    @if(extra();as task){<p>{{task[1]}}</p>}
+    @if(extra();as task){<p>{{t(task[1])}}</p>}
     @switch (phase()) {
       @case (1) {
         @switch (currentLevel) {
-          @case (1) {<p>Trouve deux animaux qui donnent exactement les mêmes réponses aux cinq critères du robot.</p>}
-          @case (2) {<p>Choisis deux animaux. Ils doivent avoir la même réponse à quatre critères sur cinq, et une réponse différente au cinquième.</p>}
-          @case (3) {<p>Trouve deux animaux qui diffèrent uniquement par le critère « Miaule ».</p>}
+          @case (1) {<p>{{t('Trouve deux animaux qui donnent exactement les mêmes réponses aux cinq critères du robot.')}}</p>}
+          @case (2) {<p>{{t('Choisis deux animaux. Ils doivent avoir la même réponse à quatre critères sur cinq, et une réponse différente au cinquième.')}}</p>}
+          @case (3) {<p>{{t('Trouve deux animaux qui diffèrent uniquement par le critère « Miaule ».')}}</p>}
         }
-        <label>Premier animal
+        <label>{{t('Premier animal')}}
           <select #a (change)="first.set(a.value); feedback.set(null)">
-            <option value="">Choisir</option>
-            @for (animal of candidates(); track animal.kind) {<option>{{animal.name}}</option>}
+            <option value="">{{t('Choisir')}}</option>
+            @for (animal of candidates(); track animal.kind) {<option [value]="animal.kind" [selected]="first()===''+animal.kind">{{animal.name}}</option>}
           </select>
         </label>
-        <label>Second animal
+        <label>{{t('Second animal')}}
           <select #b (change)="second.set(b.value); feedback.set(null)">
-            <option value="">Choisir</option>
-            @for (animal of candidates(); track animal.kind) {<option>{{animal.name}}</option>}
+            <option value="">{{t('Choisir')}}</option>
+            @for (animal of candidates(); track animal.kind) {<option [value]="animal.kind" [selected]="second()===''+animal.kind">{{animal.name}}</option>}
           </select>
         </label>
         <div class="bonus-portraits">
           @if (firstAnimal(); as animal) {<animal-portrait [animal]="animal"/>}
           @if (secondAnimal(); as animal) {<animal-portrait [animal]="animal"/>}
         </div>
-        <button class="primary" (click)="verifyPair()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier la paire</button>
+        <button class="primary" (click)="verifyPair()"><span class="button-icon" aria-hidden="true">✓</span>{{t('Vérifier la paire')}}</button>
       }
       @case (2) {
         @switch (currentLevel) {
-          @case (1) {<p>Règle les poids pour que seul le chat obtienne un score positif. Pour cet exercice, on a bloqué le poids des poils à 0 pour t’obliger à utiliser d’autres critères.</p>}
-          @case (2) {<p>Le chat et l’oiseau sont invités à la fête. Règle les poids du nouveau neurone « Invité » pour que le robot les laisse entrer et réponde « Non » au chien et au lapin.</p>}
-          @case (3) {<p>Fais reconnaître tous les animaux à poils sans utiliser le poids des poils. Cherche un autre indice qu’ils ont tous en commun.</p>}
+          @case (1) {<p>{{t('Règle les poids pour que seul le chat obtienne un score positif. Pour cet exercice, on a bloqué le poids des poils à 0 pour t’obliger à utiliser d’autres critères.')}}</p>}
+          @case (2) {<p>{{t('Le chat et l’oiseau sont invités à la fête. Règle les poids du nouveau neurone « Invité » pour que le robot les laisse entrer et réponde « Non » au chien et au lapin.')}}</p>}
+          @case (3) {<p>{{t('Fais reconnaître tous les animaux à poils sans utiliser le poids des poils. Cherche un autre indice qu’ils ont tous en commun.')}}</p>}
         }
 
       }
       @case (3) {
         @switch (currentLevel) {
-          @case (1) {<p>Le chat et le chien partent avec un score de 1. Seul le chien aboie. Le seuil vaut 1. Choisis le poids d’« Aboie » pour que le chien reste sous le seuil.</p>}
-          @case (2) {<p>Le chat part de 1 et le chien de 2. Essaie un poids assez négatif pour que le chien reste sous le seuil de 1.</p>}
-          @case (3) {<p>Le chat part de 2, le chien de 3 et le lapin de 1. Règle le poids d’« Aboie » et le seuil minimum. Seul le chat doit atteindre le seuil.</p>}
+          @case (1) {<p>{{t('Le chat et le chien partent avec un score de 1. Seul le chien aboie. Le seuil vaut 1. Choisis le poids d’« Aboie » pour que le chien reste sous le seuil.')}}</p>}
+          @case (2) {<p>{{t('Le chat part de 1 et le chien de 2. Essaie un poids assez négatif pour que le chien reste sous le seuil de 1.')}}</p>}
+          @case (3) {<p>{{t('Le chat part de 2, le chien de 3 et le lapin de 1. Règle le poids d’« Aboie » et le seuil minimum. Seul le chat doit atteindre le seuil.')}}</p>}
         }
 
       }
@@ -48,69 +48,69 @@
         @if(currentLevel>=4){
           <animal-portrait [animal]="puzzleAnimal()"/>
           <table class="neuron-table">
-            <thead><tr><th rowspan="2" scope="col">Entrées</th><th colspan="4" scope="colgroup">Neurone</th></tr><tr>@for(a of animals();track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
+            <thead><tr><th rowspan="2" scope="col">{{t('Entrées')}}</th><th colspan="4" scope="colgroup">{{t('Neurone')}}</th></tr><tr>@for(a of animals();track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
             <tbody>
-              @for(f of features();track f;let i=$index){
+              @for(f of features();track $index;let i=$index){
                 @if(puzzleAnimal().x[i]){
                   <tr><th>{{f}}</th>@for(v of puzzleRows()[i];track $index){<td>{{v}}</td>}</tr>
                 }
               }
             </tbody>
-            <tfoot><tr><th>Total</th>@for(v of puzzleTotals();track $index){<td>{{v}}</td>}</tr></tfoot>
+            <tfoot><tr><th>{{t('Total')}}</th>@for(v of puzzleTotals();track $index){<td>{{v}}</td>}</tr></tfoot>
           </table>
           @if(currentLevel===4){
             @for(a of animals();track a.kind){<button (click)="solvePuzzle(a.kind)">{{a.name}}</button>}
           }@else if(currentLevel===5){
             @for(v of [0,1,2,3];track v){<button (click)="solvePuzzle(v)">+{{v}}</button>}
           }@else{
-            <p>Poids des moustaches · {{clicks()}}/2</p>
+            <p>{{t('Poids des moustaches · %1/2',clicks())}}</p>
             @for(kind of [0,3];track kind){
               <button [disabled]="clicks()===2" (click)="repair(kind,-1)">−1 {{animals()[kind].name}}</button>
               <button [disabled]="clicks()===2" (click)="repair(kind,1)">+1 {{animals()[kind].name}}</button>
             }
-            <button (click)="resetRepair()">Recommencer</button>
-            <p>Pour le chat, le neurone « Chat » a {{puzzleScores(animals()[0])[0]}} points et le neurone « Lapin » en a {{puzzleScores(animals()[0])[3]}}.</p>
+            <button (click)="resetRepair()">{{t('Recommencer')}}</button>
+            <p>{{t('Pour le chat, le neurone « Chat » a %1 points et le neurone « Lapin » en a %2.',puzzleScores(animals()[0])[0],puzzleScores(animals()[0])[3])}}</p>
           }
         } @else if (currentLevel===3) {
-          <p>Le robot donne trop d’importance aux poils. Règle leur poids pour qu’il reconnaisse les quatre animaux.</p>
+          <p>{{t('Le robot donne trop d’importance aux poils. Règle leur poids pour qu’il reconnaisse les quatre animaux.')}}</p>
 
         } @else {
-          <p>{{currentLevel===1 ? 'Le robot se trompe sur l’un des quatre animaux. Trouve lequel.' : 'Le robot a changé de réglage et confond maintenant deux animaux. Trouve les deux.'}}</p>
-          <p>Le plus grand total gagne. En cas d’égalité, la première colonne à gauche l’emporte.</p>
+          <p>{{currentLevel===1 ? t('Le robot se trompe sur l’un des quatre animaux. Trouve lequel.') : t('Le robot a changé de réglage et confond maintenant deux animaux. Trouve les deux.')}}</p>
+          <p>{{t('Le plus grand total gagne. En cas d’égalité, la première colonne à gauche l’emporte.')}}</p>
           <table class="neuron-table">
-            <thead><tr><th rowspan="2" scope="col">Animal</th><th colspan="4" scope="colgroup">Neurone</th></tr><tr>@for(a of animals();track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
+            <thead><tr><th rowspan="2" scope="col">{{t('Animal')}}</th><th colspan="4" scope="colgroup">{{t('Neurone')}}</th></tr><tr>@for(a of animals();track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
             <tbody>@for(a of animals();track a.kind){<tr><th>{{a.name}}</th>@for(score of classifierScores(a,2,currentLevel===1?3:1);track $index){<td>{{score}}</td>}</tr>}</tbody>
           </table>
-          <label>Animal à présenter
+          <label>{{t('Animal à présenter')}}
             <select #animalChoice (change)="animal.set(animalChoice.value); feedback.set(null)">
-              <option value="">Choisir</option>
-              @for (candidate of animals(); track candidate.kind) {<option>{{candidate.name}}</option>}
+              <option value="">{{t('Choisir')}}</option>
+              @for (candidate of animals(); track candidate.kind) {<option [value]="candidate.kind" [selected]="animal()===''+candidate.kind">{{candidate.name}}</option>}
             </select>
           </label>
           @if (currentLevel===2) {
-            <label>Deuxième animal à présenter
+            <label>{{t('Deuxième animal à présenter')}}
               <select #other (change)="second.set(other.value); feedback.set(null)">
-                <option value="">Choisir</option>
-                @for (candidate of animals(); track candidate.kind) {<option>{{candidate.name}}</option>}
+                <option value="">{{t('Choisir')}}</option>
+                @for (candidate of animals(); track candidate.kind) {<option [value]="candidate.kind" [selected]="second()===''+candidate.kind">{{candidate.name}}</option>}
               </select>
             </label>
           }
           @if (testAnimal(); as candidate) {<animal-portrait [animal]="candidate"/>}
-          <button class="primary" [disabled]="!animal()" (click)="verifyClassifier()"><span class="button-icon" aria-hidden="true">▷</span>Tester le robot</button>
+          <button class="primary" [disabled]="!animal()" (click)="verifyClassifier()"><span class="button-icon" aria-hidden="true">▷</span>{{t('Tester le robot')}}</button>
         }
       }
       @case (5) {
         @switch (currentLevel) {
-          @case (1) {<p>Dessine le chiffre {{group()}} de deux façons et teste les deux écritures avec ton neurone.</p>}
-          @case (2) {<p>Dessine deux versions différentes du {{group()}} avec exactement le même nombre de pixels. Compare leurs scores.</p>}
-          @case (3) {<p>Redessine le {{group()}} en utilisant moins de pixels dans le deuxième dessin. Est-ce que le neurone le reconnaît encore ?</p>}
+          @case (1) {<p>{{t('Dessine le chiffre %1 de deux façons et teste les deux écritures avec ton neurone.',group())}}</p>}
+          @case (2) {<p>{{t('Dessine deux versions différentes du %1 avec exactement le même nombre de pixels. Compare leurs scores.',group())}}</p>}
+          @case (3) {<p>{{t('Redessine le %1 en utilisant moins de pixels dans le deuxième dessin. Est-ce que le neurone le reconnaît encore ?',group())}}</p>}
         }
       }
       @case (6) {
         @switch (currentLevel) {
-          @case (1) {<p>Dessine un chiffre, puis décale-le avec une flèche. Compare les prédictions avant et après.</p>}
-          @case (2) {<p>Déplace ton chiffre en diagonale. Utilise une flèche horizontale et une flèche verticale.</p>}
-          @case (3) {<p>Décale ton chiffre d’au moins trois cases au total sans perdre de pixels. Tu peux te déplacer dans plusieurs directions.</p>}
+          @case (1) {<p>{{t('Dessine un chiffre, puis décale-le avec une flèche. Compare les prédictions avant et après.')}}</p>}
+          @case (2) {<p>{{t('Déplace ton chiffre en diagonale. Utilise une flèche horizontale et une flèche verticale.')}}</p>}
+          @case (3) {<p>{{t('Décale ton chiffre d’au moins trois cases au total sans perdre de pixels. Tu peux te déplacer dans plusieurs directions.')}}</p>}
         }
       }
     }
@@ -118,111 +118,111 @@
     @if(phase()===3&&currentLevel>=4){
       <animal-portrait [animal]="trainingAnimal()"/>
       <weight-table [features]="features()" [entries]="trainingAnimal().x" [weights]="training()" [activeWeightChange]="applied()"/>
-      <p>Seuil fixe 3 · Le robot répond <strong>{{trainingScores()[trainingAnimal().kind]>=3?'Chat':'Pas chat'}}</strong></p>
-      <fieldset><legend>Que faire des poids marqués « Oui » ?</legend>
+      <p>{{t('Seuil fixe 3 · Le robot répond')}} <strong>{{trainingScores()[trainingAnimal().kind]>=3?t('Chat'):t('Pas chat')}}</strong></p>
+      <fieldset><legend>{{t('Que faire des poids marqués « Oui » ?')}}</legend>
         @for(delta of [-1,0,1];track delta){
-          <button [class.bad]="delta<0" [class.good]="delta>0" [disabled]="feedback()?.ok" (click)="teach(delta)">{{delta===0?'0 · Garder':delta>0?'+1 point':'−1 point'}}</button>
+          <button [class.bad]="delta<0" [class.good]="delta>0" [disabled]="feedback()?.ok" (click)="teach(delta)">{{delta===0?t('0 · Garder'):delta>0?t('+1 point'):t('−1 point')}}</button>
         }
       </fieldset>
-      <ul class="bonus-scores" aria-label="Scores des animaux" aria-live="polite">
+      <ul class="bonus-scores" [attr.aria-label]="t('Scores des animaux')" aria-live="polite">
         @for(a of animals();track a.kind){
           @let score=trainingScores()[a.kind];
           @let ok=(score>=3)===(a.kind===0);
           <li [class.mistake]="!ok"><span>{{a.name}}</span><strong>{{score}}</strong>
-            <small>{{ok?'✓ Correct':'× À corriger'}}</small></li>
+            <small>{{ok?'✓ '+t('Correct'):'× '+t('À corriger')}}</small></li>
         }
       </ul>
     }
     @if(phase()===2||(phase()===3&&currentLevel<=3)||(phase()===4&&currentLevel===3)){
-      @if(phase()===3){<p class="compact-instruction">Le défi donne un score à chaque animal avant de compter « Aboie ». Ce score est fixe. Seul un animal qui aboie reçoit les points de cet indice.</p>}
+      @if(phase()===3){<p class="compact-instruction">{{t('Le défi donne un score à chaque animal avant de compter « Aboie ». Ce score est fixe. Seul un animal qui aboie reçoit les points de cet indice.')}}</p>}
       <animal-toolbar [animal]="weightAnimal()" [animals]="shownAnimals()" selectorId="bonus-animal-selector"
         (choose)="weightAnimalKind.set($event)"/>
-      @if(phase()===4){<p class="compact-instruction">Le tableau détaille les points du neurone « Chat ».</p>}
+      @if(phase()===4){<p class="compact-instruction">{{t('Le tableau détaille les points du neurone « Chat ».')}}</p>}
       <div class="bonus-weight-layout">
         <weight-table [features]="features()" [entries]="weightAnimal().x" [weights]="shownWeights()"
           [editable]="editableWeights()" [startingPoints]="startingPoints()"
           [minimum]="strongestNegative()" [maximum]="phase()===4?2:1"
           (adjust)="adjustWeight($event.index,$event.delta)"/>
         <div>
-          @if(phase()===4){<p>Scores · @for(v of classifierScores(weightAnimal(),furWeight(),2);track $index){ {{animals()[$index].name}} {{v}} }<br>À égalité, le premier à gauche gagne.</p>}
+          @if(phase()===4){<p>{{t('Scores')}} · @for(v of classifierScores(weightAnimal(),furWeight(),2);track $index){ {{animals()[$index].name}} {{v}} }<br>{{t('À égalité, le premier à gauche gagne.')}}</p>}
           <div class="neuron-output" [class.answer-incorrect]="weightPrediction()!==expectedWeightPrediction()" aria-live="polite">
             <div>
-              <small>{{phase()===2&&level()===2 ? "Cet animal est-il invité à la fête ?" : "Sortie du robot"}}</small>
+              <small>{{phase()===2&&level()===2 ? t('Cet animal est-il invité à la fête ?') : t('Sortie du robot')}}</small>
               <robot-speech [answer]="weightPrediction()" [correct]="weightPrediction()===expectedWeightPrediction()"/>
             </div>
             @if(phase()!==4){
-              <div><small>Seuil minimum</small><div class="number-control">
-                @if(phase()===3&&currentLevel===3){<button aria-label="Diminuer le seuil minimum" [disabled]="minimum()===1" (click)="adjustMinimum(-1)">−</button>}
+              <div><small>{{t('Seuil minimum')}}</small><div class="number-control">
+                @if(phase()===3&&currentLevel===3){<button [attr.aria-label]="t('Diminuer le seuil minimum')" [disabled]="minimum()===1" (click)="adjustMinimum(-1)">−</button>}
                 <strong>{{minimum()}}</strong>
-                @if(phase()===3&&currentLevel===3){<button aria-label="Augmenter le seuil minimum" [disabled]="minimum()===3" (click)="adjustMinimum(1)">+</button>}
+                @if(phase()===3&&currentLevel===3){<button [attr.aria-label]="t('Augmenter le seuil minimum')" [disabled]="minimum()===3" (click)="adjustMinimum(1)">+</button>}
               </div></div>
             }
-            <small class="expected-answer">Réponse attendue <strong>{{expectedWeightPrediction()}}</strong></small>
+            <small class="expected-answer">{{t('Réponse attendue')}} <strong>{{expectedWeightPrediction()}}</strong></small>
             @if(phase()!==4){
-              <small class="output-explanation">{{weightScore()}} {{weightScore()>=minimum()?'atteint':'n’atteint pas'}} le seuil de {{minimum()}}.</small>
+              <small class="output-explanation">{{weightScore()>=minimum()?t('%1 atteint le seuil de %2.',weightScore(),minimum()):t('%1 n’atteint pas le seuil de %2.',weightScore(),minimum())}}</small>
             }
           </div>
-          @if(phase()===2){<button class="primary" (click)="verifyCat()">✓ Tester les quatre animaux</button>}
-          @else if(phase()===3){<button class="primary" (click)="verifyNegative()">✓ Vérifier le réglage</button>}
-          @else{<button class="primary" (click)="verifyClassifier()">✓ Tester le réglage</button>}
+          @if(phase()===2){<button class="primary" (click)="verifyCat()">✓ {{t('Tester les quatre animaux')}}</button>}
+          @else if(phase()===3){<button class="primary" (click)="verifyNegative()">✓ {{t('Vérifier le réglage')}}</button>}
+          @else{<button class="primary" (click)="verifyClassifier()">✓ {{t('Tester le réglage')}}</button>}
         </div>
       </div>
     }
     @if (phase() >= 5) {
       <div>
-        <button [attr.aria-pressed]="drawingMode()===1" (click)="drawingMode.set(1)"><span class="button-icon" aria-hidden="true">✎</span>Crayon du défi</button>
-        <button [attr.aria-pressed]="drawingMode()===0" (click)="drawingMode.set(0)"><span class="button-icon" aria-hidden="true">⌫</span>Gomme du défi</button>
+        <button [attr.aria-pressed]="drawingMode()===1" (click)="drawingMode.set(1)"><span class="button-icon" aria-hidden="true">✎</span>{{t('Crayon du défi')}}</button>
+        <button [attr.aria-pressed]="drawingMode()===0" (click)="drawingMode.set(0)"><span class="button-icon" aria-hidden="true">⌫</span>{{t('Gomme du défi')}}</button>
       </div>
       <div class="row">
         <div class="tile">
-          <h3>Premier dessin</h3>
+          <h3>{{t('Premier dessin')}}</h3>
           <pixel-grid [values]="original()" [mode]="drawingMode()" (changed)="draw('original', $event)"/>
         </div>
         <div class="tile">
           @if (phase()===5) {
-            <h3>Seconde écriture</h3>
+            <h3>{{t('Seconde écriture')}}</h3>
             <pixel-grid [values]="alternate()" [mode]="drawingMode()" (changed)="draw('alternate', $event)"/>
           } @else {
-            <h3>Dessin décalé</h3>
+            <h3>{{t('Dessin décalé')}}</h3>
             <pixel-grid [values]="shifted()" [editable]="false"/>
-            <button aria-label="Décaler à gauche" [disabled]="!canShift(-1,0)" (click)="shift(-1,0)">←</button>
-            <button aria-label="Décaler vers le haut" [disabled]="!canShift(0,-1)" (click)="shift(0,-1)">↑</button>
-            <button aria-label="Décaler vers le bas" [disabled]="!canShift(0,1)" (click)="shift(0,1)">↓</button>
-            <button aria-label="Décaler à droite" [disabled]="!canShift(1,0)" (click)="shift(1,0)">→</button>
+            <button [attr.aria-label]="t('Décaler à gauche')" [disabled]="!canShift(-1,0)" (click)="shift(-1,0)">←</button>
+            <button [attr.aria-label]="t('Décaler vers le haut')" [disabled]="!canShift(0,-1)" (click)="shift(0,-1)">↑</button>
+            <button [attr.aria-label]="t('Décaler vers le bas')" [disabled]="!canShift(0,1)" (click)="shift(0,1)">↓</button>
+            <button [attr.aria-label]="t('Décaler à droite')" [disabled]="!canShift(1,0)" (click)="shift(1,0)">→</button>
           }
         </div>
       </div>
-      @if(phase()===5&&!model()){<p>Ton neurone n’est pas encore entraîné. Tu testes des poids d’exemple.</p>}
+      @if(phase()===5&&!model()){<p>{{t('Ton neurone n’est pas encore entraîné. Tu testes des poids d’exemple.')}}</p>}
       @if(currentLevel>=4){
         @if(phase()===5){
-          <button (click)="copyDrawing()">Recopier le premier dessin</button>
-          <h3>Poids des cases</h3>
+          <button (click)="copyDrawing()">{{t('Recopier le premier dessin')}}</button>
+          <h3>{{t('Poids des cases')}}</h3>
           <pixel-grid [values]="drawingWeights()" [weights]="true" [editable]="false" [highlight]="changedPixels()"/>
-          <fieldset><legend>Le deuxième score…</legend>
+          <fieldset><legend>{{t('Le deuxième score…')}}</legend>
             @for(label of ['Baisse','Reste pareil','Monte'];track label;let i=$index){
-              <button [class.primary]="answer()===i-1" (click)="answer.set(i-1);feedback.set(null)">{{label}}</button>
+              <button [class.primary]="answer()===i-1" (click)="answer.set(i-1);feedback.set(null)">{{t(label)}}</button>
             }
           </fieldset>
         }@else{
-          <label>Nombre de cases <input type="number" min="0" max="64" (input)="answer.set($any($event.target).valueAsNumber);feedback.set(null)" [value]="answer()??''"></label>
-          <button (click)="draw('original',original())">Annuler le déplacement</button>
+          <label>{{t('Nombre de cases')}} <input type="number" min="0" max="64" (input)="answer.set($any($event.target).valueAsNumber);feedback.set(null)" [value]="answer()??''"></label>
+          <button (click)="draw('original',original())">{{t('Annuler le déplacement')}}</button>
         }
       }
       @if (phase()===5) {
-        <button [disabled]="currentLevel>=4&&answer()===null" class="primary" (click)="verifyWriting()"><span class="button-icon" aria-hidden="true">⇄</span>Comparer les deux écritures</button>
+        <button [disabled]="currentLevel>=4&&answer()===null" class="primary" (click)="verifyWriting()"><span class="button-icon" aria-hidden="true">⇄</span>{{t('Comparer les deux écritures')}}</button>
       } @else {
-        <button class="primary" (click)="verifyShift()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier le décalage</button>
+        <button class="primary" (click)="verifyShift()"><span class="button-icon" aria-hidden="true">✓</span>{{t('Vérifier le décalage')}}</button>
       }
     }
 
-    <button type="button" (click)="showHint()">Indice</button>
+    <button type="button" (click)="showHint()">{{t('Indice')}}</button>
     @if (hint()) {<p role="status" class="exercise-hint">{{hint()}}</p>}
     @if (feedback(); as result) {
-      <p role="status" [class.good]="result.ok" [class.bad]="!result.ok"><strong>{{result.ok ? 'Validé.' : 'À réessayer.'}}</strong> {{result.message}}</p>
+      <p role="status" [class.good]="result.ok" [class.bad]="!result.ok"><strong>{{result.ok ? t('Validé.') : t('À réessayer.')}}</strong> {{result.message}}</p>
       @if (result.ok && level()<6) {
-        <button class="primary" (click)="nextChallenge()"><span class="button-icon" aria-hidden="true">→</span>Défi suivant</button>
+        <button class="primary" (click)="nextChallenge()"><span class="button-icon" aria-hidden="true">→</span>{{t('Défi suivant')}}</button>
       }
     }
     }
-    @if (completed()) {<p class="good" role="status">Bravo, tu as réussi les 6 défis !</p>}
+    @if (completed()) {<p class="good" role="status">{{t('Bravo, tu as réussi les 6 défis !')}}</p>}
 </section>

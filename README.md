@@ -10,6 +10,17 @@ propose un lien privé pour reprendre la classe sur un autre appareil.
 Sur le même navigateur, l’espace animateur retrouve la dernière classe ouverte.
 Le mot de passe animateur (8 caractères minimum) est demandé à chaque reprise, y compris via le lien privé. Les classes existantes le définissent à leur première reprise. Sur un appareil partagé, utilisez « Verrouiller » avant de partir. Les sessions expirent après huit heures ou au redémarrage du serveur.
 
+L’atelier est disponible en français, néerlandais, anglais et roumain. Les boutons
+FR · NL · EN · RO de l’en-tête changent la langue en un clic, sans perdre la progression.
+Le lien `?lang=nl` (ou `fr`, `en`, `ro`) force une langue. Les textes français servent
+de clés : les traductions sont dans `frontend/src/i18n/`.
+
+Pendant la mise en commun de l’étape 6, l’animateur parcourt tous les dessins des
+groupes (miniatures, flèches du clavier), voit en rouge ceux que le cerveau lit mal,
+peut supprimer un dessin et lancer une correction automatique d’un neurone ou des dix.
+Une musique de suspense, synthétisée dans le navigateur, précède la révélation de la
+réponse du robot. Le bouton « Musique » la coupe.
+
 - [Mode solo](https://cerveau.valuya.be/?solo) — les six étapes sont accessibles à tout moment. Les essais restent en mémoire dans la page.
 
 - [Atelier](https://cerveau.valuya.be/)
@@ -24,8 +35,8 @@ pour activer la persistance.
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.70 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.70
+docker build -t cerveau-classe:0.1.71 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.71
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -41,7 +52,7 @@ Utiliser un nouveau tag pour chaque version.
 
 ```sh
 K3S_SSH=root@cerveau.valuya.be
-docker save cerveau-classe:0.1.70 | ssh "$K3S_SSH" 'k3s ctr images import -'
+docker save cerveau-classe:0.1.71 | ssh "$K3S_SSH" 'k3s ctr images import -'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```

@@ -1,4 +1,5 @@
 import {Component, computed, signal} from '@angular/core';
+import {t} from './i18n';
 
 const digits = {
   0: ['111','101','101','101','101','111'],
@@ -10,42 +11,42 @@ const motif = '101101111';
   selector: 'class-further',
   template: `
     <section>
-      <small>Étape 7 · Facultatif · 2 minutes ensemble</small>
-      <h2>Pour aller plus loin — Un 0 ou un 6 ?</h2>
-      <p>Si on déplace le 0, est-ce toujours un 0 pour le robot ?</p>
+      <small>{{t('Étape 7 · Facultatif · 2 minutes ensemble')}}</small>
+      <h2>{{t('Pour aller plus loin — Un 0 ou un 6 ?')}}</h2>
+      <p>{{t('Si on déplace le 0, est-ce toujours un 0 pour le robot ?')}}</p>
       <div class="experiment">
         <div>
-          <div class="board" role="img" [attr.aria-label]="'Chiffre '+digit()+' décalé de '+offset()+' cases'">
+          <div class="board" role="img" [attr.aria-label]="t('Chiffre %1 décalé de %2 cases',digit(),offset())">
             @for(bit of pixels();track $index){<i [class.ink]="bit==='1'"></i>}
             @if(scanning()){
               <div class="window" [class.found]="match()" [style.left.%]="(position()%6)*12.5" [style.top.%]="row()*12.5"></div>
             }
           </div>
-          <button (click)="move()" [disabled]="running()">{{offset()?'← Replacer':'Décaler de 2 cases →'}}</button>
+          <button (click)="move()" [disabled]="running()">{{offset()?'← '+t('Replacer'):t('Décaler de 2 cases')+' →'}}</button>
         </div>
         <div>
-          <h3>1 · Des cases fixes</h3>
-          <p>Notre robot d’exemple donne un point par case allumée à la même place que dans le 0 de départ.</p>
-          <strong aria-live="polite">{{score()}} / 14 points · {{score()>=12?'« Zéro »':'« Pas zéro »'}}</strong>
-          <small>Il faut 12 points pour dire « Zéro ».</small>
-          <h3>2 · Une fenêtre mobile</h3>
+          <h3>1 · {{t('Des cases fixes')}}</h3>
+          <p>{{t('Notre robot d’exemple donne un point par case allumée à la même place que dans le 0 de départ.')}}</p>
+          <strong aria-live="polite">{{t('%1 / 14 points',score())}} · {{score()>=12?t('« Zéro »'):t('« Pas zéro »')}}</strong>
+          <small>{{t('Il faut 12 points pour dire « Zéro ».')}}</small>
+          <h3>2 · {{t('Une fenêtre mobile')}}</h3>
           <div class="pattern">
-            <div class="mini" role="img" aria-label="Motif en U">
+            <div class="mini" role="img" [attr.aria-label]="t('Motif en U')">
               @for(bit of pattern;track $index){<i [class.ink]="bit==='1'"></i>}
             </div>
-            <span>Retrouvera-t-on ce petit U en bas du chiffre ?</span>
+            <span>{{t('Retrouvera-t-on ce petit U en bas du chiffre ?')}}</span>
           </div>
-          <button class="primary" (click)="scan()" [disabled]="running()">Chercher le U</button>
-          <button (click)="compare()" [disabled]="running()">Essayer le {{digit()===0?6:0}}</button>
-          <strong role="status">{{running()?'Recherche…':match()?'✓ U retrouvé !':''}}</strong>
+          <button class="primary" (click)="scan()" [disabled]="running()">{{t('Chercher le U')}}</button>
+          <button (click)="compare()" [disabled]="running()">{{t('Essayer le %1',digit()===0?6:0)}}</button>
+          <strong role="status">{{running()?t('Recherche…'):match()?'✓ '+t('U retrouvé !'):''}}</strong>
         </div>
       </div>
       @if(both()){
-        <h3>Le U suffit-il pour reconnaître le chiffre ?</h3>
-        <p>Les deux chiffres ont un U. Regardez plus haut. Où se ferme la boucle du 6 ? Et celle du 0 ?</p>
-        <p>Dans un réseau de neurones convolutif, le même détecteur cherche un motif à plusieurs endroits. Les couches suivantes combinent les motifs pour distinguer les chiffres. Ici, nous avons choisi le U. Le réseau, lui, apprend ses motifs avec des exemples.</p>
+        <h3>{{t('Le U suffit-il pour reconnaître le chiffre ?')}}</h3>
+        <p>{{t('Les deux chiffres ont un U. Regardez plus haut. Où se ferme la boucle du 6 ? Et celle du 0 ?')}}</p>
+        <p>{{t('Dans un réseau de neurones convolutif, le même détecteur cherche un motif à plusieurs endroits. Les couches suivantes combinent les motifs pour distinguer les chiffres. Ici, nous avons choisi le U. Le réseau, lui, apprend ses motifs avec des exemples.')}}</p>
       }
-      <button (click)="reset()">Recommencer</button>
+      <button (click)="reset()">{{t('Recommencer')}}</button>
     </section>
   `,
   styles: [`
@@ -63,6 +64,7 @@ const motif = '101101111';
   `]
 })
 export class Further {
+  readonly t=t;
   pattern=motif;
   digit=signal<0|6>(0);
   offset=signal(0);

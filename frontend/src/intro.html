@@ -1,44 +1,44 @@
 <section class="intro">
-  <header class="intro-top"><small>Introduction · {{page()}} sur 3</small></header>
+  <header class="intro-top"><small>{{t('Introduction · %1 sur 3',page())}}</small></header>
   @if(page()===1){
-    <h2>Qu’est-ce qui fait un chat ?</h2>
+    <h2>{{t('Qu’est-ce qui fait un chat ?')}}</h2>
     <div class="opening">
-      <img src="/assets/chat.webp" alt="Un chat à longues moustaches" width="440" height="440">
+      <img src="/assets/chat.webp" [alt]="t('Un chat à longues moustaches')" width="440" height="440">
       <div>
-        <p>Quels indices donnerais-tu à un robot pour qu’il reconnaisse un chat ?</p>
+        <p>{{t('Quels indices donnerais-tu à un robot pour qu’il reconnaisse un chat ?')}}</p>
         <button class="primary" (click)="revealed.set(!revealed())" [attr.aria-expanded]="revealed()">
-          {{revealed()?'Masquer les exemples':'Afficher des exemples d’indices'}}
+          {{revealed()?t('Masquer les exemples'):t('Afficher des exemples d’indices')}}
         </button>
         @if(revealed()){
           <ul class="intro-criteria">
-            <li>Des poils ?</li><li>Des moustaches ?</li><li>Miaule ?</li>
-            <li>Aboie ?</li><li>Des plumes ?</li>
+            <li>{{t('Des poils ?')}}</li><li>{{t('Des moustaches ?')}}</li><li>{{t('Miaule ?')}}</li>
+            <li>{{t('Aboie ?')}}</li><li>{{t('Des plumes ?')}}</li>
           </ul>
-          <p>Un chien peut avoir des moustaches. Comment combiner plusieurs indices ?</p>
+          <p>{{t('Un chien peut avoir des moustaches. Comment combiner plusieurs indices ?')}}</p>
         }
       </div>
     </div>
   } @else {
-    <h2>{{page()===2?'Une machine qui classe : Chat ou Pas chat':'Changer la règle avec un seuil'}}</h2>
+    <h2>{{page()===2?t('Une machine qui classe : Chat ou Pas chat'):t('Changer la règle avec un seuil')}}</h2>
     <p class="intro-instruction">
-      @if(page()===2){Commence par le chat et l’oiseau. Essaie ensuite le chien et le lapin. Tu peux aussi cocher tes propres indices.}
-      @else{Monte le seuil à 3 pour corriger le premier essai. Compare ensuite avec le chat.}
+      @if(page()===2){ {{t('Commence par le chat et l’oiseau. Essaie ensuite le chien et le lapin. Tu peux aussi cocher tes propres indices.')}} }
+      @else{ {{t('Monte le seuil à 3 pour corriger le premier essai. Compare ensuite avec le chat.')}} }
     </p>
-    <div class="intro-example" aria-label="Exemples d’animaux">
+    <div class="intro-example" [attr.aria-label]="t('Exemples d’animaux')">
       @for(animal of examples;track animal.kind){
-        <button type="button" [class.primary]="subject()===animal.name"
-          [attr.aria-pressed]="subject()===animal.name" (click)="loadAnimal(animal.kind)">{{animal.name}}</button>
+        <button type="button" [class.primary]="subject()===animal.kind"
+          [attr.aria-pressed]="subject()===animal.kind" (click)="loadAnimal(animal.kind)">{{animal.name}}</button>
       }
     </div>
     <div class="balance-activity">
       <div class="balance-input-output">
       <fieldset class="balance-controls">
-        <legend>Quels indices sont présents ?</legend>
-        <div class="criterion-columns" aria-hidden="true"><span>Points</span><span>Poids</span></div>
+        <legend>{{t('Quels indices sont présents ?')}}</legend>
+        <div class="criterion-columns" aria-hidden="true"><span>{{t('Points')}}</span><span>{{t('Poids')}}</span></div>
         @for(criterion of criteria;track criterion.label;let i=$index){
           <label class="balance-criterion">
             <input type="checkbox" [checked]="selected()[i]===1" (change)="changeCriterion(i,$any($event.target).checked)">
-            <span>{{criterion.label}}</span>
+            <span>{{t(criterion.label)}}</span>
             <strong [class.good]="criterion.weight>0" [class.bad]="criterion.weight<0">{{criterion.weight>0?'+':''}}{{criterion.weight}}</strong>
             <span class="criterion-weights" [class.weights-pending]="!selected()[i]" aria-hidden="true">
               @for(unit of criterion.units;track unit){
@@ -48,9 +48,9 @@
           </label>
         }
         @if(page()===3){
-          <label class="balance-minimum">Seuil minimum
+          <label class="balance-minimum">{{t('Seuil minimum')}}
             <select [value]="minimum()" (change)="minimum.set(+$any($event.target).value)">
-              <option value="1">1 point</option><option value="2">2 points</option><option value="3">3 points</option>
+              <option value="1" [selected]="minimum()===1">{{t('1 point')}}</option><option value="2" [selected]="minimum()===2">{{t('%1 points',2)}}</option><option value="3" [selected]="minimum()===3">{{t('%1 points',3)}}</option>
             </select>
           </label>
         }
@@ -58,8 +58,8 @@
       <div class="intro-robot-output">
         <div class="intro-robot" aria-hidden="true"><span class="intro-robot-head"><i></i></span><span class="intro-robot-body"></span></div>
         <div class="intro-robot-label">
-          <small>Le robot classe l’animal</small>
-          <strong class="intro-speech" [class.speech-cat]="isCat()" aria-live="polite">{{isCat()?'Chat':'Pas chat'}}</strong>
+          <small>{{t('Le robot classe l’animal')}}</small>
+          <strong class="intro-speech" [class.speech-cat]="isCat()" aria-live="polite">{{isCat()?t('Chat'):t('Pas chat')}}</strong>
         </div>
       </div>
       </div>
@@ -75,37 +75,37 @@
           <div class="balance-plate negative">
             <div class="balance-weights">
               @for(label of red();track $index){<span class="weight red-weight" [title]="label">−</span>}
-              @for(weight of counterweights();track weight){<span class="weight threshold-weight" title="Contrepoids du seuil">−</span>}
+              @for(weight of counterweights();track weight){<span class="weight threshold-weight" [title]="t('Contrepoids du seuil')">−</span>}
             </div>
           </div>
         </div>
-        <div class="balance-labels"><span class="good">＋ {{green().length}} positif(s)</span><span class="bad">− {{red().length}} négatif(s)</span></div>
+        <div class="balance-labels"><span class="good">＋ {{t('%1 positif(s)',green().length)}}</span><span class="bad">− {{t('%1 négatif(s)',red().length)}}</span></div>
         <p class="balance-result" aria-live="polite">
           <span>{{green().length}} − {{red().length}} = <strong>{{score()}}</strong></span>
         </p>
         @if(page()===2){
           <small class="balance-rules">
-            <span>Si le vert est plus lourd, le robot dit « Chat ».</span>
-            <span>Sinon, même à égalité, il dit « Pas chat ».</span>
+            <span>{{t('Si le vert est plus lourd, le robot dit « Chat ».')}}</span>
+            <span>{{t('Sinon, même à égalité, il dit « Pas chat ».')}}</span>
           </small>
           @if(isCat()&&!matchesCat()){
-            <p class="balance-false-positive">Le robot dit « Chat » trop facilement. À l’écran suivant, essaie un seuil plus haut.</p>
+            <p class="balance-false-positive">{{t('Le robot dit « Chat » trop facilement. À l’écran suivant, essaie un seuil plus haut.')}}</p>
           }
         }
         @else{
-          <small>Il faut atteindre {{minimum()}} point(s).<br>
-            @if(offset()){Le seuil place @if(offset()===1){un contrepoids ocre}@else{deux contrepoids ocre} sur le plateau opposé.}
+          <small>{{t('Il faut atteindre %1 point(s).',minimum())}}<br>
+            @if(offset()){ {{offset()===1?t('Le seuil place un contrepoids ocre sur le plateau opposé.'):t('Le seuil place deux contrepoids ocre sur le plateau opposé.')}} }
           </small>
         }
       </div>
     </div>
     @if(page()===2){
-      <p class="balance-footnote">Son poids tombe sur le plateau vert s’il ajoute des points, sur le rouge s’il en retire.</p>
+      <p class="balance-footnote">{{t('Son poids tombe sur le plateau vert s’il ajoute des points, sur le rouge s’il en retire.')}}</p>
     }
   }
-  <nav class="intro-navigation" aria-label="Navigation de l’introduction">
-    @if(page()>1){<button (click)="previous()">← Précédent</button>}
-    @if(page()<3){<button class="primary" (click)="next()">{{page()===1?'Voir la balance':'Essayer un seuil'}} →</button>}
-    @else{<a class="intro-link" href="/?animateur">Passer à l’atelier →</a>}
+  <nav class="intro-navigation" [attr.aria-label]="t('Navigation de l’introduction')">
+    @if(page()>1){<button (click)="previous()">← {{t('Précédent')}}</button>}
+    @if(page()<3){<button class="primary" (click)="next()">{{page()===1?t('Voir la balance'):t('Essayer un seuil')}} →</button>}
+    @else{<a class="intro-link" href="/?animateur">{{t('Passer à l’atelier')}} →</a>}
   </nav>
 </section>

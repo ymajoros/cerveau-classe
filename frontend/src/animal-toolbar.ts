@@ -1,4 +1,5 @@
 import {Component, input, output, signal} from '@angular/core';
+import {t} from './i18n';
 import {AnimalPortrait} from './animal-portrait';
 import {Animal} from './animals';
 
@@ -11,11 +12,11 @@ import {Animal} from './animals';
       [selectorId]="selectorId()" (choose)="expanded.set(!expanded())"/>
     <div>
       <div class="animal-navigation">
-        <button type="button" aria-label="Animal précédent" (click)="move(-1)">←</button>
-        <button type="button" aria-label="Animal suivant" (click)="move(1)">→</button>
+        <button type="button" [attr.aria-label]="t('Animal précédent')" (click)="move(-1)">←</button>
+        <button type="button" [attr.aria-label]="t('Animal suivant')" (click)="move(1)">→</button>
       </div>
       @if(expanded()){
-        <select [id]="selectorId()" aria-label="Animal à afficher" (change)="choose.emit(+$any($event.target).value)">
+        <select [id]="selectorId()" [attr.aria-label]="t('Animal à afficher')" (change)="choose.emit(+$any($event.target).value)">
           @for(option of animals();track option.kind){
             <option [value]="option.kind" [selected]="option.kind===animal().kind">{{option.name}}</option>
           }
@@ -25,6 +26,7 @@ import {Animal} from './animals';
   `,
 })
 export class AnimalToolbar {
+  readonly t = t;
   animal = input.required<Animal>();
   animals = input.required<readonly Animal[]>();
   selectorId = input.required<string>();

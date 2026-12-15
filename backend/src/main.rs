@@ -125,6 +125,21 @@ fn forward(w: &[i64], x: &[i64], b: i64) -> i64 {
 fn correction(g: i64, d: i64, s: i64) -> i64 {
     (d == g) as i64 - (s > 0) as i64
 }
+const FIX_PASSES: usize = 60;
+
+/// Drawings saved by the groups in step 5, usable by the whole class in step 6.
+fn class_drawings(r: &Room) -> Vec<(i64, Vec<i64>)> {
+    r.samples
+        .iter()
+        .filter(|s| {
+            s["id"].is_string()
+                && s["test"] != true
+                && !s["repeat_of"].is_string()
+                && s["collective"] != true
+        })
+        .filter_map(|s| Some((s["digit"].as_i64()?, vector(s, "pixels", 0, 1).ok()?)))
+        .collect()
+}
 fn replay(r: &mut Room, g: i64) {
     let mut w = vec![0; 64];
     let mut b = 0;
@@ -133,8 +148,27 @@ fn replay(r: &mut Room, g: i64) {
         if e["group"].as_i64() != Some(g) || e["test"] == true || e["id"].is_null() {
             continue;
         }
+        // A class-wide fix stores the summed change of one neuron, not a drawing.
+        if let Some(adjust) = e.get("adjust") {
+            let (Ok(delta), Some(bias)) = (
+                vector(adjust, "weights", -100000, 100000),
+                adjust["bias"].as_i64(),
+            ) else {
+                continue;
+            };
+            for (a, d) in w.iter_mut().zip(delta) {
+                *a += d;
+            }
+            b += bias;
+            count += 1;
+            continue;
+        }
         let x = vector(e, "pixels", 0, 1).unwrap();
-        let d = correction(g, e["digit"].as_i64().unwrap(), forward(&w, &x, b));
+        // A class correction keeps the change the teacher applied, even if earlier samples change later.
+        let d = match e["correction"].as_i64() {
+            Some(change) if e["collective"] == true => change,
+            _ => correction(g, e["digit"].as_i64().unwrap(), forward(&w, &x, b)),
+        };
         for (a, x) in w.iter_mut().zip(x) {
             *a += d * x;
         }
@@ -376,20 +410,67 @@ async fn update(
     Ok(response)
 }
 
-const TEAM_NAMES: [&str; 10] = [
-    "Les Renards futés",
-    "Les Hiboux curieux",
-    "Les Loutres malignes",
-    "Les Castors bricoleurs",
-    "Les Lynx discrets",
-    "Les Pies bavardes",
-    "Les Blaireaux tenaces",
-    "Les Geais observateurs",
-    "Les Hérissons en éclaireurs",
-    "Les Écureuils agiles",
+const TEAM_NAMES: [[&str; 10]; 4] = [
+    [
+        "Les Renards futés",
+        "Les Hiboux curieux",
+        "Les Loutres malignes",
+        "Les Castors bricoleurs",
+        "Les Lynx discrets",
+        "Les Pies bavardes",
+        "Les Blaireaux tenaces",
+        "Les Geais observateurs",
+        "Les Hérissons en éclaireurs",
+        "Les Écureuils agiles",
+    ],
+    [
+        "De Slimme Vossen",
+        "De Nieuwsgierige Uilen",
+        "De Sluwe Otters",
+        "De Handige Bevers",
+        "De Stille Lynxen",
+        "De Kwebbelende Eksters",
+        "De Taaie Dassen",
+        "De Oplettende Gaaien",
+        "De Verkennende Egels",
+        "De Vlugge Eekhoorns",
+    ],
+    [
+        "The Clever Foxes",
+        "The Curious Owls",
+        "The Crafty Otters",
+        "The Handy Beavers",
+        "The Quiet Lynxes",
+        "The Chatty Magpies",
+        "The Stubborn Badgers",
+        "The Watchful Jays",
+        "The Scouting Hedgehogs",
+        "The Nimble Squirrels",
+    ],
+    [
+        "Vulpile Istețe",
+        "Bufnițele Curioase",
+        "Vidrele Șirete",
+        "Castorii Meșteri",
+        "Râșii Tăcuți",
+        "Coțofenele Vorbărețe",
+        "Bursucii Tenace",
+        "Gaițele Atente",
+        "Aricii Cercetași",
+        "Veverițele Agile",
+    ],
 ];
 
-fn join_group(room: &mut Room, participant: Option<&str>) -> ResultJson {
+fn team_names(lang: Option<&str>) -> &'static [&'static str; 10] {
+    match lang {
+        Some("nl") => &TEAM_NAMES[1],
+        Some("en") => &TEAM_NAMES[2],
+        Some("ro") => &TEAM_NAMES[3],
+        _ => &TEAM_NAMES[0],
+    }
+}
+
+fn join_group(room: &mut Room, participant: Option<&str>, lang: Option<&str>) -> ResultJson {
     let participant = match participant {
         Some(value) => Uuid::parse_str(value)
             .ok()
@@ -408,7 +489,8 @@ fn join_group(room: &mut Room, participant: Option<&str>) -> ResultJson {
         })));
     }
 
-    let group = (0..TEAM_NAMES.len())
+    let names = team_names(lang);
+    let group = (0..names.len())
         .find(|&group| {
             !room
                 .participants
@@ -416,7 +498,7 @@ fn join_group(room: &mut Room, participant: Option<&str>) -> ResultJson {
                 .any(|entry| entry["group"] == group)
         })
         .ok_or(StatusCode::CONFLICT)?;
-    let base_name = TEAM_NAMES[group];
+    let base_name = names[group];
     let mut name = base_name.to_owned();
     let mut suffix = 2;
     while group_name_taken(room, &name, &participant) {
@@ -462,7 +544,7 @@ fn rename_group(room: &mut Room, d: &V) -> ResultJson {
 
 fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
     if a == "join" {
-        return join_group(r, d["participant"].as_str());
+        return join_group(r, d["participant"].as_str(), d["lang"].as_str());
     }
     let teacher = d["token"].as_str().is_some_and(|key| r.teacher(key));
     if a == "rename-group" {
@@ -494,6 +576,68 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
         }
         r.phase = num(&d, "phase", 1, 6)?;
         return Ok(Json(json!({"ok":true})));
+    }
+    if a == "collective-fix" {
+        if !teacher || r.phase != 6 {
+            return Err(FORBIDDEN);
+        }
+        let groups = if d["all"] == true {
+            (0..10).collect::<Vec<_>>()
+        } else {
+            vec![num(&d, "group", 0, 9)?]
+        };
+        let pool = class_drawings(r);
+        if pool.is_empty() {
+            return Err(BAD);
+        }
+        let mut changed = 0;
+        let mut remaining = 0;
+        let mut adjustments = Vec::new();
+        for group in groups {
+            let (mut w, mut b) = match r.neurons.get(&group) {
+                Some(neuron) => (
+                    vector(neuron, "weights", -100000, 100000)?,
+                    neuron["bias"].as_i64().ok_or(BAD)?,
+                ),
+                None => (vec![0; 64], 0),
+            };
+            let (start_w, start_b) = (w.clone(), b);
+            for _ in 0..FIX_PASSES {
+                let mut clean = true;
+                for (digit, x) in &pool {
+                    let change = correction(group, *digit, forward(&w, x, b));
+                    if change != 0 {
+                        clean = false;
+                        changed += 1;
+                        for (a, x) in w.iter_mut().zip(x) {
+                            *a += change * x;
+                        }
+                        b += change;
+                    }
+                }
+                if clean {
+                    break;
+                }
+            }
+            remaining += pool
+                .iter()
+                .filter(|(digit, x)| correction(group, *digit, forward(&w, x, b)) != 0)
+                .count();
+            if w != start_w || b != start_b {
+                let delta: Vec<i64> = w.iter().zip(&start_w).map(|(a, s)| a - s).collect();
+                adjustments.push((group, delta, b - start_b));
+            }
+        }
+        if r.samples.len() + adjustments.len() > 10000 {
+            return Err(BAD);
+        }
+        for (group, weights, bias) in adjustments {
+            r.samples.push(json!({"id":id(),"group":group,"test":false,"collective":true,
+                "adjust":{"weights":weights,"bias":bias}}));
+            replay(r, group);
+            recheck_digit_progress(r, group);
+        }
+        return Ok(Json(json!({"ok":true,"changed":changed,"remaining":remaining})));
     }
     if a == "collective-train" {
         if !teacher || r.phase != 6 {
@@ -530,10 +674,10 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
         if r.samples.len() + changes.len() > 10000 {
             return Err(BAD);
         }
-        for (group, _) in &changes {
+        for (group, change) in &changes {
             r.samples.push(
                 json!({"id":id(),"group":group,"digit":digit,"pixels":pixels,
-                "test":false,"collective":true}),
+                "test":false,"collective":true,"correction":change}),
             );
             replay(r, *group);
             recheck_digit_progress(r, *group);
@@ -586,6 +730,7 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
                         && sample["group"].as_i64() == Some(g)
                         && sample["test"] == false
                         && !sample["repeat_of"].is_string()
+                        && sample["collective"] != true
                 })
                 .ok_or(NOT_FOUND)?
         } else {
@@ -632,19 +777,6 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
                 r.groups.insert(g, d);
                 recheck_digit_progress(r, g);
             }
-            "sample" => {
-                vector(&d, "pixels", 0, 1)?;
-                num(&d, "digit", 0, 9)?;
-                if !d["test"].is_boolean() || r.samples.len() >= 10000 {
-                    return Err(BAD);
-                }
-                r.samples.push(d);
-            }
-            "neuron" => {
-                vector(&d, "weights", -100000, 100000)?;
-                num(&d, "bias", -100000, 100000)?;
-                r.neurons.insert(g, d);
-            }
             _ => return Err(NOT_FOUND),
         }
     }
@@ -676,7 +808,8 @@ async fn main() {
         .fallback_service(ServeDir::new("public"))
         .layer(middleware::map_response(revalidate_html))
         .with_state(store);
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
+    let port = std::env::var("PORT").unwrap_or_else(|_| "8080".into());
+    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}")).await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }
 #[cfg(test)]
