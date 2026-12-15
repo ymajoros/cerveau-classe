@@ -23,6 +23,16 @@ const winner=(a:number[])=>a.indexOf(Math.max(...a));
 export class Exercise implements OnInit,OnDestroy {
  session=input.required<Session>(); teacher=input(false); previewPhase=input(0);
  names=['Les yeux du robot','Un premier neurone','Apprendre de ses erreurs','Plusieurs neurones','Apprendre à lire','Le cerveau collectif'];
+ started=signal(false);
+ introVisible=computed(()=>!this.started()&&(!this.teacher()||this.liveCollective()));
+ intro=computed(()=>[
+  ['Décris chaque animal au robot.', 'Une IA utilise des nombres. Ici, chaque « Oui » vaut 1 et chaque « Non » vaut 0.', 'Observe l’animal et coche les indices présents.'],
+  ['Fais reconnaître le chat parmi quatre animaux.', 'Un neurone artificiel donne plus ou moins de poids à chaque indice pour prendre une décision.', 'Règle les poids et le seuil. Teste les quatre animaux.'],
+  ['Aide le robot à apprendre de ses erreurs.', 'Pendant son entraînement, une IA ajuste ses poids. Corriger une erreur peut en créer une autre.', 'Choisis −1, 0 ou +1 pour les indices actifs. Surveille les animaux déjà vus.'],
+  ['Prédis la réponse du robot, même quand il se trompe.', 'Pour classer une image, une IA peut calculer un score par catégorie et choisir le plus élevé.', 'Compare les quatre totaux. En cas d’erreur, aide le bon neurone et freine celui qui a gagné.'],
+  [`Apprends au robot à reconnaître le chiffre ${this.group()}.`, 'Pour lire une écriture, une IA apprend à partir de dessins dont on lui indique la bonne réponse.', 'Dessine différents chiffres, indique lequel tu as tracé et ajuste les poids des cases allumées.'],
+  ['Réunis les neurones des équipes pour lire un chiffre.', 'Dans une IA de reconnaissance, plusieurs neurones travaillent ensemble. Ici, chaque neurone cherche un chiffre.', 'Dessine un chiffre et compare les scores. Lequel gagne ?'],
+ ][this.phase()-1]);
  objective=computed(()=>[
   'Quels indices vois-tu ?',
   'Est-ce un chat ?',
@@ -158,7 +168,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));if(path==='collective-train')return await r.json();}
  async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(!this.destroyed)this.applyState(s);}
- private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.liveCollective.set(false);this.collectiveLabel.set(-1);this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(s.phase===4?3:0);this.resetMultiTurn();this.multiChecked.set([]);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===4){this.multi.set(multiStartingWeights.map(weights=>[...weights]));this.multiBias.set(zeros(4));}if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
+ private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.started.set(false);this.liveCollective.set(false);this.collectiveLabel.set(-1);this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(s.phase===4?3:0);this.resetMultiTurn();this.multiChecked.set([]);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===4){this.multi.set(multiStartingWeights.map(weights=>[...weights]));this.multiBias.set(zeros(4));}if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
   if(this.polling||this.busy())return;
   this.polling=true;
@@ -335,7 +345,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
   if(sample&&!this.busy())this.showDigit(sample);
  }
  digitKey(event:KeyboardEvent){
-  if(this.teacher()||this.phase()!==5||this.bonusOpen()||event.defaultPrevented||
+  if(this.introVisible()||this.teacher()||this.phase()!==5||this.bonusOpen()||event.defaultPrevented||
    event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
    (event.target instanceof HTMLElement&&event.target.closest('input,select,textarea,[contenteditable]')))return;
   if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;

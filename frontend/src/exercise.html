@@ -1,4 +1,16 @@
 @if(!previewPhase()){<p>Classe {{session().code}} · {{teacher()?'Animateur':'Groupe '+group()+' · '+session().name}}</p>}
+@if(introVisible()){
+  <section class="step-intro">
+    @if(liveCollective()){<button type="button" (click)="openCollective(false)">← Tableau de bord</button>}
+    <h2 class="lesson-heading">Étape {{phase()}} · {{names[phase()-1]}}</h2>
+    <p class="intro-goal">{{intro()[0]}}</p>
+    <h3>Et dans une vraie IA ?</h3>
+    <p>{{intro()[1]}}</p>
+    <h3>À toi de jouer</h3>
+    <p>{{intro()[2]}}</p>
+    <button class="primary" (click)="started.set(true)">Commencer →</button>
+  </section>
+}@else{
 <div class="main-exercise" [hidden]="bonusOpen()">
 @if(teacher()){
 @if(!liveCollective()){
@@ -389,6 +401,7 @@
       <class-bonus [phase]="step" [features]="features" [animals]="animals" [group]="group()" [neurons]="bonusNeurons()" (close)="showBonus(false)"/>
     }
   </div>
+}
 }
 @if(teacher()&&!liveCollective()){<p role="status">{{msg()}}</p>}
 

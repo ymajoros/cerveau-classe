@@ -1,7 +1,8 @@
 <section class="compact-lesson bonus-screen" aria-labelledby="bonus-heading">
     <button type="button" (click)="close.emit()">← Retour à l’exercice</button>
-    <h2 id="bonus-heading" class="lesson-heading" tabindex="-1">Étape {{phase()}} · Défi bonus {{level()}} sur 3 <span>— {{objective()}}</span></h2>
+    <h2 id="bonus-heading" class="lesson-heading" tabindex="-1">Étape {{phase()}} · Défi bonus {{level()}} sur 6 <span>— {{objective()}}</span></h2>
     @for (currentLevel of [level()]; track currentLevel) {
+    @if(extra();as task){<p>{{task[1]}}</p>}
     @switch (phase()) {
       @case (1) {
         @switch (currentLevel) {
@@ -44,11 +45,42 @@
 
       }
       @case (4) {
-        @if (currentLevel===3) {
+        @if(currentLevel>=4){
+          <animal-portrait [animal]="puzzleAnimal()"/>
+          <table class="neuron-table">
+            <thead><tr><th>Neurone</th>@for(a of animals();track a.kind){<th>{{a.name}}</th>}</tr></thead>
+            <tbody>
+              @for(f of features();track f;let i=$index){
+                @if(puzzleAnimal().x[i]){
+                  <tr><th>{{f}}</th>@for(v of puzzleRows()[i];track $index){<td>{{v}}</td>}</tr>
+                }
+              }
+            </tbody>
+            <tfoot><tr><th>Total</th>@for(v of puzzleTotals();track $index){<td>{{v}}</td>}</tr></tfoot>
+          </table>
+          @if(currentLevel===4){
+            @for(a of animals();track a.kind){<button (click)="solvePuzzle(a.kind)">{{a.name}}</button>}
+          }@else if(currentLevel===5){
+            @for(v of [0,1,2,3];track v){<button (click)="solvePuzzle(v)">+{{v}}</button>}
+          }@else{
+            <p>Poids des moustaches · {{clicks()}}/2</p>
+            @for(kind of [0,3];track kind){
+              <button [disabled]="clicks()===2" (click)="repair(kind,-1)">−1 {{animals()[kind].name}}</button>
+              <button [disabled]="clicks()===2" (click)="repair(kind,1)">+1 {{animals()[kind].name}}</button>
+            }
+            <button (click)="resetRepair()">Recommencer</button>
+            <p>Pour le chat, le neurone « Chat » a {{puzzleScores(animals()[0])[0]}} points et le neurone « Lapin » en a {{puzzleScores(animals()[0])[3]}}.</p>
+          }
+        } @else if (currentLevel===3) {
           <p>Le robot donne trop d’importance aux poils. Règle leur poids pour qu’il reconnaisse les quatre animaux.</p>
 
         } @else {
           <p>{{currentLevel===1 ? 'Le robot se trompe sur l’un des quatre animaux. Trouve lequel.' : 'Le robot a changé de réglage et confond maintenant deux animaux. Trouve les deux.'}}</p>
+          <p>Le plus grand total gagne. En cas d’égalité, la première colonne à gauche l’emporte.</p>
+          <table class="neuron-table">
+            <thead><tr><th>Animal</th>@for(a of animals();track a.kind){<th>{{a.name}}</th>}</tr></thead>
+            <tbody>@for(a of animals();track a.kind){<tr><th>{{a.name}}</th>@for(score of classifierScores(a,2,currentLevel===1?3:1);track $index){<td>{{score}}</td>}</tr>}</tbody>
+          </table>
           <label>Animal à présenter
             <select #animalChoice (change)="animal.set(animalChoice.value); feedback.set(null)">
               <option value="">Choisir</option>
@@ -83,7 +115,18 @@
       }
     }
 
-    @if(phase()===2||phase()===3||(phase()===4&&currentLevel===3)){
+    @if(phase()===3&&currentLevel>=4){
+      <animal-portrait [animal]="trainingAnimal()"/>
+      <weight-table [features]="features()" [entries]="trainingAnimal().x" [weights]="training()" [activeWeightChange]="applied()"/>
+      <p>Seuil fixe 3 · Le robot répond <strong>{{trainingScores()[trainingAnimal().kind]>=3?'Chat':'Pas chat'}}</strong></p>
+      <fieldset><legend>Que faire des poids marqués « Oui » ?</legend>
+        @for(delta of [-1,0,1];track delta){
+          <button [class.bad]="delta<0" [class.good]="delta>0" [disabled]="feedback()?.ok" (click)="teach(delta)">{{delta===0?'0 · Garder':delta>0?'+1 point':'−1 point'}}</button>
+        }
+      </fieldset>
+      <p>@for(a of animals();track a.kind){<span>{{a.name}} <strong>{{trainingScores()[a.kind]}}</strong>　</span>}</p>
+    }
+    @if(phase()===2||(phase()===3&&currentLevel<=3)||(phase()===4&&currentLevel===3)){
       <animal-toolbar [animal]="weightAnimal()" [animals]="shownAnimals()" selectorId="bonus-animal-selector"
         (choose)="weightAnimalKind.set($event)"/>
       @if(phase()===4){<p class="compact-instruction">Le tableau détaille les points du neurone « Chat ».</p>}
@@ -93,6 +136,7 @@
           [minimum]="strongestNegative()" [maximum]="phase()===4?2:1"
           (adjust)="adjustWeight($event.index,$event.delta)"/>
         <div>
+          @if(phase()===4){<p>Scores · @for(v of classifierScores(weightAnimal(),furWeight(),2);track $index){ {{animals()[$index].name}} {{v}} }<br>À égalité, le premier à gauche gagne.</p>}
           <div class="neuron-output" [class.answer-incorrect]="weightPrediction()!==expectedWeightPrediction()" aria-live="polite">
             <div>
               <small>{{phase()===2&&level()===2 ? "Cet animal est-il invité à la fête ?" : "Sortie du robot"}}</small>
@@ -140,8 +184,24 @@
           }
         </div>
       </div>
+      @if(phase()===5&&!model()){<p>Ton neurone n’est pas encore entraîné. Tu testes des poids d’exemple.</p>}
+      @if(currentLevel>=4){
+        @if(phase()===5){
+          <button (click)="copyDrawing()">Recopier le premier dessin</button>
+          <h3>Poids des cases</h3>
+          <pixel-grid [values]="drawingWeights()" [weights]="true" [editable]="false" [highlight]="changedPixels()"/>
+          <fieldset><legend>Le deuxième score…</legend>
+            @for(label of ['Baisse','Reste pareil','Monte'];track label;let i=$index){
+              <button [class.primary]="answer()===i-1" (click)="answer.set(i-1);feedback.set(null)">{{label}}</button>
+            }
+          </fieldset>
+        }@else{
+          <label>Nombre de cases <input type="number" min="0" max="64" (input)="answer.set($any($event.target).valueAsNumber);feedback.set(null)" [value]="answer()??''"></label>
+          <button (click)="draw('original',original())">Annuler le déplacement</button>
+        }
+      }
       @if (phase()===5) {
-        <button class="primary" (click)="verifyWriting()"><span class="button-icon" aria-hidden="true">⇄</span>Comparer les deux écritures</button>
+        <button [disabled]="currentLevel>=4&&answer()===null" class="primary" (click)="verifyWriting()"><span class="button-icon" aria-hidden="true">⇄</span>Comparer les deux écritures</button>
       } @else {
         <button class="primary" (click)="verifyShift()"><span class="button-icon" aria-hidden="true">✓</span>Vérifier le décalage</button>
       }
@@ -151,10 +211,10 @@
     @if (hint()) {<p role="status" class="exercise-hint">{{hint()}}</p>}
     @if (feedback(); as result) {
       <p role="status" [class.good]="result.ok" [class.bad]="!result.ok"><strong>{{result.ok ? 'Validé.' : 'À réessayer.'}}</strong> {{result.message}}</p>
-      @if (result.ok && level()<3) {
+      @if (result.ok && level()<6) {
         <button class="primary" (click)="nextChallenge()"><span class="button-icon" aria-hidden="true">→</span>Défi suivant</button>
       }
     }
     }
-    @if (completed()) {<p class="good" role="status">Série terminée : 3 défis sur 3 réussis !</p>}
+    @if (completed()) {<p class="good" role="status">Bravo, tu as réussi les 6 défis !</p>}
 </section>

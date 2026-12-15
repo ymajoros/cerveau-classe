@@ -222,3 +222,8 @@ input{font:inherit;padding:12px;border:1px solid #a6b9b8;border-radius:10px} lab
 .compact-correction .answer-options,.multi-correction label,.multi-correction>button{grid-column:1/-1}
 .neuron-table thead tr:nth-child(2) th{text-align:center}.multi-change{display:inline-block;background:#dcefe5;color:#145539;border-radius:5px;padding:1px 3px;white-space:nowrap}.multi-change.down{background:#ffebe6;color:#972d24}@media(max-width:520px){.multi-change{font-size:12px;padding:1px}}
 .neuron-table thead th[rowspan="2"]{vertical-align:bottom}
+.step-intro{max-width:38rem;margin:1rem auto;line-height:1.4}
+.step-intro h3{margin:.8em 0 .1em;color:#166b62}
+.step-intro p{margin:0 0 .75em}
+.step-intro .intro-goal{font-size:1.15em;font-weight:650}
+.bonus-screen .neuron-table{margin:.5em 0}
