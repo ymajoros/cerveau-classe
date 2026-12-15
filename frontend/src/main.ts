@@ -22,6 +22,7 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
 @if(further){<class-further/>}@else if(solo){
   <nav class="solo-nav" aria-label="Étapes du mode solo">
     <a href="/">Accueil</a>
+    @if(!soloStep()){<a href="/?intro" target="_blank" rel="noopener">Introduction générale ↗</a>}
     <label>Étape
       <select [value]="soloStep()" (change)="chooseStep(+$any($event.target).value)">
         <option value="0">Toutes les étapes</option>

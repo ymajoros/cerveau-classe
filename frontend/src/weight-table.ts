@@ -7,6 +7,7 @@ import {Component, computed, input, output} from '@angular/core';
     <table class="neuron-table binary-table" aria-label="Des entrées à la sortie">
       <thead><tr><th scope="col">Entrées</th><th scope="col">Poids</th><th scope="col">Points</th></tr></thead>
       <tbody>
+        @if(startingPoints()!==null){<tr><th colspan="2" scope="row">Score avant « Aboie »</th><td>{{startingPoints()}}</td></tr>}
         @for(feature of features();track feature;let i=$index){
           <tr [class.inactive-input]="!entries()[i]" [class.active-input]="entries()[i]">
             <th scope="row"><span>{{feature}}</span><small>{{entries()[i]?'✓ Oui':'— Non'}}</small></th>
@@ -29,9 +30,9 @@ import {Component, computed, input, output} from '@angular/core';
             </td>
           </tr>
         }
-        @if(startingPoints()!==null){<tr><th scope="row">Points de départ</th><td></td><td>{{startingPoints()}}</td></tr>}
+
       </tbody>
-      <tfoot><tr><th scope="row">↓ Total</th><td></td><td>{{total()}}</td></tr></tfoot>
+      <tfoot><tr><th scope="row">↓ Total</th><td>@if(startingPoints();as base){@let change=total()-base;<span class="score-equation">{{base}} {{change<0?'−':'+'}} {{change<0?-change:change}} =</span>}</td><td>{{total()}}</td></tr></tfoot>
     </table>
   `,
 })

@@ -48,7 +48,7 @@
         @if(currentLevel>=4){
           <animal-portrait [animal]="puzzleAnimal()"/>
           <table class="neuron-table">
-            <thead><tr><th>Neurone</th>@for(a of animals();track a.kind){<th>{{a.name}}</th>}</tr></thead>
+            <thead><tr><th rowspan="2" scope="col">Entrées</th><th colspan="4" scope="colgroup">Neurone</th></tr><tr>@for(a of animals();track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
             <tbody>
               @for(f of features();track f;let i=$index){
                 @if(puzzleAnimal().x[i]){
@@ -78,7 +78,7 @@
           <p>{{currentLevel===1 ? 'Le robot se trompe sur l’un des quatre animaux. Trouve lequel.' : 'Le robot a changé de réglage et confond maintenant deux animaux. Trouve les deux.'}}</p>
           <p>Le plus grand total gagne. En cas d’égalité, la première colonne à gauche l’emporte.</p>
           <table class="neuron-table">
-            <thead><tr><th>Animal</th>@for(a of animals();track a.kind){<th>{{a.name}}</th>}</tr></thead>
+            <thead><tr><th rowspan="2" scope="col">Animal</th><th colspan="4" scope="colgroup">Neurone</th></tr><tr>@for(a of animals();track a.kind){<th scope="col">{{a.name}}</th>}</tr></thead>
             <tbody>@for(a of animals();track a.kind){<tr><th>{{a.name}}</th>@for(score of classifierScores(a,2,currentLevel===1?3:1);track $index){<td>{{score}}</td>}</tr>}</tbody>
           </table>
           <label>Animal à présenter
@@ -124,9 +124,17 @@
           <button [class.bad]="delta<0" [class.good]="delta>0" [disabled]="feedback()?.ok" (click)="teach(delta)">{{delta===0?'0 · Garder':delta>0?'+1 point':'−1 point'}}</button>
         }
       </fieldset>
-      <p>@for(a of animals();track a.kind){<span>{{a.name}} <strong>{{trainingScores()[a.kind]}}</strong>　</span>}</p>
+      <ul class="bonus-scores" aria-label="Scores des animaux" aria-live="polite">
+        @for(a of animals();track a.kind){
+          @let score=trainingScores()[a.kind];
+          @let ok=(score>=3)===(a.kind===0);
+          <li [class.mistake]="!ok"><span>{{a.name}}</span><strong>{{score}}</strong>
+            <small>{{ok?'✓ Correct':'× À corriger'}}</small></li>
+        }
+      </ul>
     }
     @if(phase()===2||(phase()===3&&currentLevel<=3)||(phase()===4&&currentLevel===3)){
+      @if(phase()===3){<p class="compact-instruction">Le défi donne un score à chaque animal avant de compter « Aboie ». Ce score est fixe. Seul un animal qui aboie reçoit les points de cet indice.</p>}
       <animal-toolbar [animal]="weightAnimal()" [animals]="shownAnimals()" selectorId="bonus-animal-selector"
         (choose)="weightAnimalKind.set($event)"/>
       @if(phase()===4){<p class="compact-instruction">Le tableau détaille les points du neurone « Chat ».</p>}

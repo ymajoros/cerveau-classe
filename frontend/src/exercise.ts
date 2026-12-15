@@ -27,11 +27,16 @@ export class Exercise implements OnInit,OnDestroy {
  names=stepNames;
  solo=input(false); active=input(true);
  started=signal(false);
- introVisible=computed(()=>!this.started()&&(!this.teacher()||this.liveCollective()));
+ reviewingIntro=signal(false);
+ reviewIntro(review:boolean){
+  this.reviewingIntro.set(review);
+  window.scrollTo(0,0);
+ }
+ introVisible=computed(()=>(!this.started()||this.reviewingIntro())&&(!this.teacher()||this.liveCollective()));
  intro=computed(()=>[
   ['Décris quatre animaux au robot.', 'Le robot ne voit pas le dessin. Il connaît seulement les indices que tu lui donnes.', 'Observe chaque animal et son cri. Coche les indices présents, puis appuie sur « Vérifier ».'],
   ['Fais dire « Chat » au robot uniquement pour le chat.', 'Plusieurs animaux ont des poils. Comment aider le robot à les distinguer ?', 'Change les points des indices avec + et −. Règle le minimum à atteindre, puis teste les quatre animaux.'],
-  ['Corrige les erreurs du robot.', 'Le robot change ensemble les poids marqués « Oui ». Un changement peut donc toucher plusieurs animaux.', 'Compare sa réponse à celle attendue. Choisis −1, 0 ou +1. Regarde si les animaux déjà vus restent bien classés.'],
+  ['Corrige les erreurs du robot.', 'Pour apprendre automatiquement, le robot ajuste ensemble tous les poids marqués « Oui ». Un changement peut donc toucher plusieurs animaux.', 'Compare sa réponse à celle attendue. Choisis −1, 0 ou +1. Regarde si les animaux déjà vus restent bien classés.'],
   ['Devine ce que le robot va répondre.', 'Quatre neurones proposent chacun un animal. Le plus grand total gagne, même si la réponse est fausse.', 'Compare les totaux et choisis le gagnant. Si le robot se trompe, indique à qui donner des points et à qui en retirer.'],
   [`Apprends au robot à reconnaître le ${this.group()}.`, `Le robot doit dire « Oui » au ${this.group()} et « Non » à tous les autres chiffres. Il lui faut des exemples des deux sortes.`, `Dessine chaque chiffre et indique lequel tu as tracé. Essaie deux écritures du ${this.group()}. Corrige les erreurs jusqu’à ce que tous les dessins soient bien classés.`],
   ['Fais lire un chiffre au cerveau collectif.', this.previewPhase()?'Chaque neurone cherche son chiffre. Ensemble, ils peuvent lire les chiffres de 0 à 9.':'Chaque équipe a entraîné un neurone pour un seul chiffre. Que se passe-t-il quand on les réunit ?', this.canTeachCollective()?'Dessine un chiffre et compare les scores. Indique le chiffre dessiné, puis corrige les neurones qui se trompent.':'Dessine un chiffre et compare les scores. Le robot a-t-il reconnu ton dessin ? Essaie une autre écriture.'],
@@ -152,7 +157,7 @@ export class Exercise implements OnInit,OnDestroy {
   const current=this.at();
   const end=Math.max(0,drawings.length-12);
   const start=current<0?end:Math.min(end,Math.max(0,current-5));
-  return drawings.slice(start,start+12).map((drawing,index)=>({drawing,number:start+index+1}));
+  return drawings.slice(start,start+12).map((drawing,index)=>({drawing,number:start+index+1,incorrect:this.digitChecklist().incorrect.includes(drawing)}));
  });
  savedDigit=computed(()=>this.history().find(sample=>sample.id===this.current()));
  digitChecklist=computed(()=>{
@@ -179,7 +184,7 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  private url(path:string){return `/api/classes/${encodeURIComponent(this.session().code)}/${path}`;}
  private async post(path:string,data:object){const s=this.session();const r=await fetch(this.url(path),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,participant:s.id,token:s.token,name:s.name})});if(!r.ok)throw Error(String(r.status));if(path==='collective-train')return await r.json();}
  async refresh(){const r=await fetch(this.url('state'),{headers:{Authorization:`Bearer ${this.session().token??this.session().id}`}});if(r.status===403&&this.teacher()&&!this.destroyed){location.reload();return;}if(!r.ok)throw Error('Connexion perdue');const s:State=await r.json();if(!this.destroyed)this.applyState(s);}
- private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.started.set(false);this.liveCollective.set(false);this.collectiveLabel.set(-1);this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(s.phase===4?3:0);this.resetMultiTurn();this.multiChecked.set([]);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===4){this.multi.set(multiStartingWeights.map(weights=>[...weights]));this.multiBias.set(zeros(4));}if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
+ private applyState(s:State){const old=this.phase();this.state.set(s);if(old!==s.phase){this.started.set(false);this.reviewingIntro.set(false);this.liveCollective.set(false);this.collectiveLabel.set(-1);this.bonusOpen.set(false);this.exerciseHint.set('');this.idx.set(s.phase===4?3:0);this.resetMultiTurn();this.multiChecked.set([]);this.showAnimalResults.set(false);this.animalSummaryOpen.set(false);this.verifiedAnimals.set([]);this.animalRegressions.set([]);this.animalWeightChange.set(0);this.previousAnimalScores.set([]);this.trainingToast.set('');this.animalTurnApplied.set(false);this.checks.set(zeros(this.features.length));this.msg.set('');this.fresh();if(s.phase===4){this.multi.set(multiStartingWeights.map(weights=>[...weights]));this.multiBias.set(zeros(4));}if(s.phase===2){this.w.set(zeros(this.features.length));this.animalThreshold.set(1);}if(s.phase===3){this.w.set([...trainingStartingWeights]);this.animalThreshold.set(3);this.seen=0;}if(!this.teacher())void this.report();}}
  async poll(){
   if(this.polling||this.busy())return;
   this.polling=true;

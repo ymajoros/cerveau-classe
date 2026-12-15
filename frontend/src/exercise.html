@@ -7,9 +7,14 @@
     <p>{{intro()[1]}}</p>
     <h3>Comment faire ?</h3>
     <p>{{intro()[2]}}</p>
-    <button class="primary" (click)="started.set(true)">Commencer →</button>
+    @if(reviewingIntro()){
+      <button class="primary" (click)="reviewIntro(false)">{{bonusOpen()?'Reprendre le défi':'Reprendre l’exercice'}} →</button>
+    }@else{<button class="primary" (click)="started.set(true)">Commencer →</button>}
   </section>
-}@else{
+}
+@if(started()||(teacher()&&!liveCollective())){
+<div [hidden]="introVisible()">
+@if(!teacher()||liveCollective()){<button class="review-intro" (click)="reviewIntro(true)">← Revoir l’introduction</button>}
 <div class="main-exercise" [hidden]="bonusOpen()">
 @if(teacher()){
 @if(!liveCollective()){
@@ -254,8 +259,8 @@
   @if(digitThumbnails().length){
     <div class="digit-thumbnails" role="group" aria-label="Dessins enregistrés">
       @for(item of digitThumbnails();track item.drawing.id){
-        <button type="button" class="digit-thumbnail" [attr.aria-current]="current()===item.drawing.id?'true':null"
-          [attr.aria-label]="'Dessin '+item.number+' : chiffre '+item.drawing.digit"
+        <button type="button" class="digit-thumbnail" [class.digit-error]="item.incorrect" [attr.aria-current]="current()===item.drawing.id?'true':null"
+          [attr.aria-label]="'Dessin '+item.number+' : chiffre '+item.drawing.digit+(item.incorrect?' · À corriger':'')"
           [disabled]="busy()" (click)="showDigit(item.drawing)">
           <pixel-grid [values]="item.drawing.pixels" [editable]="false" aria-hidden="true"/>
         </button>
@@ -264,6 +269,7 @@
   }
   @let checklist = digitChecklist();
   <p class="digit-checklist">
+    @if(checklist.incorrect.length){<strong class="bad">En rouge, les dessins à corriger.</strong><br>}
     {{checklist.uniquePositive}}/2 dessins différents du {{group()}} minimum · {{10-checklist.missing.length}}/10 chiffres dessinés ·
     {{checklist.incorrect.length}} erreur(s)
     @if(checklist.missing.length){<br>Chiffres à dessiner {{checklist.missing.join(', ')}}}
@@ -405,6 +411,7 @@
     }
   </div>
 }
+</div>
 }
 @if(teacher()&&!liveCollective()){<p role="status">{{msg()}}</p>}
 

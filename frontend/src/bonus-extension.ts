@@ -6,9 +6,9 @@ export const extraChallenges = [
     ['Quatre différences', 'Trouve deux animaux qui donnent quatre réponses différentes sur les cinq indices.', 'Commence par celui qui a des plumes. Choisis ensuite un animal qui fait entendre son cri.'],
   ],
   [
-    ['Le concert des animaux', 'Le neurone « Concert » doit dire « Oui » aux animaux qui aboient ou miaulent. Il doit dire « Non » au lapin et à l’oiseau.', 'Donne un point à chaque cri.'],
-    ['La sieste au calme', 'Le neurone « Sieste » doit accepter le chat et le lapin. Pars des moustaches et retire un point si l’animal aboie.', 'Les moustaches donnent aussi un point au chien. Comment l’annuler ?'],
-    ['Retrouve le lapin', 'Parmi les quatre animaux, seul le lapin doit obtenir un « Oui ». Le poids des poils reste à zéro.', 'Pars des moustaches. Retire un point pour chacun des deux cris.'],
+    ['Le concert des animaux', 'Le neurone « Concert » doit dire « Oui » aux animaux qui aboient ou miaulent. Il doit dire « Non » au lapin et à l’oiseau.', 'Qu’est-ce que les deux participants au concert savent faire ?'],
+    ['La sieste au calme', 'Le neurone « Sieste » doit accepter le chat et le lapin. Il doit refuser le chien et l’oiseau.', 'Compare le lapin et le chien. Quel indice permet de les distinguer ?'],
+    ['Retrouve le lapin', 'Parmi les quatre animaux, seul le lapin doit obtenir un « Oui ». Le poids des poils reste à zéro.', 'Quels indices le lapin partage-t-il avec le chat et le chien ? Qu’est-ce qui les distingue ?'],
   ],
   [
     ['Le chat passe sous le seuil', 'Le robot doit dire « Chat ». Choisis comment modifier ensemble les poids marqués « Oui ». Le seuil reste à 3 pour les trois derniers défis.', 'Le chat a trois indices actifs. Si chacun gagne un point, il en gagne trois.'],
@@ -18,7 +18,7 @@ export const extraChallenges = [
   [
     ['Prédis la réponse du robot', 'Le robot regarde le chien. Quel neurone gagne avec ces poids, même si le robot se trompe ?', 'Compare les quatre totaux. Le chien a des poils, mais il ne miaule pas.'],
     ['Combien de points manque-t-il ?', 'Le robot regarde encore le chien. Combien de points faut-il ajouter au minimum au neurone « Chien » pour dépasser tous les autres ?', 'Une égalité ne suffit pas. Vise un point au-dessus du meilleur total.'],
-    ['Deux neurones à corriger', 'Le robot voit un lapin. Chaque clic change le poids « Moustaches » du neurone choisi. En deux clics, fais gagner le lapin sans faire perdre le chat. Évite les égalités.', 'Retire un point au neurone qui gagne à tort et ajoute un point au neurone du lapin.'],
+    ['Deux neurones à corriger', 'Le robot voit un lapin. Chaque clic change le poids « Moustaches » du neurone choisi. En deux clics, fais gagner le lapin sans faire perdre le chat. Évite les égalités.', 'À combien de points le lapin est-il du premier ? Que donnerait une égalité ?'],
   ],
   [
     ['Ajoute une case', 'Recopie ton chiffre et ajoute une seule case. Avant de comparer, prédis comment le score va changer.', 'Seul le poids de la case ajoutée compte pour la différence.'],
