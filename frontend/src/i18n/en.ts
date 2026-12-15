@@ -590,4 +590,5 @@ export const en: Record<string, string> = {
   'Chiffre corrigé : %1.': 'Digit corrected: %1.',
   'Nouvelle classe': 'New class',
   'Nouvelle classe : pour l’animateur, qui projette le QR code que les élèves scannent.': 'New class: for the facilitator, who shows the QR code the students scan.',
+  'Ce que le robot voit': 'What the robot sees',
 };

@@ -590,4 +590,5 @@ export const nl: Record<string, string> = {
   'Chiffre corrigé : %1.': 'Cijfer verbeterd: %1.',
   'Nouvelle classe': 'Nieuwe klas',
   'Nouvelle classe : pour l’animateur, qui projette le QR code que les élèves scannent.': 'Nieuwe klas: voor de begeleider, die de QR-code projecteert die de leerlingen scannen.',
+  'Ce que le robot voit': 'Wat de robot ziet',
 };

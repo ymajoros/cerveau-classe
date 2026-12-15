@@ -268,3 +268,4 @@ body.live-review main{max-width:none}
 body.live-review .digit-lesson{max-width:none}
 .gallery-add{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
 .home-links{display:flex;flex-wrap:wrap;gap:8px}
+.trait-table{border-collapse:collapse;margin:8px 0;font-size:15px}.trait-table caption{text-align:left;font-weight:650;margin-bottom:4px}.trait-table th,.trait-table td{border:1px solid #dedfd6;padding:4px 8px;text-align:center}.trait-table tbody th{text-align:left}.trait-table td{font-weight:700;color:#176b63}.trait-picked{background:#edf5f2}

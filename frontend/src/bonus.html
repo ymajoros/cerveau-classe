@@ -10,6 +10,18 @@
           @case (2) {<p>{{t('Choisis deux animaux. Ils doivent avoir la même réponse à quatre critères sur cinq, et une réponse différente au cinquième.')}}</p>}
           @case (3) {<p>{{t('Trouve deux animaux qui diffèrent uniquement par le critère « Miaule ».')}}</p>}
         }
+        <table class="trait-table">
+          <caption>{{t('Ce que le robot voit')}}</caption>
+          <thead><tr><th scope="col">{{t('Animal')}}</th>@for(feature of features();track $index){<th scope="col">{{feature}}</th>}</tr></thead>
+          <tbody>
+            @for (animal of candidates(); track animal.kind) {
+              <tr [class.trait-picked]="first()===''+animal.kind||second()===''+animal.kind">
+                <th scope="row">{{animal.name}}</th>
+                @for(value of animal.x;track $index){<td [attr.aria-label]="value?t('Oui'):t('Non')">{{value?'✓':'·'}}</td>}
+              </tr>
+            }
+          </tbody>
+        </table>
         <label>{{t('Premier animal')}}
           <select #a (change)="first.set(a.value); feedback.set(null)">
             <option value="">{{t('Choisir')}}</option>

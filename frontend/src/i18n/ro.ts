@@ -590,4 +590,5 @@ export const ro: Record<string, string> = {
   'Chiffre corrigé : %1.': 'Cifră corectată: %1.',
   'Nouvelle classe': 'Clasă nouă',
   'Nouvelle classe : pour l’animateur, qui projette le QR code que les élèves scannent.': 'Clasă nouă: pentru animator, care proiectează codul QR pe care elevii îl scanează.',
+  'Ce que le robot voit': 'Ce vede robotul',
 };
