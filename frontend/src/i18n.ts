@@ -17,7 +17,11 @@ const isLang = (value: unknown): value is Lang => languages.some(language => lan
 
 function initialLang(): Lang {
   const fromUrl = new URLSearchParams(location.search).get('lang');
-  if (isLang(fromUrl)) return fromUrl;
+  if (isLang(fromUrl)) {
+    // A shared link with ?lang= also sets the language for the next pages.
+    try { localStorage.setItem(storageKey, fromUrl); } catch { /* storage disabled */ }
+    return fromUrl;
+  }
   try {
     const saved = localStorage.getItem(storageKey);
     if (isLang(saved)) return saved;
