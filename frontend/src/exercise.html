@@ -257,7 +257,7 @@
     <button type="button" [disabled]="!digitChecklist().ready||busy()" (click)="complete()">✓ Terminer</button>
   </div>
   @if(digitThumbnails().length){
-    <div class="digit-thumbnails" role="group" aria-label="Dessins enregistrés">
+    <div #thumbnailStrip class="digit-thumbnails" role="group" aria-label="Dessins enregistrés">
       @for(item of digitThumbnails();track item.drawing.id){
         <button type="button" class="digit-thumbnail" [class.digit-error]="item.incorrect" [attr.aria-current]="current()===item.drawing.id?'true':null"
           [attr.aria-label]="'Dessin '+item.number+' : chiffre '+item.drawing.digit+(item.incorrect?' · À corriger':'')"

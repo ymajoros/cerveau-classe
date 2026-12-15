@@ -1,4 +1,4 @@
-import {Component,computed,signal,input,OnInit,OnDestroy,afterNextRender,ElementRef,inject,Injector,viewChild} from '@angular/core';
+import {Component,effect,computed,signal,input,OnInit,OnDestroy,afterNextRender,ElementRef,inject,Injector,viewChild} from '@angular/core';
 import {PixelGrid} from './grid';
 import {Bonus} from './bonus';
 import {WeightTable} from './weight-table';
@@ -152,12 +152,27 @@ export class Exercise implements OnInit,OnDestroy {
  digitSaved=signal(false);
  hasDrawing=computed(()=>this.pixels().includes(1));
  digitExpected=computed(()=>this.label()===this.group());
+ private strip=viewChild<ElementRef<HTMLElement>>('thumbnailStrip');
+ private capacity=signal(1);
+ private observeStrip=effect(cleanup=>{
+  const strip=this.strip()?.nativeElement;
+  if(!strip)return;
+  const observer=new ResizeObserver(([entry])=>{
+   const width=strip.firstElementChild?.getBoundingClientRect().width;
+   if(!width)return;
+   const gap=parseFloat(getComputedStyle(strip).columnGap);
+   this.capacity.set(Math.max(1,Math.floor((entry.contentRect.width+gap)/(width+gap))));
+  });
+  observer.observe(strip);
+  cleanup(()=>observer.disconnect());
+ });
  digitThumbnails=computed(()=>{
   const drawings=this.history();
   const current=this.at();
-  const end=Math.max(0,drawings.length-12);
-  const start=current<0?end:Math.min(end,Math.max(0,current-5));
-  return drawings.slice(start,start+12).map((drawing,index)=>({drawing,number:start+index+1,incorrect:this.digitChecklist().incorrect.includes(drawing)}));
+  const count=Math.min(12,this.capacity());
+  const end=Math.max(0,drawings.length-count);
+  const start=current<0?end:Math.min(end,Math.max(0,current-Math.floor((count-1)/2)));
+  return drawings.slice(start,start+count).map((drawing,index)=>({drawing,number:start+index+1,incorrect:this.digitChecklist().incorrect.includes(drawing)}));
  });
  savedDigit=computed(()=>this.history().find(sample=>sample.id===this.current()));
  digitChecklist=computed(()=>{
