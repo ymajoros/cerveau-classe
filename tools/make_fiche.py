@@ -227,7 +227,7 @@ header small{{color:#4b6b70}}
 .box{{border:2px solid {GREEN};border-radius:3mm;padding:2.3mm 3.5mm;break-inside:avoid}}
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:1mm}}
 .formula{{text-align:center;font-size:12.5pt;font-weight:bold;color:{DARK};background:#fff6e0;border-radius:2mm;padding:1.6mm;margin:.4em 0}}
-dl{{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.3mm 2mm;font-size:9.5pt}}
+dl{{margin:0;display:grid;grid-template-columns:auto 1fr;gap:1mm 2mm;font-size:10pt}}
 dt{{font-weight:bold}}dd{{margin:0}}
 ul{{margin:.2em 0;padding-left:1.1em;font-size:10pt}}li{{margin:.1em 0}}
 .qr{{display:flex;gap:3mm;align-items:center}}.qr svg{{width:28mm;height:28mm;flex:none}}
@@ -293,16 +293,20 @@ def main():
 <li><b>Elle apprend avec des exemples</b>, bons et mauvais.</li>
 <li><b>Elle peut se tromper</b> sur ce qu’elle n’a jamais vu.</li></ul></div>
 <div class="box"><h2>Les mots clés</h2><dl>
-<dt>Entrée</dt><dd>un nombre reçu par le neurone : une réponse, une case, ou le résultat d’un autre neurone</dd>
-<dt>Poids</dt><dd>le facteur qui multiplie une entrée : combien elle compte, et dans quel sens (+ ou −)</dd>
+<dt>Entrée</dt><dd>un nombre donné au neurone (1 = oui, 0 = non)</dd>
+<dt>Poids</dt><dd>le nombre qui multiplie l’entrée. Positif : il pousse vers « Oui ». Négatif : vers « Non ».</dd>
 <dt>Seuil</dt><dd>le total à atteindre pour dire « Oui »</dd>
-<dt>Neurone</dt><dd>multiplie chaque entrée par son poids et additionne</dd>
+<dt>Neurone</dt><dd>il multiplie, il additionne, il décide</dd>
 <dt>Score</dt><dd>le total ; le plus grand gagne</dd>
-<dt>Entraînement</dt><dd>ajuster les poids avec des exemples dont on connaît la réponse</dd></dl></div>
+<dt>Entraînement</dt><dd>corriger les poids avec des exemples</dd></dl></div>
 <div class="box qrbox"><h2>À la maison</h2>{QR}<p>Refais l’atelier en mode solo :<br><b style="white-space:nowrap">cerveau.valuya.be/?solo</b></p></div>
 </div>
 </body></html>'''
-    OUT.write_text(html)
+    head, body = html.split('<body>', 1)
+    # French typography: no line break inside « … » or before : ? ! ;
+    for a, b in (('« ', '«\u00a0'), (' »', '\u00a0»'), (' :', '\u00a0:'), (' ?', '\u00a0?'), (' !', '\u00a0!'), (' ;', '\u00a0;')):
+        body = body.replace(a, b)
+    OUT.write_text(head + '<body>' + body)
 
 
 if __name__ == '__main__':
