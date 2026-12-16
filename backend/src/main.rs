@@ -147,6 +147,9 @@ struct Room {
     neurons: HashMap<i64, V>,
     participants: HashMap<String, V>,
     samples: Vec<V>,
+    // Optional class name chosen by the facilitator, e.g. "P5A GBX".
+    #[serde(default)]
+    name: Option<String>,
 }
 type FileStamp = (u64, u64, Option<SystemTime>);
 fn file_stamp(path: &std::path::Path) -> Option<FileStamp> {
@@ -420,6 +423,7 @@ async fn create(State(s): State<Store>, Json(data): Json<V>) -> ResultJson {
         neurons: HashMap::new(),
         participants: HashMap::new(),
         samples: vec![],
+        name: None,
     };
     let session = room.issue_session();
     s.save(&code, &mut room)?;
@@ -445,7 +449,7 @@ async fn state(State(s): State<Store>, Path(c): Path<String>, headers: HeaderMap
         })
         .collect();
     Ok(Json(
-        json!({"phase":r.phase,"groups":r.groups,"neurons":r.neurons,"samples":samples,"participants":r.participants.values().collect::<Vec<_>>()}),
+        json!({"name":r.name,"phase":r.phase,"groups":r.groups,"neurons":r.neurons,"samples":samples,"participants":r.participants.values().collect::<Vec<_>>()}),
     ))
 }
 /// Read-only view of the class robot: the ten neurons and the gallery drawings.
@@ -464,7 +468,7 @@ async fn robot(State(s): State<Store>, Path(code): Path<String>) -> ResultJson {
         .into_iter()
         .map(|(digit, pixels)| json!({"digit": digit, "pixels": pixels}))
         .collect();
-    Ok(Json(json!({"neurons": neurons, "gallery": gallery})))
+    Ok(Json(json!({"name": r.name, "neurons": neurons, "gallery": gallery})))
 }
 fn bearer(headers: &HeaderMap) -> Option<&str> {
     headers
@@ -880,6 +884,17 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
     let teacher = d["token"].as_str().is_some_and(|key| r.teacher(key));
     if a == "rename-group" {
         return rename_group(r, &d, teacher);
+    }
+    if a == "rename-class" {
+        if !teacher {
+            return Err(FORBIDDEN);
+        }
+        let name = d["name"].as_str().ok_or(BAD)?.trim();
+        if name.chars().count() > 40 || name.chars().any(char::is_control) {
+            return Err(BAD);
+        }
+        r.name = (!name.is_empty()).then(|| name.to_string());
+        return Ok(Json(json!({ "name": r.name })));
     }
 
     if a == "remove-group" {
@@ -1306,7 +1321,18 @@ mod tests {
         assert!(view["neurons"][0].get("count").is_none());
         assert_eq!(view["gallery"].as_array().unwrap().len(), 1);
         assert!(view["gallery"][0].get("owner").is_none());
-        assert_eq!(robot(State(store), Path("000000".into())).await.err(), Some(NOT_FOUND));
+        assert_eq!(robot(State(store.clone()), Path("000000".into())).await.err(), Some(NOT_FOUND));
+        let name = |token: V| {
+            update(
+                State(store.clone()),
+                Path((code.clone(), "rename-class".into())),
+                Json(json!({"token": token, "name": " P5A GBX "})),
+            )
+        };
+        assert_eq!(name(V::Null).await.err(), Some(FORBIDDEN));
+        name(created["session"].clone()).await.unwrap();
+        let Json(view) = robot(State(store), Path(code)).await.unwrap();
+        assert_eq!(view["name"], "P5A GBX");
     }
     #[tokio::test]
     async fn two_servers_share_the_volume() {

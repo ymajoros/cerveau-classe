@@ -18,7 +18,7 @@
 <div class="main-exercise" [hidden]="bonusOpen()">
 @if(teacher()){
 @if(!liveCollective()){
-<section><h2>{{t('Tableau de bord')}}</h2><p>{{t('Phase ouverte : %1 — %2',phase(),t(names[phase()-1]))}}</p>
+<section><h2>{{t('Tableau de bord')}}@if(state().name){ · {{state().name}}}</h2><button type="button" (click)="renameClass()"><span class="button-icon" aria-hidden="true">✎</span>{{t('Nommer la classe')}}</button><p>{{t('Phase ouverte : %1 — %2',phase(),t(names[phase()-1]))}}</p>
 <div class="teacher-steps">
   @for(n of names;track $index){
     <div class="teacher-step">

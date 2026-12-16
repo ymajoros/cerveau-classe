@@ -37,8 +37,8 @@ pour activer la persistance.
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.88 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.88
+docker build -t cerveau-classe:0.1.90 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.90
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -65,11 +65,11 @@ Importer quand même l’image sur le nœud avant `helm upgrade`.
 
 ```sh
 K3S_SSH=root@159.69.83.141
-docker save cerveau-classe:0.1.88 | gzip -1 > cerveau-0.1.88.tar.gz
-scp cerveau-0.1.88.tar.gz "$K3S_SSH":/tmp/
-ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.88.tar.gz > /tmp/cerveau-0.1.88.tar &&
-  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.88.tar &&
-  k3s ctr images ls -q | grep cerveau-classe:0.1.88'
+docker save cerveau-classe:0.1.90 | gzip -1 > cerveau-0.1.90.tar.gz
+scp cerveau-0.1.90.tar.gz "$K3S_SSH":/tmp/
+ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.90.tar.gz > /tmp/cerveau-0.1.90.tar &&
+  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.90.tar &&
+  k3s ctr images ls -q | grep cerveau-classe:0.1.90'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```

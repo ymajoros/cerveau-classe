@@ -21,7 +21,7 @@ const blank = () => Array<number>(64).fill(0);
   @else if(!loaded()){<section><p>{{t('Chargement du robot…')}}</p></section>}
   @else{
   <section>
-    <h2>{{t('Le robot de la classe %1',code())}}</h2>
+    <h2>{{t('Le robot de la classe %1',name()||code())}}</h2>
     <p>{{t('Dessine un chiffre et regarde ce que le robot répond. Tu peux tout essayer : rien n’est enregistré, le robot de la classe ne change pas.')}}</p>
     @if(!neurons().length){<p class="bad">{{t('Ce robot n’a encore aucun neurone entraîné.')}}</p>}
     <div class="robot-layout">
@@ -44,6 +44,31 @@ const blank = () => Array<number>(64).fill(0);
             }
           </ol>
           <small>{{t('Chaque neurone compte ses points. Le plus grand nombre de points gagne. Clique sur un chiffre pour voir les poids de son neurone.')}}</small>
+          @if(ranking()[0].s<=0){<p>{{t('Aucun neurone ne dit « Oui » : le robot choisit quand même celui qui a le plus de points.')}}</p>}
+          <fieldset>
+            <legend>{{t('Quel chiffre as-tu dessiné ?')}}</legend>
+            <div class="row">@for(k of digits;track k){<button type="button" [class.primary]="label()===k" (click)="choose(k)">{{k}}</button>}</div>
+          </fieldset>
+          @let d=label();
+          @if(d!==null){
+            @let w=ranking()[0].g;
+            @if(w===d){<p class="good">✓ {{t('Le robot a juste.')}}</p>}
+            @else{
+              <p class="bad">✗ {{t('Le robot répond %1 au lieu de %2. Quelle correction proposes-tu ?',w,d)}}</p>
+              <div class="robot-fix">
+                <span>{{t('Neurone %1 (la réponse du robot)',w)}}</span>
+                <div class="row">@for(c of changes;track c){<button type="button" [class.primary]="wrongFix()===c" (click)="wrongFix.set(c)">{{sign(c)}}</button>}</div>
+                <span>{{t('Neurone %1 (la bonne réponse)',d)}}</span>
+                <div class="row">@for(c of changes;track c){<button type="button" [class.primary]="rightFix()===c" (click)="rightFix.set(c)">{{sign(c)}}</button>}</div>
+              </div>
+              @if(wrongFix()!==null&&rightFix()!==null){
+                <p>{{t('Neurone %1 : %2 → %3 points. Neurone %4 : %5 → %6 points.',w,score(w),fixedScore(w),d,score(d),fixedScore(d))}}</p>
+                <p><strong>{{t('Le robot répondrait alors %1.',fixedRanking()[0]?.g)}}</strong> {{fixedRanking()[0]?.g===d?'✓':'✗'}}</p>
+                @if(wrongFix()!==-1||rightFix()!==1){<p><small>{{t('Indice : on baisse le neurone qui a gagné à tort (−1) et on monte celui qui aurait dû gagner (+1).')}}</small></p>}
+                <p><small>{{t('Pour information seulement : le robot de la classe ne change pas.')}}</small></p>
+              }
+            }
+          }
         }@else{<p>{{t('Dessine un chiffre dans la grille.')}}</p>}
       </div>
     </div>
@@ -57,10 +82,6 @@ const blank = () => Array<number>(64).fill(0);
       <div>
         <p>{{t('Les cases entourées sont celles de ton dessin. Le neurone additionne leurs poids, plus son départ (%1).',n.bias)}}</p>
         <p class="robot-points">{{t('Est-ce un %1 ? Le neurone dit « %2 » (%3 points).',n.group,neuronPoints()>0?t('Oui'):t('Non'),neuronPoints())}}</p>
-        <fieldset>
-          <legend>{{t('Quel chiffre as-tu dessiné ?')}}</legend>
-          <div class="row">@for(d of digits;track d){<button type="button" [class.primary]="label()===d" (click)="label.set(d);trial.set(null)">{{d}}</button>}</div>
-        </fieldset>
         <fieldset>
           <legend>{{t('Proposer une correction pour le neurone %1',n.group)}}</legend>
           <div class="row">@for(c of changes;track c){<button type="button" [class.primary]="trial()===c" [disabled]="!drawn()" (click)="trial.set(c)">{{c>0?'+1':c<0?'−1':'0'}}</button>}</div>
@@ -104,6 +125,7 @@ const blank = () => Array<number>(64).fill(0);
     .robot-scores .winner button{background:#176b63;color:white}
     .robot-scores .chosen button{outline:3px solid #ec8b00}
     .robot-points{font-weight:bold}
+    .robot-fix{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
     fieldset{border:1px solid #dedfd6;border-radius:12px;margin:10px 0}
     .robot-gallery{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
     .robot-gallery button{margin:0;padding:4px;display:flex;flex-direction:column;align-items:center}
@@ -118,6 +140,7 @@ export class Robot {
   code = input.required<string>();
   neurons = signal<Neuron[]>([]);
   gallery = signal<Drawing[]>([]);
+  name = signal('');
   loaded = signal(false);
   error = signal('');
   pixels = signal(blank());
@@ -125,6 +148,8 @@ export class Robot {
   picked = signal<number | null>(null);
   label = signal<number | null>(null);
   trial = signal<number | null>(null);
+  wrongFix = signal<number | null>(null);
+  rightFix = signal<number | null>(null);
   drawn = computed(() => this.pixels().includes(1));
   ranking = computed(() => rank(this.neurons(), this.pixels()));
   selected = computed(() => this.picked() ?? (this.drawn() ? this.ranking()[0]?.g : this.neurons()[0]?.group) ?? null);
@@ -141,6 +166,15 @@ export class Robot {
   trialRanking = computed(() => { const n = this.changed(); return n ? rank(this.neurons().map(m => m.group === n.group ? n : m), this.pixels()) : []; });
   // The step 5 rule: +1 if it should say yes and says no, −1 if the reverse.
   expected = computed(() => { const n = this.neuron(), d = this.label(); return n && d !== null ? Number(d === n.group) - Number(this.neuronPoints() > 0) : 0; });
+  // The robot's wrong answer lowered and the right digit raised, as proposed (never saved).
+  private fixedNeurons = computed(() => {
+    const d = this.label(), x = this.pixels(), w = this.ranking()[0]?.g;
+    const change = (g: number) => (g === w ? this.wrongFix() ?? 0 : 0) + (g === d ? this.rightFix() ?? 0 : 0);
+    return this.neurons().map(n => { const c = change(n.group); return {group: n.group, weights: n.weights.map((v, i) => v + c * x[i]), bias: n.bias + c}; });
+  });
+  fixedRanking = computed(() => rank(this.fixedNeurons(), this.pixels()));
+  score(g: number) { const n = this.neurons().find(m => m.group === g); return n ? points(n, this.pixels()) : 0; }
+  fixedScore(g: number) { const n = this.fixedNeurons().find(m => m.group === g); return n ? points(n, this.pixels()) : 0; }
   galleryView = computed(() => this.gallery().map(drawing => ({drawing, ok: rank(this.neurons(), drawing.pixels)[0]?.g === drawing.digit})));
   galleryErrors = computed(() => this.galleryView().filter(g => !g.ok).length);
 
@@ -154,14 +188,16 @@ export class Robot {
       const data = await response.json();
       this.neurons.set(data.neurons);
       this.gallery.set(data.gallery);
+      this.name.set(data.name ?? '');
       this.loaded.set(true);
     } catch {
       this.error.set(t('Classe introuvable. Vérifie le code dans le lien.'));
     }
   }
   sign(v: number) { return v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0'; }
-  draw(p: number[]) { this.pixels.set(p); this.trial.set(null); this.picked.set(null); }
+  draw(p: number[]) { this.pixels.set(p); this.trial.set(null); this.picked.set(null); this.wrongFix.set(null); this.rightFix.set(null); }
   clear() { this.draw(blank()); this.label.set(null); }
   select(g: number) { this.picked.set(g); this.trial.set(null); }
-  open(d: Drawing) { this.draw([...d.pixels]); this.label.set(d.digit); window.scrollTo({top: 0, behavior: 'smooth'}); }
+  choose(d: number) { this.label.set(d); this.picked.set(d); this.trial.set(null); this.wrongFix.set(null); this.rightFix.set(null); }
+  open(d: Drawing) { this.draw([...d.pixels]); this.label.set(d.digit); this.picked.set(d.digit); window.scrollTo({top: 0, behavior: 'smooth'}); }
 }

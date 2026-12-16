@@ -16,7 +16,7 @@ export const liveReview=signal(false);
 interface Sample {id?:string;from_group?:number;review?:boolean;deleted?:boolean;group:number;digit:number;pixels:number[];author?:string;test:boolean;repeat_of?:string;collective?:boolean}
 interface Neuron {group:number;weights:number[];bias:number;count:number}
 interface Progress {phase:number;done:Record<number,boolean>}
-interface State {phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number;assignment:string}[]}
+interface State {name?:string|null;phase:number;groups:Record<number,Progress>;neurons:Record<number,Neuron>;samples:Sample[];participants:{name:string;group:number;phase:number;assignment:string}[]}
 // The first correction makes shared features strong enough to mistake the dog for a cat.
 const trainingOrder = [0, 1, 3, 2];
 const trainingStartingWeights = [1, 0, -1, -1, 1];
@@ -361,6 +361,16 @@ await this.poll();if(!this.destroyed)this.timer=setInterval(()=>void this.poll()
  }
  async openPhase(phase:number){try{await this.post('phase',{phase});await this.refresh();}catch{this.msg.set(t('Changement de phase impossible.'));}}
  teamName=computed(()=>this.participants(this.group())[0]?.name??this.session().name);
+ async renameClass(){
+  const current=this.state().name??'';
+  const name=prompt(t('Nom de la classe (par exemple P5A) :'),current);
+  if(name===null||name.trim()===current)return;
+  try {
+   await this.post('rename-class',{name:name.trim()});
+   await this.refresh();
+   this.msg.set(name.trim()?t('La classe s’appelle maintenant « %1 ».',name.trim()):t('Nom de la classe effacé.'));
+  } catch {this.msg.set(t('Impossible d’enregistrer le nom.'));}
+ }
  async renameGroup(group:number){
   const current=this.participants(group)[0]?.name??'';
   const name=prompt(t('Nouveau nom pour le groupe %1 :',group),current)?.trim();
