@@ -60,7 +60,9 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
     <form (submit)="$event.preventDefault(); join(c.value)">
       <label>{{t('Code de classe')}} <input #c [value]="code" maxlength="6" inputmode="numeric" autocomplete="off"></label>
       <button class="primary" type="submit" [disabled]="busy()"><span class="button-icon" aria-hidden="true">→</span>{{t('Commencer')}}</button>
+      <button type="button" (click)="openRobot(c.value)"><span class="button-icon" aria-hidden="true">🤖</span>{{t('Tester le robot')}}</button>
     </form>
+    <p><small>{{t('Tester le robot : après l’atelier, dessine des chiffres pour le robot de ta classe. Rien n’est modifié.')}}</small></p>
     <p class="home-links"><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a>
       <a class="solo-link" href="/?animateur">{{t('Espace animateur')}} →</a></p>
     <p><small>{{t('Espace animateur : créer une classe ou reprendre la sienne, puis projeter le QR code que les élèves scannent.')}}</small></p>
@@ -280,6 +282,12 @@ class App {
     }
     this.participantIds.set(code, participant);
     return participant;
+  }
+
+  openRobot(value: string) {
+    const code = value.trim();
+    if (!/^\d{6}$/.test(code)) { this.error.set(t('Entre le code de ta classe (6 chiffres).')); return; }
+    location.href = '/?robot=' + code;
   }
 
   async join(value: string) {

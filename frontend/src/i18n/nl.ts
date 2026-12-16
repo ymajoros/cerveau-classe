@@ -620,4 +620,6 @@ export const nl: Record<string, string> = {
   'Tout effacer': 'Alles wissen',
   'Voir les poids du neurone %1': 'Gewichten van neuron %1 bekijken',
   'À partager avec les élèves après l’atelier, pour tester le robot de la classe (lecture seule) :': 'Om na de workshop met de leerlingen te delen, om de robot van de klas te testen (alleen lezen):',
+  'Tester le robot : après l’atelier, dessine des chiffres pour le robot de ta classe. Rien n’est modifié.': 'De robot testen: teken na de workshop cijfers voor de robot van je klas. Er wordt niets veranderd.',
+  'Entre le code de ta classe (6 chiffres).': 'Vul de code van je klas in (6 cijfers).',
 };

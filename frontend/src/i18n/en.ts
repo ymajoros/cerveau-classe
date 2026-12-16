@@ -620,4 +620,6 @@ export const en: Record<string, string> = {
   'Tout effacer': 'Clear all',
   'Voir les poids du neurone %1': 'See the weights of neuron %1',
   'À partager avec les élèves après l’atelier, pour tester le robot de la classe (lecture seule) :': 'To share with the pupils after the workshop, to test the class robot (read only):',
+  'Tester le robot : après l’atelier, dessine des chiffres pour le robot de ta classe. Rien n’est modifié.': 'Test the robot: after the workshop, draw digits for your class robot. Nothing is changed.',
+  'Entre le code de ta classe (6 chiffres).': 'Enter your class code (6 digits).',
 };

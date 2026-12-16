@@ -21,7 +21,7 @@ peut supprimer un dessin et lancer une correction automatique d’un neurone ou 
 Une musique de suspense, synthétisée dans le navigateur, précède la révélation de la
 réponse du robot. Le bouton « Musique » la coupe.
 
-- Robot d’une classe en lecture seule : `https://cerveau.valuya.be/?robot=CODE` — dessiner un chiffre, voir la réponse et les poids, essayer une correction +1/0/−1 sans rien enregistrer, parcourir la galerie. Le lien est affiché sur le tableau de bord.
+- Robot d’une classe en lecture seule : `https://cerveau.valuya.be/?robot=CODE` — dessiner un chiffre, voir la réponse et les poids, essayer une correction +1/0/−1 sans rien enregistrer, parcourir la galerie. Le lien est affiché sur le tableau de bord ; à l’accueil, « Tester le robot » l’ouvre avec le code de classe saisi.
 
 - [Mode solo](https://cerveau.valuya.be/?solo) — les six étapes sont accessibles à tout moment. Les essais restent en mémoire dans la page.
 
@@ -37,8 +37,8 @@ pour activer la persistance.
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.85 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.85
+docker build -t cerveau-classe:0.1.86 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.86
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -65,11 +65,11 @@ Importer quand même l’image sur le nœud avant `helm upgrade`.
 
 ```sh
 K3S_SSH=root@159.69.83.141
-docker save cerveau-classe:0.1.85 | gzip -1 > cerveau-0.1.85.tar.gz
-scp cerveau-0.1.85.tar.gz "$K3S_SSH":/tmp/
-ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.85.tar.gz > /tmp/cerveau-0.1.85.tar &&
-  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.85.tar &&
-  k3s ctr images ls -q | grep cerveau-classe:0.1.85'
+docker save cerveau-classe:0.1.86 | gzip -1 > cerveau-0.1.86.tar.gz
+scp cerveau-0.1.86.tar.gz "$K3S_SSH":/tmp/
+ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.86.tar.gz > /tmp/cerveau-0.1.86.tar &&
+  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.86.tar &&
+  k3s ctr images ls -q | grep cerveau-classe:0.1.86'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```

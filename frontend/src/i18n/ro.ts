@@ -620,4 +620,6 @@ export const ro: Record<string, string> = {
   'Tout effacer': 'Șterge tot',
   'Voir les poids du neurone %1': 'Vezi greutățile neuronului %1',
   'À partager avec les élèves après l’atelier, pour tester le robot de la classe (lecture seule) :': 'De trimis elevilor după atelier, ca să testeze robotul clasei (doar citire):',
+  'Tester le robot : après l’atelier, dessine des chiffres pour le robot de ta classe. Rien n’est modifié.': 'Testează robotul: după atelier, desenează cifre pentru robotul clasei tale. Nu se modifică nimic.',
+  'Entre le code de ta classe (6 chiffres).': 'Introdu codul clasei tale (6 cifre).',
 };
