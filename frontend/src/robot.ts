@@ -41,7 +41,7 @@ const blank = () => Array<number>(64).fill(0);
           <p class="robot-guess">🤖 {{t('Réponse du robot :')}} <strong>{{ranking()[0].g}}</strong>@if(ranking()[0].s<=0){ <span class="unsure">{{t('(pas sûr)')}}</span>}</p>
           <ol class="robot-scores">
             @for(s of ranking();track s.g){
-              <li [class.winner]="$first" [class.chosen]="s.g===selected()">
+              <li [class.winner]="$first" [class.chosen]="s.g===selected()" [class.negative]="s.s<0">
                 <button type="button" (click)="select(s.g)" [attr.aria-label]="t('Voir les poids du neurone %1',s.g)"><strong>{{s.g}}</strong><span>{{t('%1 points',s.s)}}</span></button>
               </li>
             }
@@ -124,6 +124,7 @@ const blank = () => Array<number>(64).fill(0);
     .robot-scores strong,.robot-guess strong{background:none;padding:0;color:inherit;font-size:1.5em}
     .robot-guess strong{color:#176b63}
     .robot-scores .winner button{background:#176b63;color:white}
+    .robot-scores .negative button{opacity:.45}
     .robot-scores .chosen button{outline:3px solid #ec8b00}
     .robot-points{font-weight:bold}
     .robot-solo{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
