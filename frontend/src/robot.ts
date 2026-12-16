@@ -6,9 +6,9 @@ interface Neuron {group: number; weights: number[]; bias: number}
 interface Drawing {digit: number; pixels: number[]}
 
 const points = (n: Neuron, x: readonly number[]) => n.weights.reduce((s, w, i) => s + w * x[i], n.bias);
-// Same ranking as the class review (step 6): the score is scaled by the size of the weights.
+// The score is the neuron's whole number of points, as in steps 1 to 5: the highest wins.
 const rank = (neurons: readonly Neuron[], x: readonly number[]) =>
-  neurons.map(n => ({g: n.group, s: points(n, x) / Math.max(1, Math.hypot(...n.weights))})).sort((a, b) => b.s - a.s);
+  neurons.map(n => ({g: n.group, s: points(n, x)})).sort((a, b) => b.s - a.s);
 const blank = () => Array<number>(64).fill(0);
 
 // Read-only robot of one class, shared with the pupils after the workshop.
@@ -30,7 +30,7 @@ const blank = () => Array<number>(64).fill(0);
         <div class="row">
           <button type="button" [class.primary]="pen()===1" (click)="pen.set(1)">✏️ {{t('Dessiner')}}</button>
           <button type="button" [class.primary]="pen()===0" (click)="pen.set(0)">🧽 {{t('Gommer')}}</button>
-          <button type="button" (click)="clear()">{{t('Tout effacer')}}</button>
+          <button type="button" (click)="clear()">📄 {{t('Nouveau')}}</button>
         </div>
       </div>
       <div class="robot-answer">
@@ -39,11 +39,11 @@ const blank = () => Array<number>(64).fill(0);
           <ol class="robot-scores">
             @for(s of ranking();track s.g){
               <li [class.winner]="$first" [class.chosen]="s.g===selected()">
-                <button type="button" (click)="select(s.g)" [attr.aria-label]="t('Voir les poids du neurone %1',s.g)"><strong>{{s.g}}</strong><span>{{s.s.toFixed(2)}}</span></button>
+                <button type="button" (click)="select(s.g)" [attr.aria-label]="t('Voir les poids du neurone %1',s.g)"><strong>{{s.g}}</strong><span>{{t('%1 points',s.s)}}</span></button>
               </li>
             }
           </ol>
-          <small>{{t('Le score le plus haut gagne. Clique sur un chiffre pour voir les poids de son neurone.')}}</small>
+          <small>{{t('Chaque neurone compte ses points. Le plus grand nombre de points gagne. Clique sur un chiffre pour voir les poids de son neurone.')}}</small>
         }@else{<p>{{t('Dessine un chiffre dans la grille.')}}</p>}
       </div>
     </div>
@@ -90,6 +90,8 @@ const blank = () => Array<number>(64).fill(0);
     }@else{<p>{{t('La galerie est vide.')}}</p>}
   </section>
   }
+  <p class="home-links"><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a>
+    <small>{{t('Refais tout l’atelier, étape par étape.')}}</small></p>
   `,
   styles: [`
     .robot-layout{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
@@ -97,6 +99,8 @@ const blank = () => Array<number>(64).fill(0);
     .robot-guess{font-size:1.4em;margin:0 0 .5em}.robot-guess strong{font-size:1.6em;color:#176b63}
     .robot-scores{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
     .robot-scores button{width:100%;margin:0;padding:6px;display:flex;flex-direction:column;align-items:center}
+    .robot-scores strong,.robot-guess strong{background:none;padding:0;color:inherit;font-size:1.5em}
+    .robot-guess strong{color:#176b63}
     .robot-scores .winner button{background:#176b63;color:white}
     .robot-scores .chosen button{outline:3px solid #ec8b00}
     .robot-points{font-weight:bold}
