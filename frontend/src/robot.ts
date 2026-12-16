@@ -1,0 +1,163 @@
+import {Component, computed, input, signal} from '@angular/core';
+import {PixelGrid} from './grid';
+import {t} from './i18n';
+
+interface Neuron {group: number; weights: number[]; bias: number}
+interface Drawing {digit: number; pixels: number[]}
+
+const points = (n: Neuron, x: readonly number[]) => n.weights.reduce((s, w, i) => s + w * x[i], n.bias);
+// Same ranking as the class review (step 6): the score is scaled by the size of the weights.
+const rank = (neurons: readonly Neuron[], x: readonly number[]) =>
+  neurons.map(n => ({g: n.group, s: points(n, x) / Math.max(1, Math.hypot(...n.weights))})).sort((a, b) => b.s - a.s);
+const blank = () => Array<number>(64).fill(0);
+
+// Read-only robot of one class, shared with the pupils after the workshop.
+// Nothing here is sent to the server: a proposed correction only shows what would happen.
+@Component({
+  selector: 'class-robot',
+  imports: [PixelGrid],
+  template: `
+  @if(error()){<section><p class="bad">{{error()}}</p></section>}
+  @else if(!loaded()){<section><p>{{t('Chargement du robot…')}}</p></section>}
+  @else{
+  <section>
+    <h2>{{t('Le robot de la classe %1',code())}}</h2>
+    <p>{{t('Dessine un chiffre et regarde ce que le robot répond. Tu peux tout essayer : rien n’est enregistré, le robot de la classe ne change pas.')}}</p>
+    @if(!neurons().length){<p class="bad">{{t('Ce robot n’a encore aucun neurone entraîné.')}}</p>}
+    <div class="robot-layout">
+      <div>
+        <pixel-grid [values]="pixels()" [mode]="pen()" (changed)="draw($event)"/>
+        <div class="row">
+          <button type="button" [class.primary]="pen()===1" (click)="pen.set(1)">✏️ {{t('Dessiner')}}</button>
+          <button type="button" [class.primary]="pen()===0" (click)="pen.set(0)">🧽 {{t('Gommer')}}</button>
+          <button type="button" (click)="clear()">{{t('Tout effacer')}}</button>
+        </div>
+      </div>
+      <div class="robot-answer">
+        @if(drawn()&&ranking().length){
+          <p class="robot-guess">🤖 {{t('Réponse du robot :')}} <strong>{{ranking()[0].g}}</strong></p>
+          <ol class="robot-scores">
+            @for(s of ranking();track s.g){
+              <li [class.winner]="$first" [class.chosen]="s.g===selected()">
+                <button type="button" (click)="select(s.g)" [attr.aria-label]="t('Voir les poids du neurone %1',s.g)"><strong>{{s.g}}</strong><span>{{s.s.toFixed(2)}}</span></button>
+              </li>
+            }
+          </ol>
+          <small>{{t('Le score le plus haut gagne. Clique sur un chiffre pour voir les poids de son neurone.')}}</small>
+        }@else{<p>{{t('Dessine un chiffre dans la grille.')}}</p>}
+      </div>
+    </div>
+  </section>
+
+  @if(neuron();as n){
+  <section>
+    <h2>{{t('Les poids du neurone %1',n.group)}}</h2>
+    <div class="robot-layout">
+      <div><pixel-grid [values]="shownWeights()" [weights]="true" [highlight]="pixels()" [editable]="false"/></div>
+      <div>
+        <p>{{t('Les cases entourées sont celles de ton dessin. Le neurone additionne leurs poids, plus son départ (%1).',n.bias)}}</p>
+        <p class="robot-points">{{t('Est-ce un %1 ? Le neurone dit « %2 » (%3 points).',n.group,neuronPoints()>0?t('Oui'):t('Non'),neuronPoints())}}</p>
+        <fieldset>
+          <legend>{{t('Quel chiffre as-tu dessiné ?')}}</legend>
+          <div class="row">@for(d of digits;track d){<button type="button" [class.primary]="label()===d" (click)="label.set(d);trial.set(null)">{{d}}</button>}</div>
+        </fieldset>
+        <fieldset>
+          <legend>{{t('Proposer une correction pour le neurone %1',n.group)}}</legend>
+          <div class="row">@for(c of changes;track c){<button type="button" [class.primary]="trial()===c" [disabled]="!drawn()" (click)="trial.set(c)">{{c>0?'+1':c<0?'−1':'0'}}</button>}</div>
+          @if(trial()!==null){
+            <p>{{t('Avec %1, chaque case de ton dessin et le départ changent de %1.',sign(trial()!))}} {{t('Le neurone passerait de %1 à %2 points, et le robot répondrait %3.',neuronPoints(),trialPoints(),trialRanking()[0]?.g)}}</p>
+            @if(label()!==null){<p [class.good]="trial()===expected()" [class.bad]="trial()!==expected()">{{trial()===expected()?t('C’est bien la correction prévue par la règle.'):t('La règle proposerait %1.',sign(expected()))}}</p>}
+            <p><small>{{t('Pour information seulement : le robot de la classe ne change pas.')}}</small></p>
+          }
+        </fieldset>
+      </div>
+    </div>
+  </section>
+  }
+
+  <section>
+    <h2>{{t('La galerie de la classe')}}</h2>
+    @if(gallery().length){
+      <p>{{t('Le robot lit correctement %1 dessins sur %2. Clique sur un dessin pour l’essayer.',gallery().length-galleryErrors(),gallery().length)}}</p>
+      <div class="robot-gallery">
+        @for(g of galleryView();track $index){
+          <button type="button" class="digit-thumbnail" [class.incorrect]="!g.ok" (click)="open(g.drawing)" [attr.aria-label]="t('Dessin du chiffre %1',g.drawing.digit)">
+            <pixel-grid [values]="g.drawing.pixels" [editable]="false"/><span>{{g.drawing.digit}}{{g.ok?'':' ✗'}}</span>
+          </button>
+        }
+      </div>
+      <small>{{t('En rouge, les dessins que le robot lit mal.')}}</small>
+    }@else{<p>{{t('La galerie est vide.')}}</p>}
+  </section>
+  }
+  `,
+  styles: [`
+    .robot-layout{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+    .robot-layout>div{flex:1 1 260px}
+    .robot-guess{font-size:1.4em;margin:0 0 .5em}.robot-guess strong{font-size:1.6em;color:#176b63}
+    .robot-scores{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+    .robot-scores button{width:100%;margin:0;padding:6px;display:flex;flex-direction:column;align-items:center}
+    .robot-scores .winner button{background:#176b63;color:white}
+    .robot-scores .chosen button{outline:3px solid #ec8b00}
+    .robot-points{font-weight:bold}
+    fieldset{border:1px solid #dedfd6;border-radius:12px;margin:10px 0}
+    .robot-gallery{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+    .robot-gallery button{margin:0;padding:4px;display:flex;flex-direction:column;align-items:center}
+    .robot-gallery .grid{width:44px;gap:1px;pointer-events:none}
+    .robot-gallery .incorrect{border-color:#b43e37;background:#fbe9e7}
+  `],
+})
+export class Robot {
+  readonly t = t;
+  readonly digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  readonly changes = [1, 0, -1];
+  code = input.required<string>();
+  neurons = signal<Neuron[]>([]);
+  gallery = signal<Drawing[]>([]);
+  loaded = signal(false);
+  error = signal('');
+  pixels = signal(blank());
+  pen = signal(1);
+  picked = signal<number | null>(null);
+  label = signal<number | null>(null);
+  trial = signal<number | null>(null);
+  drawn = computed(() => this.pixels().includes(1));
+  ranking = computed(() => rank(this.neurons(), this.pixels()));
+  selected = computed(() => this.picked() ?? (this.drawn() ? this.ranking()[0]?.g : this.neurons()[0]?.group) ?? null);
+  neuron = computed(() => this.neurons().find(n => n.group === this.selected()) ?? null);
+  neuronPoints = computed(() => { const n = this.neuron(); return n ? points(n, this.pixels()) : 0; });
+  // The neuron as it would be after the proposed change (never saved).
+  private changed = computed(() => {
+    const n = this.neuron(), c = this.trial();
+    if (!n || c === null) return null;
+    return {group: n.group, weights: n.weights.map((w, i) => w + c * this.pixels()[i]), bias: n.bias + c};
+  });
+  shownWeights = computed(() => (this.changed() ?? this.neuron())?.weights ?? blank());
+  trialPoints = computed(() => { const n = this.changed(); return n ? points(n, this.pixels()) : 0; });
+  trialRanking = computed(() => { const n = this.changed(); return n ? rank(this.neurons().map(m => m.group === n.group ? n : m), this.pixels()) : []; });
+  // The step 5 rule: +1 if it should say yes and says no, −1 if the reverse.
+  expected = computed(() => { const n = this.neuron(), d = this.label(); return n && d !== null ? Number(d === n.group) - Number(this.neuronPoints() > 0) : 0; });
+  galleryView = computed(() => this.gallery().map(drawing => ({drawing, ok: rank(this.neurons(), drawing.pixels)[0]?.g === drawing.digit})));
+  galleryErrors = computed(() => this.galleryView().filter(g => !g.ok).length);
+
+  constructor() {
+    queueMicrotask(() => void this.load());
+  }
+  async load() {
+    try {
+      const response = await fetch('/api/robot/' + encodeURIComponent(this.code()));
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      this.neurons.set(data.neurons);
+      this.gallery.set(data.gallery);
+      this.loaded.set(true);
+    } catch {
+      this.error.set(t('Classe introuvable. Vérifie le code dans le lien.'));
+    }
+  }
+  sign(v: number) { return v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0'; }
+  draw(p: number[]) { this.pixels.set(p); this.trial.set(null); this.picked.set(null); }
+  clear() { this.draw(blank()); this.label.set(null); }
+  select(g: number) { this.picked.set(g); this.trial.set(null); }
+  open(d: Drawing) { this.draw([...d.pixels]); this.label.set(d.digit); window.scrollTo({top: 0, behavior: 'smooth'}); }
+}

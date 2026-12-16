@@ -448,6 +448,24 @@ async fn state(State(s): State<Store>, Path(c): Path<String>, headers: HeaderMap
         json!({"phase":r.phase,"groups":r.groups,"neurons":r.neurons,"samples":samples,"participants":r.participants.values().collect::<Vec<_>>()}),
     ))
 }
+/// Read-only view of the class robot: the ten neurons and the gallery drawings.
+/// Public on purpose: the pupils open it with the class code alone.
+async fn robot(State(s): State<Store>, Path(code): Path<String>) -> ResultJson {
+    let mut rooms = s.rooms.lock().unwrap();
+    s.sync(&mut rooms, &code);
+    let r = rooms.get(&code).ok_or(NOT_FOUND)?;
+    let mut neurons: Vec<V> = r
+        .neurons
+        .values()
+        .map(|n| json!({"group": n["group"], "weights": n["weights"], "bias": n["bias"]}))
+        .collect();
+    neurons.sort_by_key(|n| n["group"].as_i64());
+    let gallery: Vec<V> = class_drawings(r)
+        .into_iter()
+        .map(|(digit, pixels)| json!({"digit": digit, "pixels": pixels}))
+        .collect();
+    Ok(Json(json!({"neurons": neurons, "gallery": gallery})))
+}
 fn bearer(headers: &HeaderMap) -> Option<&str> {
     headers
         .get(header::AUTHORIZATION)?
@@ -863,6 +881,7 @@ fn apply_update(r: &mut Room, a: &str, mut d: V) -> ResultJson {
     if a == "rename-group" {
         return rename_group(r, &d, teacher);
     }
+
     if a == "remove-group" {
         if !teacher {
             return Err(FORBIDDEN);
@@ -1179,6 +1198,7 @@ async fn main() {
         .route("/api/classes/{code}/state", get(state))
         .route("/api/classes/{code}/dashboard", get(dashboard).post(unlock))
         .route("/api/classes/{code}/lock", post(lock))
+        .route("/api/robot/{code}", get(robot))
         .route("/api/classes/{code}/{action}", post(update))
         .fallback_service(ServeDir::new("public"))
         .layer(middleware::map_response(revalidate_html))
@@ -1268,6 +1288,26 @@ mod tests {
         );
     }
     // During a rolling update the old and new servers share the volume.
+        #[tokio::test]
+    async fn robot_is_read_only_and_public() {
+        let _serial = SERIAL.lock().await;
+        let store = Arc::new(RoomStore::open(None).unwrap());
+        let Json(created) = create_room(&store).await;
+        let code = created["code"].as_str().unwrap().to_string();
+        {
+            let mut rooms = store.rooms.lock().unwrap();
+            let room = rooms.get_mut(&code).unwrap();
+            room.neurons.insert(3, json!({"group":3,"weights":vec![1;64],"bias":-2,"count":1}));
+            room.samples.push(json!({"id":"a","group":3,"digit":3,"pixels":vec![1;64],"test":false}));
+            room.samples.push(json!({"id":"b","group":3,"digit":3,"pixels":vec![0;64],"test":true}));
+        }
+        let Json(view) = robot(State(store.clone()), Path(code.clone())).await.unwrap();
+        assert_eq!(view["neurons"][0]["bias"], -2);
+        assert!(view["neurons"][0].get("count").is_none());
+        assert_eq!(view["gallery"].as_array().unwrap().len(), 1);
+        assert!(view["gallery"][0].get("owner").is_none());
+        assert_eq!(robot(State(store), Path("000000".into())).await.err(), Some(NOT_FOUND));
+    }
     #[tokio::test]
     async fn two_servers_share_the_volume() {
         let _serial = SERIAL.lock().await;

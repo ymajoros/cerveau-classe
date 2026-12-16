@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import {Exercise,Session,stepNames,liveReview} from './exercise';
 import {Further} from './further';
 import {Intro} from './intro';
+import {Robot} from './robot';
 import {lang, languages, setLang, t} from './i18n';
 interface TeacherAccess {
   code: string;
@@ -19,9 +20,9 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
     : null;
 }
 
-@Component({selector:'app-root',imports:[Exercise,Intro,Further],template:`<header class="brand"><img src="/assets/cerf-veau.webp" [alt]="t('Un cerf et un veau')" width="72" height="72"><div><h1>{{t('Construisons un cerveau artificiel')}}</h1>{{solo?t('Mode solo'):t('10 équipes, une IA')}}</div>
+@Component({selector:'app-root',imports:[Exercise,Intro,Further,Robot],template:`<header class="brand"><img src="/assets/cerf-veau.webp" [alt]="t('Un cerf et un veau')" width="72" height="72"><div><h1>{{t('Construisons un cerveau artificiel')}}</h1>{{solo?t('Mode solo'):t('10 équipes, une IA')}}</div>
   <nav class="language-switch" [attr.aria-label]="t('Langue')">@for(language of languages;track language.code){<button type="button" [class.primary]="lang()===language.code" [attr.aria-pressed]="lang()===language.code" [attr.lang]="language.code" [title]="language.name" (click)="setLang(language.code)">{{language.label}}</button>}</nav></header><main>
-@if(further){<class-further/>}@else if(solo){
+@if(robot){<class-robot [code]="robot"/>}@else if(further){<class-further/>}@else if(solo){
   <nav class="solo-nav" [attr.aria-label]="t('Étapes du mode solo')">
     <a href="/">{{t('Accueil')}}</a>
     @if(!soloStep()){<a href="/?intro" target="_blank" rel="noopener">{{t('Introduction générale')}} ↗</a>}
@@ -91,6 +92,7 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
 @if(qr()&&!liveReview()){<section><button class="lock-class" (click)="lock()">{{t('Verrouiller')}}</button><p><a href="/?intro" target="_blank" rel="noopener">{{t('Introduction à projeter')}}</a></p><h2>{{t('Code : %1',code)}}</h2><img [src]="qr()" width="220" [alt]="t('QR code pour rejoindre la classe')"><p><a [href]="link">{{link}}</a></p>
   <button (click)="copyRecovery()"><span class="button-icon" aria-hidden="true">⧉</span>{{t('Copier le lien privé de reprise')}}</button>
   <p>{{t('Pour reprendre la classe sur un autre appareil, utilise ce lien privé et ton mot de passe. Partage le QR code avec les élèves.')}}</p>
+  <p>{{t('À partager avec les élèves après l’atelier, pour tester le robot de la classe (lecture seule) :')}} <a [href]="robotLink()" target="_blank" rel="noopener">{{robotLink()}}</a></p>
   @if(showRecovery()){<label>{{t('Lien privé de reprise')}} <input readonly [value]="recoveryLink()" (focus)="$any($event.target).select()"></label>}
   <p role="status">{{copyStatus()}}</p>
 </section>}
@@ -102,6 +104,7 @@ class App {
   readonly setLang=setLang;
   readonly further = new URLSearchParams(location.search).get("exercice")==="7";
   readonly solo = new URLSearchParams(location.search).has('solo');
+  readonly robot = new URLSearchParams(location.search).get('robot') ?? '';
   readonly titles=stepNames;
   readonly soloStep=signal(0);
   readonly visited=signal<number[]>([]);
@@ -132,7 +135,7 @@ class App {
   private readonly participantIds = new Map<string, string>();
 
   constructor() {
-    if (this.further || this.solo || this.intro || this.previewPhase) return;
+    if (this.robot || this.further || this.solo || this.intro || this.previewPhase) return;
     if (!this.teacher) {
       this.restoreStudentSelection();
       return;
@@ -219,6 +222,8 @@ class App {
       await fetch(`/api/classes/${session.code}/lock`,{method:'POST',headers:{Authorization:'Bearer '+session.token},keepalive:true});
     }catch{this.error.set(t('Écran verrouillé. La fermeture de la session sur le serveur n’a pas pu être confirmée.'));}
   }
+
+  robotLink() { return new URL('/?robot=' + this.code, location.origin).href; }
 
   recoveryLink() {
     const session = this.saved();

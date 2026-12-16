@@ -3,7 +3,8 @@
 
 Every illustration is inline SVG (no external image), so the HTML and the PDF
 printed from it never show a broken image.
-  python3 tools/make_fiche.py
+  python3 tools/make_fiche.py [CLASS_CODE]
+  (with a class code, the QR code opens that class robot, read only)
   google-chrome --headless=new --no-pdf-header-footer \
     --print-to-pdf=docs/fiche/fiche-eleves.pdf docs/fiche/fiche-eleves.html
 """
@@ -11,7 +12,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'docs/fiche/fiche-eleves.html'
-QR = (ROOT / 'docs/fiche/qr-solo.svg').read_text().split('?>', 1)[-1].strip()
+import io, sys
+import qrcode, qrcode.image.svg
+
+CLASS = sys.argv[1] if len(sys.argv) > 1 else ''
+QR_URL = f'cerveau.valuya.be/?robot={CLASS}' if CLASS else 'cerveau.valuya.be/?solo'
+_buffer = io.BytesIO()
+qrcode.make('https://' + QR_URL, image_factory=qrcode.image.svg.SvgPathImage, border=1).save(_buffer)
+QR = _buffer.getvalue().decode().split('?>', 1)[-1].strip()
 
 INK, GREEN, DARK, RED, LIGHT, GREY = '#183f48', '#24c08a', '#126557', '#c0392b', '#e6eeeb', '#7a9396'
 FEATURES = ['Des poils', 'Des plumes', 'Aboie', 'Miaule', 'Moustaches']
@@ -251,6 +259,10 @@ def step_html(i, title, ill, how, ex):
             f'{lines}<p class="ex">{"<br>".join(ex)}</p></div></div>')
 
 
+HOME = ('<p>Teste le robot de ta classe :<br><b>cerveau.valuya.be/<wbr>?robot=' + CLASS + '</b></p><p>Tout l’atelier : <b>cerveau.valuya.be/<wbr>?solo</b></p>'
+        if CLASS else '<p>Refais l’atelier en mode solo :<br><b style="white-space:nowrap">cerveau.valuya.be/?solo</b></p>')
+
+
 def main():
     steps = [step_html(i + 1, *s) for i, s in enumerate(STEPS)]
     html = f'''<!DOCTYPE html>
@@ -299,7 +311,7 @@ def main():
 <dt>Neurone</dt><dd>il multiplie, il additionne, il décide</dd>
 <dt>Score</dt><dd>le total ; le plus grand gagne</dd>
 <dt>Entraînement</dt><dd>corriger les poids avec des exemples</dd></dl></div>
-<div class="box qrbox"><h2>À la maison</h2>{QR}<p>Refais l’atelier en mode solo :<br><b style="white-space:nowrap">cerveau.valuya.be/?solo</b></p></div>
+<div class="box qrbox"><h2>À la maison</h2>{QR}{HOME}</div>
 </div>
 </body></html>'''
     head, body = html.split('<body>', 1)
