@@ -150,7 +150,7 @@ def step5():
     t0 = total(DIGIT_0)
     b += text(166, 116, f'= {sign(t0)}', 13, RED, weight='bold') + text(166, 132, '« Non »', 10.5, RED, weight='bold')
     b += text(166, 82, 'cases noires × poids', 8.5, GREY)
-    return svg(260, 158, b)
+    return svg(310, 158, b)
 
 
 # 6 · Le cerveau collectif: ten neurons, one score each.
@@ -194,24 +194,33 @@ STEPS = [
 CSS = f'''
 @page{{size:A4;margin:11mm 13mm}}
 *{{box-sizing:border-box}}
-body{{font-family:"Atkinson Hyperlegible","Nunito","Segoe UI",Arial,sans-serif;color:{INK};font-size:11pt;line-height:1.36;margin:0}}
+body{{font-family:"Atkinson Hyperlegible","Nunito","Segoe UI",Arial,sans-serif;color:{INK};font-size:10.6pt;line-height:1.32;margin:0}}
 h1{{font-size:22pt;margin:0;color:{DARK};line-height:1.1}}
 h2{{font-size:12.5pt;margin:0 0 .25em;color:{DARK}}}
 p{{margin:.2em 0}}
 header{{border-bottom:3px solid {GREEN};padding-bottom:.3em;margin-bottom:.5em}}
 header small{{color:#4b6b70}}
 .name{{border-bottom:1px dotted #4b6b70;display:inline-block}}
-.step{{display:grid;grid-template-columns:92mm 1fr;gap:4mm;align-items:center;border:1.5px solid #cfe3de;border-radius:3mm;padding:2.5mm 3mm;margin-bottom:3mm;background:#f8fcfb;break-inside:avoid}}
+.step{{display:grid;grid-template-columns:84mm 1fr;gap:4mm;align-items:center;border:1.5px solid #cfe3de;border-radius:3mm;padding:1.8mm 3mm;margin-bottom:2.2mm;background:#f8fcfb;break-inside:avoid}}
 .step svg{{width:100%;height:auto;display:block}}
 .n{{display:inline-block;width:6.4mm;height:6.4mm;border-radius:50%;background:{DARK};color:white;text-align:center;line-height:6.4mm;font-size:10pt;margin-right:1.5mm}}
-.ex{{color:#35585e;font-size:10.2pt;border-left:3px solid {GREEN};padding-left:2mm;margin-top:.35em}}
+.ex{{color:#35585e;font-size:9.8pt;border-left:3px solid {GREEN};padding-left:2mm;margin-top:.35em}}
 .box{{border:2px solid {GREEN};border-radius:3mm;padding:2.3mm 3.5mm;break-inside:avoid}}
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:1mm}}
 .formula{{text-align:center;font-size:12.5pt;font-weight:bold;color:{DARK};background:#fff6e0;border-radius:2mm;padding:1.6mm;margin:.4em 0}}
-dl{{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.4mm 2.5mm;font-size:10.4pt}}
+dl{{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.3mm 2mm;font-size:9.8pt}}
 dt{{font-weight:bold}}dd{{margin:0}}
 ul{{margin:.2em 0;padding-left:1.1em}}li{{margin:.15em 0}}
 .qr{{display:flex;gap:3mm;align-items:center}}.qr svg{{width:28mm;height:28mm;flex:none}}
+.ex-table{{border-collapse:collapse;width:100%;font-size:10.4pt;margin:.3em 0}}
+.ex-table th,.ex-table td{{border:1px solid #b9d3cd;padding:.7mm 1.5mm;text-align:center}}
+.ex-table th{{background:#e6f2ef}}.ex-table td:first-child,.ex-table th:first-child{{text-align:left}}
+.blank{{display:inline-block;min-width:11mm;border-bottom:1.3px solid #183f48;height:4.5mm}}
+.answers{{transform:rotate(180deg);font-size:8.6pt;color:#4b6b70;text-align:center;margin-top:1.2mm}}
+.bottom{{display:grid;grid-template-columns:1fr 1.25fr .6fr;gap:3mm}}
+.qrbox svg{{width:100%;height:auto;max-width:30mm;display:block;margin:1mm auto}}
+.qrbox p{{font-size:9.6pt;text-align:center}}
+.three{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm;font-size:10.2pt}}
 .pb{{page-break-before:always}}
 footer{{margin-top:2mm;font-size:8.5pt;color:#4b6b70;text-align:center}}
 '''
@@ -233,13 +242,34 @@ def main():
 <p>Un cerveau artificiel ne voit pas et ne comprend pas : il <b>multiplie, additionne et compare des nombres</b>. Il apprend en <b>corrigeant ses poids</b> quand il se trompe. Voici comment, en six idées.</p>
 {''.join(steps[:3])}
 <div class="formula">entrées × poids → on additionne → on compare au seuil → réponse</div>
+
+<div class="box" style="margin-top:3mm"><h2>À toi de calculer !</h2>
+<p>Avec les poids du neurone « Chat » de l’étape 2 (seuil 3), calcule le total de chaque animal. Le robot dit-il « Chat » ?</p>
+<table class="ex-table">
+<tr><th>Animal</th><th>Poils<br>+1</th><th>Plumes<br>−2</th><th>Aboie<br>−2</th><th>Miaule<br>+2</th><th>Moustaches<br>+1</th><th>Total</th><th>« Chat » ?</th></tr>
+<tr><td>Lapin</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>Oiseau</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+<tr><td>Chat qui ne miaule pas</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td><span class="blank"></span></td><td><span class="blank"></span></td></tr>
+</table>
+<p>Le lapin et le chat qui ne miaule pas ont le même total. Pourquoi ? Quelle question ajouterais-tu pour les séparer ?</p>
+<p class="answers">Réponses : lapin 2, oiseau −2, chat qui ne miaule pas 2 : trois fois « Pas chat ». Le chat est raté car il a les mêmes entrées que le lapin. Une question comme « Longues oreilles ? » les sépare.</p>
+</div>
+
 <div class="pb"></div>
 {''.join(steps[3:])}
-<div class="two">
+
+<div class="box" style="margin:0 0 3mm"><h2>Et les vraies IA ?</h2>
+<p><b>Même recette</b> (entrées × poids, le plus grand score gagne), mais en beaucoup plus grand :</p>
+<div class="three">
+<p><b>Des millions de neurones</b> en couches : les premières repèrent un trait ou une boucle, les suivantes combinent (un 6, un visage).</p>
+<p><b>Des milliards de poids</b>, que l’ordinateur corrige lui-même un peu à chaque erreur, comme à l’étape 3.</p>
+<p><b>Des millions d’exemples</b> (photos, voix, textes changés en nombres). Mal choisis, l’IA apprend mal.</p>
+</div></div>
+<div class="bottom">
 <div class="box"><h2>À retenir</h2><ul>
 <li><b>Une IA calcule, elle ne comprend pas.</b> Elle ne connaît que ses entrées.</li>
 <li><b>Les poids sont son savoir.</b> Apprendre, c’est changer les poids.</li>
-<li><b>Elle apprend avec des exemples</b> dont on connaît la réponse, des bons et des mauvais.</li>
+<li><b>Elle apprend avec des exemples</b>, bons et mauvais.</li>
 <li><b>Elle peut se tromper</b> sur ce qu’elle n’a jamais vu.</li></ul></div>
 <div class="box"><h2>Les mots clés</h2><dl>
 <dt>Entrée</dt><dd>une information en nombre (0 ou 1)</dd>
@@ -247,8 +277,8 @@ def main():
 <dt>Seuil</dt><dd>le total à atteindre pour dire « Oui »</dd>
 <dt>Neurone</dt><dd>entrées × poids, additionnés</dd>
 <dt>Score</dt><dd>le total ; le plus grand gagne</dd>
-<dt>Entraînement</dt><dd>corriger les poids avec des exemples</dd></dl>
-<div class="qr" style="margin-top:2mm">{QR}<p>À refaire à la maison :<br><b style="white-space:nowrap">cerveau.valuya.be/?solo</b></p></div></div>
+<dt>Entraînement</dt><dd>corriger les poids avec des exemples</dd></dl></div>
+<div class="box qrbox"><h2>À la maison</h2>{QR}<p>Refais l’atelier en mode solo :<br><b style="white-space:nowrap">cerveau.valuya.be/?solo</b></p></div>
 </div>
 <footer>Atelier « Construisons un cerveau artificiel » · cerveau.valuya.be</footer>
 </body></html>'''
