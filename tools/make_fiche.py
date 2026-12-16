@@ -172,23 +172,41 @@ def step6():
 
 STEPS = [
     ('Les yeux du robot', step1(),
-     'Le robot ne voit pas l’image. Il reçoit des <b>réponses à des questions</b>, et chaque réponse devient un nombre : <b>Oui = 1, Non = 0</b>. Ces nombres sont les <b>entrées</b>.',
-     'Tout ce qui n’est pas dans les entrées (la couleur, la taille…), le robot l’ignore.'),
+     ['Le robot ne voit pas l’image.',
+      'Il reçoit des <b>réponses à des questions</b>.',
+      'Chaque réponse devient un nombre :<br><b>Oui = 1</b>, <b>Non = 0</b>.',
+      'Ces nombres sont les <b>entrées</b>.'],
+     ['Le reste (couleur, taille…), il l’ignore.']),
     ('Un neurone qui décide', step2(),
-     'Chaque entrée a un <b>poids</b> : des points en plus (vert) ou en moins (rouge). Le neurone fait <b>entrée × poids</b> pour chaque ligne et additionne. Si le total atteint le <b>seuil</b>, il dit « Oui ».',
-     'Chat : 1 + 0 + 0 + 2 + 1 = <b>4</b>, donc « Chat ».<br>Chien : 1 + 0 − 2 + 0 + 1 = <b>0</b>, donc « Pas chat ».'),
+     ['Chaque entrée a un <b>poids</b> : des points en plus (vert) ou en moins (rouge).',
+      'Le neurone additionne les points.',
+      'Total ≥ <b>seuil</b> ? Il dit « Oui ».'],
+     ['Chat : 1 + 0 + 0 + 2 + 1 = <b>4</b> → « Chat »',
+      'Chien : 1 + 0 − 2 + 0 + 1 = <b>0</b> → « Pas chat »']),
     ('Apprendre de ses erreurs', step3(),
-     'Ici tous les poids valent +1 et le seuil est 3. Le chien obtient 3 : le robot dit « Chat ». Faux ! On <b>baisse de 1 les poids des entrées allumées</b> (celles qui valent 1). Les entrées à 0 n’ont rien ajouté : on n’y touche pas.',
-     'Les poids sont <b>partagés</b> par tous les animaux : corriger pour le chien peut faire rater le chat. Il faut beaucoup d’exemples et de petites corrections.'),
+     ['Au départ, tous les poids valent +1. Seuil : 3.',
+      'Le chien obtient 3 : le robot dit « Chat ». <b>Faux !</b>',
+      'On <b>baisse de 1</b> les poids des entrées allumées.',
+      'Les entrées à 0 n’ont rien ajouté : on n’y touche pas.'],
+     ['Les poids sont <b>partagés</b> : maintenant, c’est le chat qui est raté.',
+      'Il faut beaucoup d’exemples et de petites corrections.']),
     ('Plusieurs neurones', step4(),
-     'Un neurone par réponse possible, chacun avec <b>ses propres poids</b>. Ils reçoivent les mêmes entrées et calculent chacun un score. <b>Le plus grand score gagne.</b>',
-     'Pour ce chat : Chat +4, Lapin 0, Chien −1, Oiseau −4.'),
+     ['Un neurone par réponse, chacun avec <b>ses propres poids</b>.',
+      'Tous reçoivent les mêmes entrées.',
+      '<b>Le plus grand score gagne.</b>'],
+     ['Chat +4 · Lapin 0 · Chien −1 · Oiseau −4']),
     ('Apprendre à lire', step5(),
-     'Un dessin est une grille de cases : noire = 1, blanche = 0. <b>Chaque case est une entrée</b> avec son poids. Le neurone « 1 » a appris : la colonne du milieu vaut +2, les autres cases −1.',
-     'Le 1 allume 5 cases à +2 et une case à −1 : <b>+9</b>. Le 0 allume surtout des cases à −1 : <b>−6</b>.'),
+     ['Un dessin est une grille de cases :<br>noire = 1, blanche = 0.',
+      '<b>Chaque case est une entrée</b>, avec son poids.',
+      'Neurone « 1 » : colonne du milieu +2,<br>autres cases −1.'],
+     ['Le 1 : 5 cases à +2, 1 case à −1 → <b>+9</b>, « Oui »',
+      'Le 0 : 2 cases à +2, 10 cases à −1 → <b>−6</b>, « Non »']),
     ('Le cerveau collectif', step6(),
-     'Dix neurones, un par chiffre, chacun avec sa grille de poids. Le dessin passe dans les dix. <b>Le chiffre du plus grand score est la réponse.</b>',
-     'Un 3 ressemble un peu à un 8 : si l’écriture est nouvelle, le 8 peut gagner. C’est pour cela qu’une IA peut se tromper.'),
+     ['Dix neurones, un par chiffre.',
+      'Le dessin passe dans les dix.',
+      '<b>Le plus grand score donne la réponse.</b>'],
+     ['Un 3 ressemble un peu à un 8.',
+      'Avec une écriture nouvelle, le 8 peut gagner : l’IA se trompe.']),
 ]
 
 CSS = f'''
@@ -198,6 +216,7 @@ body{{font-family:"Atkinson Hyperlegible","Nunito","Segoe UI",Arial,sans-serif;c
 h1{{font-size:22pt;margin:0;color:{DARK};line-height:1.1}}
 h2{{font-size:12.5pt;margin:0 0 .25em;color:{DARK}}}
 p{{margin:.2em 0}}
+.step p{{margin:.3em 0}}
 header{{border-bottom:3px solid {GREEN};padding-bottom:.3em;margin-bottom:.5em}}
 header small{{color:#4b6b70}}
 .name{{border-bottom:1px dotted #4b6b70;display:inline-block}}
@@ -227,8 +246,9 @@ footer{{margin-top:2mm;font-size:8.5pt;color:#4b6b70;text-align:center}}
 
 
 def step_html(i, title, ill, how, ex):
+    lines = ''.join(f'<p>{x}</p>' for x in how)
     return (f'<div class="step"><div>{ill}</div><div><h2><span class="n">{i}</span>{title}</h2>'
-            f'<p>{how}</p><p class="ex">{ex}</p></div></div>')
+            f'{lines}<p class="ex">{"<br>".join(ex)}</p></div></div>')
 
 
 def main():
