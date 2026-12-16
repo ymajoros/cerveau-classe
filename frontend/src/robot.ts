@@ -1,6 +1,6 @@
 import {Component, computed, input, signal} from '@angular/core';
 import {PixelGrid} from './grid';
-import {t} from './i18n';
+import {lang, t} from './i18n';
 
 interface Neuron {group: number; weights: number[]; bias: number}
 interface Drawing {digit: number; pixels: number[]}
@@ -17,13 +17,14 @@ const blank = () => Array<number>(64).fill(0);
   selector: 'class-robot',
   imports: [PixelGrid],
   template: `
-  <p class="home-links"><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a>
+  <p class="home-links robot-solo"><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a>
     <small>{{t('Refais tout l’atelier, étape par étape.')}}</small></p>
   @if(error()){<section><p class="bad">{{error()}}</p></section>}
   @else if(!loaded()){<section><p>{{t('Chargement du robot…')}}</p></section>}
   @else{
   <section>
     <h2>{{t('Le robot de la classe %1',name()||code())}}</h2>
+    <p><strong>{{date()?t('Voici le robot que vous avez imaginé en classe le %1.',date()):t('Voici le robot que vous avez imaginé en classe.')}}</strong></p>
     <p>{{t('Dessine un chiffre et regarde ce que le robot répond. Tu peux tout essayer : rien n’est enregistré, le robot de la classe ne change pas.')}}</p>
     @if(!neurons().length){<p class="bad">{{t('Ce robot n’a encore aucun neurone entraîné.')}}</p>}
     <div class="robot-layout">
@@ -125,6 +126,8 @@ const blank = () => Array<number>(64).fill(0);
     .robot-scores .winner button{background:#176b63;color:white}
     .robot-scores .chosen button{outline:3px solid #ec8b00}
     .robot-points{font-weight:bold}
+    .robot-solo{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+    .robot-solo small{margin:0}
     .unsure{font-size:.7em;color:#b45f06;margin-left:.4em}
     .robot-fix{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
     fieldset{border:1px solid #dedfd6;border-radius:12px;margin:10px 0}
@@ -142,6 +145,8 @@ export class Robot {
   neurons = signal<Neuron[]>([]);
   gallery = signal<Drawing[]>([]);
   name = signal('');
+  created = signal<number | null>(null);
+  date = computed(() => { const c = this.created(); return c ? new Intl.DateTimeFormat(lang(), {day: '2-digit', month: '2-digit', year: 'numeric'}).format(new Date(c * 1000)) : ''; });
   loaded = signal(false);
   error = signal('');
   pixels = signal(blank());
@@ -190,6 +195,7 @@ export class Robot {
       this.neurons.set(data.neurons);
       this.gallery.set(data.gallery);
       this.name.set(data.name ?? '');
+      this.created.set(data.created ?? null);
       this.loaded.set(true);
     } catch {
       this.error.set(t('Classe introuvable. Vérifie le code dans le lien.'));

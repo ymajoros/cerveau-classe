@@ -150,6 +150,9 @@ struct Room {
     // Optional class name chosen by the facilitator, e.g. "P5A GBX".
     #[serde(default)]
     name: Option<String>,
+    // When the class was created (Unix seconds): the date of the workshop.
+    #[serde(default)]
+    created: Option<u64>,
 }
 type FileStamp = (u64, u64, Option<SystemTime>);
 fn file_stamp(path: &std::path::Path) -> Option<FileStamp> {
@@ -424,6 +427,7 @@ async fn create(State(s): State<Store>, Json(data): Json<V>) -> ResultJson {
         participants: HashMap::new(),
         samples: vec![],
         name: None,
+        created: Some(unix_now()),
     };
     let session = room.issue_session();
     s.save(&code, &mut room)?;
@@ -468,7 +472,7 @@ async fn robot(State(s): State<Store>, Path(code): Path<String>) -> ResultJson {
         .into_iter()
         .map(|(digit, pixels)| json!({"digit": digit, "pixels": pixels}))
         .collect();
-    Ok(Json(json!({"name": r.name, "neurons": neurons, "gallery": gallery})))
+    Ok(Json(json!({"name": r.name, "created": r.created, "neurons": neurons, "gallery": gallery})))
 }
 fn bearer(headers: &HeaderMap) -> Option<&str> {
     headers
@@ -1333,6 +1337,7 @@ mod tests {
         name(created["session"].clone()).await.unwrap();
         let Json(view) = robot(State(store), Path(code)).await.unwrap();
         assert_eq!(view["name"], "P5A GBX");
+        assert!(view["created"].as_u64().is_some_and(|created| created > 1_700_000_000));
     }
     #[tokio::test]
     async fn two_servers_share_the_volume() {

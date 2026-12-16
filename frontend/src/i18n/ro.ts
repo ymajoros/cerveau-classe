@@ -636,4 +636,6 @@ export const ro: Record<string, string> = {
   'Neurone %1 : %2 → %3 points. Neurone %4 : %5 → %6 points.': 'Neuronul %1: %2 → %3 puncte. Neuronul %4: %5 → %6 puncte.',
   'Indice : on baisse le neurone qui a gagné à tort (−1) et on monte celui qui aurait dû gagner (+1).': 'Indiciu: scazi neuronul care a câștigat greșit (−1) și crești neuronul care trebuia să câștige (+1).',
   '(pas sûr)': '(nu e sigur)',
+  'Voici le robot que vous avez imaginé en classe le %1.': 'Acesta este robotul pe care l-ați imaginat în clasă pe %1.',
+  'Voici le robot que vous avez imaginé en classe.': 'Acesta este robotul pe care l-ați imaginat în clasă.',
 };

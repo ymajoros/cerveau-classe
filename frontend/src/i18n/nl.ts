@@ -636,4 +636,6 @@ export const nl: Record<string, string> = {
   'Neurone %1 : %2 → %3 points. Neurone %4 : %5 → %6 points.': 'Neuron %1: %2 → %3 punten. Neuron %4: %5 → %6 punten.',
   'Indice : on baisse le neurone qui a gagné à tort (−1) et on monte celui qui aurait dû gagner (+1).': 'Tip: verlaag het neuron dat ten onrechte won (−1) en verhoog het neuron dat had moeten winnen (+1).',
   '(pas sûr)': '(niet zeker)',
+  'Voici le robot que vous avez imaginé en classe le %1.': 'Dit is de robot die jullie op %1 in de klas hebben bedacht.',
+  'Voici le robot que vous avez imaginé en classe.': 'Dit is de robot die jullie in de klas hebben bedacht.',
 };
