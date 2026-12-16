@@ -17,6 +17,8 @@ const blank = () => Array<number>(64).fill(0);
   selector: 'class-robot',
   imports: [PixelGrid],
   template: `
+  <p class="home-links"><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a>
+    <small>{{t('Refais tout l’atelier, étape par étape.')}}</small></p>
   @if(error()){<section><p class="bad">{{error()}}</p></section>}
   @else if(!loaded()){<section><p>{{t('Chargement du robot…')}}</p></section>}
   @else{
@@ -35,7 +37,7 @@ const blank = () => Array<number>(64).fill(0);
       </div>
       <div class="robot-answer">
         @if(drawn()&&ranking().length){
-          <p class="robot-guess">🤖 {{t('Réponse du robot :')}} <strong>{{ranking()[0].g}}</strong></p>
+          <p class="robot-guess">🤖 {{t('Réponse du robot :')}} <strong>{{ranking()[0].g}}</strong>@if(ranking()[0].s<=0){ <span class="unsure">{{t('(pas sûr)')}}</span>}</p>
           <ol class="robot-scores">
             @for(s of ranking();track s.g){
               <li [class.winner]="$first" [class.chosen]="s.g===selected()">
@@ -111,8 +113,6 @@ const blank = () => Array<number>(64).fill(0);
     }@else{<p>{{t('La galerie est vide.')}}</p>}
   </section>
   }
-  <p class="home-links"><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a>
-    <small>{{t('Refais tout l’atelier, étape par étape.')}}</small></p>
   `,
   styles: [`
     .robot-layout{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
@@ -125,6 +125,7 @@ const blank = () => Array<number>(64).fill(0);
     .robot-scores .winner button{background:#176b63;color:white}
     .robot-scores .chosen button{outline:3px solid #ec8b00}
     .robot-points{font-weight:bold}
+    .unsure{font-size:.7em;color:#b45f06;margin-left:.4em}
     .robot-fix{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
     fieldset{border:1px solid #dedfd6;border-radius:12px;margin:10px 0}
     .robot-gallery{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
