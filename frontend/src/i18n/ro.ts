@@ -638,4 +638,12 @@ export const ro: Record<string, string> = {
   '(pas sûr)': '(nu e sigur)',
   'Voici le robot que vous avez imaginé en classe le %1.': 'Acesta este robotul pe care l-ați imaginat în clasă pe %1.',
   'Voici le robot que vous avez imaginé en classe.': 'Acesta este robotul pe care l-ați imaginat în clasă.',
+  'Récapitulatif de l’atelier': 'Rezumatul atelierului',
+  'Récapitulatif': 'Rezumat',
+  'Tout ce qu’il faut pour revoir l’atelier « Construisons un cerveau artificiel » : l’introduction avec la balance, la fiche à lire en ligne et la fiche à imprimer.': 'Tot ce trebuie pentru a revedea atelierul „Să construim un creier artificial”: introducerea cu balanța, fișa de citit online și fișa de tipărit.',
+  'L’introduction : la balance': 'Introducerea: balanța',
+  'La fiche': 'Fișa',
+  'Télécharger la fiche (PDF)': 'Descarcă fișa (PDF)',
+  'La fiche existe en français.': 'Fișa există în franceză.',
+  'Ouvrir dans un nouvel onglet': 'Deschide într-o filă nouă',
 };

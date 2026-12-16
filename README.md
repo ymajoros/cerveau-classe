@@ -22,6 +22,7 @@ Une musique de suspense, synthétisée dans le navigateur, précède la révéla
 réponse du robot. Le bouton « Musique » la coupe.
 
 - Robot d’une classe en lecture seule : `https://cerveau.valuya.be/?robot=CODE` — dessiner un chiffre, voir la réponse et les poids, essayer une correction +1/0/−1 sans rien enregistrer, parcourir la galerie. Le lien est affiché sur le tableau de bord ; à l’accueil, « Tester le robot » l’ouvre avec le code de classe saisi.
+- Récapitulatif public : `https://cerveau.valuya.be/?recap` — l’introduction avec la balance, la fiche élève en page web (`/fiche/fiche-eleves.html`) et en PDF (`/fiche/fiche-eleves.pdf`). Liens depuis l’accueil, le mode solo et la page robot. La copie publique se régénère avec `python3 tools/make_fiche.py --out frontend/src/assets/fiche/fiche-eleves.html`, puis le PDF avec Chrome headless.
 
 - [Mode solo](https://cerveau.valuya.be/?solo) — les six étapes sont accessibles à tout moment. Les essais restent en mémoire dans la page.
 
@@ -37,8 +38,8 @@ pour activer la persistance.
 ## Build et lancement local
 
 ```sh
-docker build -t cerveau-classe:0.1.94 .
-docker run --rm -p 8080:8080 cerveau-classe:0.1.94
+docker build -t cerveau-classe:0.1.95 .
+docker run --rm -p 8080:8080 cerveau-classe:0.1.95
 ```
 
 Le build exécute les tests Rust et compile Angular en mode production.
@@ -65,11 +66,11 @@ Importer quand même l’image sur le nœud avant `helm upgrade`.
 
 ```sh
 K3S_SSH=root@159.69.83.141
-docker save cerveau-classe:0.1.94 | gzip -1 > cerveau-0.1.94.tar.gz
-scp cerveau-0.1.94.tar.gz "$K3S_SSH":/tmp/
-ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.94.tar.gz > /tmp/cerveau-0.1.94.tar &&
-  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.94.tar &&
-  k3s ctr images ls -q | grep cerveau-classe:0.1.94'
+docker save cerveau-classe:0.1.95 | gzip -1 > cerveau-0.1.95.tar.gz
+scp cerveau-0.1.95.tar.gz "$K3S_SSH":/tmp/
+ssh "$K3S_SSH" 'gzip -dc /tmp/cerveau-0.1.95.tar.gz > /tmp/cerveau-0.1.95.tar &&
+  k3s ctr images import --local --no-unpack /tmp/cerveau-0.1.95.tar &&
+  k3s ctr images ls -q | grep cerveau-classe:0.1.95'
 helm --kube-context k3s-vm upgrade --install cerveau-classe deploy/chart \
   --namespace cerveau-classe --create-namespace --wait
 ```

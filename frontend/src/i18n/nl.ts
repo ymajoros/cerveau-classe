@@ -638,4 +638,12 @@ export const nl: Record<string, string> = {
   '(pas sûr)': '(niet zeker)',
   'Voici le robot que vous avez imaginé en classe le %1.': 'Dit is de robot die jullie op %1 in de klas hebben bedacht.',
   'Voici le robot que vous avez imaginé en classe.': 'Dit is de robot die jullie in de klas hebben bedacht.',
+  'Récapitulatif de l’atelier': 'Overzicht van de workshop',
+  'Récapitulatif': 'Overzicht',
+  'Tout ce qu’il faut pour revoir l’atelier « Construisons un cerveau artificiel » : l’introduction avec la balance, la fiche à lire en ligne et la fiche à imprimer.': 'Alles om de workshop „Laten we een kunstmatig brein bouwen” te herhalen: de inleiding met de weegschaal, het blad om online te lezen en het blad om af te drukken.',
+  'L’introduction : la balance': 'De inleiding: de weegschaal',
+  'La fiche': 'Het blad',
+  'Télécharger la fiche (PDF)': 'Het blad downloaden (pdf)',
+  'La fiche existe en français.': 'Het blad bestaat in het Frans.',
+  'Ouvrir dans un nouvel onglet': 'Openen in een nieuw tabblad',
 };

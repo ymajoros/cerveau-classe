@@ -3,7 +3,9 @@
 
 Every illustration is inline SVG (no external image), so the HTML and the PDF
 printed from it never show a broken image.
-  python3 tools/make_fiche.py [CLASS_CODE]
+  python3 tools/make_fiche.py [CLASS_CODE] [--out FILE.html]
+  Public copy served at /fiche/ (generic, QR code to solo mode):
+    python3 tools/make_fiche.py --out frontend/src/assets/fiche/fiche-eleves.html
   (with a class code, the QR code opens that class robot, read only)
   google-chrome --headless=new --no-pdf-header-footer \
     --print-to-pdf=docs/fiche/fiche-eleves.pdf docs/fiche/fiche-eleves.html
@@ -11,11 +13,18 @@ printed from it never show a broken image.
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'docs/fiche/fiche-eleves.html'
+
 import io, sys
 import qrcode, qrcode.image.svg
 
-CLASS = sys.argv[1] if len(sys.argv) > 1 else ''
+# Arguments: [CLASS_CODE] [--out FILE.html]
+_args = sys.argv[1:]
+OUT = ROOT / 'docs/fiche/fiche-eleves.html'
+if '--out' in _args:
+    i = _args.index('--out')
+    OUT = Path(_args[i + 1]).resolve()
+    del _args[i:i + 2]
+CLASS = _args[0] if _args else ''
 QR_URL = f'cerveau.valuya.be/?robot={CLASS}' if CLASS else 'cerveau.valuya.be/?solo'
 _buffer = io.BytesIO()
 qrcode.make('https://' + QR_URL, image_factory=qrcode.image.svg.SvgPathImage, border=1).save(_buffer)
@@ -219,6 +228,19 @@ STEPS = [
 
 CSS = f'''
 @page{{size:A4;margin:11mm 13mm}}
+@media screen{{
+  html{{background:#f4f3ed}}
+  body{{max-width:200mm;margin:0 auto;padding:6mm;background:white}}
+  .print-only{{display:none}}
+}}
+@media screen and (max-width:720px){{
+  body{{padding:3mm;font-size:12pt}}
+  .step,.two,.three,.bottom{{grid-template-columns:1fr !important}}
+  .step svg{{max-height:none;width:100%;height:auto}}
+  .ex-table{{display:block;overflow-x:auto}}
+  dl{{font-size:11pt}}
+  .ex-table{{font-size:9pt}}
+}}
 *{{box-sizing:border-box}}
 body{{font-family:"Atkinson Hyperlegible","Nunito","Segoe UI",Arial,sans-serif;color:{INK};font-size:10.6pt;line-height:1.32;margin:0}}
 h1{{font-size:22pt;margin:0;color:{DARK};line-height:1.1}}
@@ -266,11 +288,11 @@ HOME = ('<p>Teste le robot de ta classe :<br><b>cerveau.valuya.be/<wbr>?robot=' 
 def main():
     steps = [step_html(i + 1, *s) for i, s in enumerate(STEPS)]
     html = f'''<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Construisons un cerveau artificiel · Comment ça marche</title>
 <style>{CSS}</style></head><body>
 <header><small>Atelier · décembre 2026</small><h1>Comment marche un cerveau artificiel ?</h1>
-<p style="margin-top:.3em">Prénom : <span class="name" style="min-width:55mm">&nbsp;</span> &nbsp; Équipe : <span class="name" style="min-width:70mm">&nbsp;</span></p></header>
+<p class="print-only" style="margin-top:.3em">Prénom : <span class="name" style="min-width:55mm">&nbsp;</span> &nbsp; Équipe : <span class="name" style="min-width:70mm">&nbsp;</span></p></header>
 <p>Un cerveau artificiel ne voit pas et ne comprend pas : il <b>multiplie, additionne et compare des nombres</b>. Il apprend en <b>corrigeant ses poids</b> quand il se trompe. Voici comment, en six idées.</p>
 {''.join(steps[:3])}
 <div class="formula">entrées × poids → on additionne → on compare au seuil → réponse</div>

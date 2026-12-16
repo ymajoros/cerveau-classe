@@ -5,6 +5,7 @@ import {Exercise,Session,stepNames,liveReview} from './exercise';
 import {Further} from './further';
 import {Intro} from './intro';
 import {Robot} from './robot';
+import {Recap} from './recap';
 import {lang, languages, setLang, t} from './i18n';
 interface TeacherAccess {
   code: string;
@@ -20,11 +21,12 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
     : null;
 }
 
-@Component({selector:'app-root',imports:[Exercise,Intro,Further,Robot],template:`<header class="brand"><img src="/assets/cerf-veau.webp" [alt]="t('Un cerf et un veau')" width="72" height="72"><div><h1>{{t('Construisons un cerveau artificiel')}}</h1>{{solo?t('Mode solo'):t('10 équipes, une IA')}}</div>
+@Component({selector:'app-root',imports:[Exercise,Intro,Further,Robot,Recap],template:`<header class="brand"><img src="/assets/cerf-veau.webp" [alt]="t('Un cerf et un veau')" width="72" height="72"><div><h1>{{t('Construisons un cerveau artificiel')}}</h1>{{solo?t('Mode solo'):t('10 équipes, une IA')}}</div>
   <nav class="language-switch" [attr.aria-label]="t('Langue')">@for(language of languages;track language.code){<button type="button" [class.primary]="lang()===language.code" [attr.aria-pressed]="lang()===language.code" [attr.lang]="language.code" [title]="language.name" (click)="setLang(language.code)">{{language.label}}</button>}</nav></header><main>
-@if(robot){<class-robot [code]="robot"/>}@else if(further){<class-further/>}@else if(solo){
+@if(recap){<class-recap/>}@else if(robot){<class-robot [code]="robot"/>}@else if(further){<class-further/>}@else if(solo){
   <nav class="solo-nav" [attr.aria-label]="t('Étapes du mode solo')">
     <a href="/">{{t('Accueil')}}</a>
+    <a href="/?recap">{{t('Récapitulatif')}}</a>
     @if(!soloStep()){<a href="/?intro" target="_blank" rel="noopener">{{t('Introduction générale')}} ↗</a>}
     <label>{{t('Étape')}}
       <select [value]="soloStep()" (change)="chooseStep(+$any($event.target).value)">
@@ -37,7 +39,7 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
     <section><h2>{{t('Jouer en solo')}}</h2><p>{{t('Choisis une étape. Tu peux en changer à tout moment. Tes essais restent dans cet onglet jusqu’à ce que tu actualises ou quittes la page.')}}</p>
     <div class="solo-choices">@for(title of titles;track title){
       <button (click)="chooseStep($index+1)">{{$index+1}} · {{t(title)}}</button>
-    }</div><p><a href="/?exercice=7" target="_blank" rel="noopener">7 · {{t('Pour aller plus loin (facultatif)')}} ↗</a></p></section>
+    }</div><p><a href="/?exercice=7" target="_blank" rel="noopener">7 · {{t('Pour aller plus loin (facultatif)')}} ↗</a></p><p><a href="/?recap">📄 {{t('Récapitulatif de l’atelier')}}</a> · <a href="/fiche/fiche-eleves.pdf" download="cerveau-artificiel-fiche.pdf">⬇ {{t('Télécharger la fiche (PDF)')}}</a></p></section>
   }
   @for(step of visited();track step){
     <div [hidden]="soloStep()!==step">
@@ -64,7 +66,8 @@ function parseAccess(code: unknown, token: unknown): TeacherAccess | null {
     </form>
     <p><small>{{t('Tester le robot : après l’atelier, dessine des chiffres pour le robot de ta classe. Rien n’est modifié.')}}</small></p>
     <p class="home-links"><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a>
-      <a class="solo-link" href="/?animateur">{{t('Espace animateur')}} →</a></p>
+      <a class="solo-link" href="/?animateur">{{t('Espace animateur')}} →</a>
+      <a class="solo-link" href="/?recap">📄 {{t('Récapitulatif')}}</a></p>
     <p><small>{{t('Espace animateur : créer une classe ou reprendre la sienne, puis projeter le QR code que les élèves scannent.')}}</small></p>
     @if(!code){<p><a href="/?intro">{{t('Introduction à projeter')}}</a></p>}
   }
@@ -107,6 +110,7 @@ class App {
   readonly further = new URLSearchParams(location.search).get("exercice")==="7";
   readonly solo = new URLSearchParams(location.search).has('solo');
   readonly robot = new URLSearchParams(location.search).get('robot') ?? '';
+  readonly recap = new URLSearchParams(location.search).has('recap');
   readonly titles=stepNames;
   readonly soloStep=signal(0);
   readonly visited=signal<number[]>([]);
@@ -137,7 +141,7 @@ class App {
   private readonly participantIds = new Map<string, string>();
 
   constructor() {
-    if (this.robot || this.further || this.solo || this.intro || this.previewPhase) return;
+    if (this.recap || this.robot || this.further || this.solo || this.intro || this.previewPhase) return;
     if (!this.teacher) {
       this.restoreStudentSelection();
       return;

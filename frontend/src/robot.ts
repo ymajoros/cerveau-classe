@@ -18,7 +18,8 @@ const blank = () => Array<number>(64).fill(0);
   imports: [PixelGrid],
   template: `
   <p class="home-links robot-solo"><a class="solo-link" href="/?solo">{{t('Jouer en solo')}} →</a>
-    <small>{{t('Refais tout l’atelier, étape par étape.')}}</small></p>
+    <small>{{t('Refais tout l’atelier, étape par étape.')}}</small>
+    <a class="solo-link" href="/?recap">📄 {{t('Récapitulatif de l’atelier')}}</a></p>
   @if(error()){<section><p class="bad">{{error()}}</p></section>}
   @else if(!loaded()){<section><p>{{t('Chargement du robot…')}}</p></section>}
   @else{

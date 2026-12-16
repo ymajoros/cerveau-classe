@@ -17,7 +17,7 @@
             ],
             "outputPath": "dist",
             "outputHashing": "all",
-            "assets": [{"glob": "*.webp", "input": "src/assets", "output": "/assets"}],
+            "assets": [{"glob": "*.webp", "input": "src/assets", "output": "/assets"}, {"glob": "*.html", "input": "src/assets/fiche", "output": "/fiche"}, {"glob": "*.pdf", "input": "src/assets/fiche", "output": "/fiche"}],
             "allowedCommonJsDependencies": ["qrcode"]
           }
         }

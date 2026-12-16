@@ -638,4 +638,12 @@ export const en: Record<string, string> = {
   '(pas sûr)': '(not sure)',
   'Voici le robot que vous avez imaginé en classe le %1.': 'This is the robot your class imagined on %1.',
   'Voici le robot que vous avez imaginé en classe.': 'This is the robot your class imagined.',
+  'Récapitulatif de l’atelier': 'Workshop summary',
+  'Récapitulatif': 'Summary',
+  'Tout ce qu’il faut pour revoir l’atelier « Construisons un cerveau artificiel » : l’introduction avec la balance, la fiche à lire en ligne et la fiche à imprimer.': 'Everything to review the “Let’s build an artificial brain” workshop: the introduction with the balance, the sheet to read online and the sheet to print.',
+  'L’introduction : la balance': 'The introduction: the balance',
+  'La fiche': 'The sheet',
+  'Télécharger la fiche (PDF)': 'Download the sheet (PDF)',
+  'La fiche existe en français.': 'The sheet is in French.',
+  'Ouvrir dans un nouvel onglet': 'Open in a new tab',
 };
