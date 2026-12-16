@@ -176,7 +176,7 @@ STEPS = [
      'Tout ce qui n’est pas dans les entrées (la couleur, la taille…), le robot l’ignore.'),
     ('Un neurone qui décide', step2(),
      'Chaque entrée a un <b>poids</b> : des points en plus (vert) ou en moins (rouge). Le neurone fait <b>entrée × poids</b> pour chaque ligne et additionne. Si le total atteint le <b>seuil</b>, il dit « Oui ».',
-     'Chat : 1×(+1) + 0×(−2) + 0×(−2) + 1×(+2) + 1×(+1) = <b>4</b>. Chien : 1 − 2 + 1 = <b>0</b>, donc « Pas chat ».'),
+     'Chat : 1 + 0 + 0 + 2 + 1 = <b>4</b>, donc « Chat ».<br>Chien : 1 + 0 − 2 + 0 + 1 = <b>0</b>, donc « Pas chat ».'),
     ('Apprendre de ses erreurs', step3(),
      'Ici tous les poids valent +1 et le seuil est 3. Le chien obtient 3 : le robot dit « Chat ». Faux ! On <b>baisse de 1 les poids des entrées allumées</b> (celles qui valent 1). Les entrées à 0 n’ont rien ajouté : on n’y touche pas.',
      'Les poids sont <b>partagés</b> par tous les animaux : corriger pour le chien peut faire rater le chat. Il faut beaucoup d’exemples et de petites corrections.'),

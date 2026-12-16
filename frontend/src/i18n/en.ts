@@ -592,7 +592,6 @@ export const en: Record<string, string> = {
   'étape 6': 'step 6',
   'Chiffre corrigé : %1. Le neurone du groupe %2 est recalculé.': 'Digit corrected: %1. Group %2’s neuron is recalculated.',
   'Chiffre corrigé : %1.': 'Digit corrected: %1.',
-  'Nouvelle classe': 'New class',
-  'Nouvelle classe : pour l’animateur, qui projette le QR code que les élèves scannent.': 'New class: for the facilitator, who shows the QR code the students scan.',
+  'Espace animateur : créer une classe ou reprendre la sienne, puis projeter le QR code que les élèves scannent.': 'Facilitator area: create a class or resume yours, then show the QR code the students scan.',
   'Ce que le robot voit': 'What the robot sees',
 };
