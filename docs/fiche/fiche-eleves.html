@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Construisons un cerveau artificiel · Ce que nous avons appris</title>
+<style>
+@page{size:A4;margin:12mm 14mm}
+*{box-sizing:border-box}
+body{font-family:"Atkinson Hyperlegible","Nunito","Segoe UI",Arial,sans-serif;color:#183f48;font-size:11.6pt;line-height:1.42;margin:0}
+h1{font-size:23pt;margin:0;color:#126557;line-height:1.1}
+h2{font-size:13pt;margin:0 0 .3em;color:#126557}
+h3{font-size:10.8pt;margin:0 0 .15em}
+p{margin:.25em 0}
+.page{page-break-after:always}
+.page:last-child{page-break-after:auto}
+header{border-bottom:3px solid #24c08a;padding-bottom:.35em;margin-bottom:.6em}
+header small{color:#4b6b70}
+.name{border-bottom:1px dotted #4b6b70;min-width:42mm;display:inline-block}
+.intro{font-size:11.2pt;margin-bottom:.6em}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:2.4mm}
+.step{border:1.5px solid #cfe3de;border-radius:3mm;padding:2mm 3mm;background:#f6fbfa;break-inside:avoid}
+.step b.n{display:inline-block;width:6.2mm;height:6.2mm;border-radius:50%;background:#126557;color:white;text-align:center;line-height:6.2mm;font-size:9.5pt;margin-right:1.5mm}
+.step .q{color:#4b6b70;font-style:italic;font-size:10.4pt}
+.box{border:2px solid #24c08a;border-radius:3mm;padding:2.5mm 3.5mm;margin-top:3mm;break-inside:avoid}
+table{border-collapse:collapse;width:100%;font-size:10.8pt}
+th,td{border:1px solid #b9d3cd;padding:.8mm 1.6mm;text-align:center}
+th{background:#e6f2ef}
+td:first-child,th:first-child{text-align:left}
+.ok{color:#00864b;font-weight:bold}.no{color:#c0392b;font-weight:bold}
+.example{display:flex;gap:3mm;align-items:flex-start}
+.example img{width:24mm;height:24mm;object-fit:cover;border-radius:2mm}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.6mm 2.5mm}
+dt{font-weight:bold}dd{margin:0}
+ul{margin:.2em 0;padding-left:1.2em}li{margin:.1em 0}
+.zero{display:flex;gap:3mm;align-items:center;margin-top:.5em}.grid{display:grid;grid-template-columns:repeat(5,4.2mm);gap:.4mm;flex:none}
+.grid i{width:4.2mm;height:4.2mm;background:#e6eeeb}.grid i.k{background:#183f48}
+.qr{display:flex;gap:4mm;align-items:center}
+.qr img{width:32mm;height:32mm}
+.check{font-size:11pt}
+.check span{display:inline-block;width:3.6mm;height:3.6mm;border:1.3px solid #183f48;border-radius:.7mm;margin-right:1.6mm;vertical-align:-.5mm}
+footer{margin-top:3mm;font-size:8.6pt;color:#4b6b70;text-align:center}
+</style>
+</head>
+<body>
+
+<section class="page">
+<header>
+  <div><small>Atelier · décembre 2026</small><h1>Construisons un cerveau artificiel</h1></div>
+  <p style="margin-top:.4em">Mon prénom : <span class="name" style="min-width:55mm">&nbsp;</span> &nbsp; Mon équipe : <span class="name" style="min-width:70mm">&nbsp;</span></p>
+</header>
+
+<p class="intro">Aujourd’hui, nous avons construit, pas à pas, un petit cerveau artificiel. Il ne « voit » pas et ne « comprend » pas comme nous : il <b>additionne des nombres</b> et il <b>apprend en corrigeant ses erreurs</b>. Voici les six étapes.</p>
+
+<div class="steps">
+  <div class="step"><h3><b class="n">1</b>Les yeux du robot</h3>
+    <p>Le robot ne voit pas l’image. Il reçoit seulement des réponses à des questions : des poils ? des plumes ? miaule ? Chaque « Oui » devient <b>1</b>, chaque « Non » devient <b>0</b>.</p>
+    <p class="q">Ce qu’il ne reçoit pas (la couleur, la taille…), il l’ignore.</p></div>
+  <div class="step"><h3><b class="n">2</b>Un premier neurone</h3>
+    <p>Chaque indice a un <b>poids</b> : il ajoute ou retire des points. Le neurone fait le total. Si le total atteint le <b>seuil</b>, il répond « Chat ».</p>
+    <p class="q">Les poids décident de l’importance de chaque indice.</p></div>
+  <div class="step"><h3><b class="n">3</b>Apprendre de ses erreurs</h3>
+    <p>Quand le robot se trompe, on corrige les poids des indices <b>présents</b> (ceux qui valent 1). Les autres n’ont rien ajouté au total.</p>
+    <p class="q">Attention : corriger pour le chien peut abîmer la réponse pour le chat.</p></div>
+  <div class="step"><h3><b class="n">4</b>Plusieurs neurones</h3>
+    <p>Un neurone par animal : chat, chien, oiseau, lapin. Chacun calcule son score. <b>Le plus grand score gagne.</b></p>
+    <p class="q">Deux animaux qui ont les mêmes indices, le robot ne peut pas les séparer.</p></div>
+  <div class="step"><h3><b class="n">5</b>Apprendre à lire</h3>
+    <p>Un chiffre dessiné devient une grille de cases allumées (1) ou éteintes (0). Chaque case a son poids. Chaque groupe a entraîné le neurone d’un chiffre avec des <b>bons et des mauvais exemples</b>.</p></div>
+  <div class="step"><h3><b class="n">6</b>Le cerveau collectif</h3>
+    <p>Les dix neurones de la classe, réunis, forment un cerveau qui lit les chiffres de 0 à 9. Il réussit beaucoup de dessins, mais il peut encore se tromper sur une écriture nouvelle.</p></div>
+</div>
+
+<div class="box">
+<h2>Un neurone, en calcul</h2>
+<div class="example">
+  <div>
+  <table>
+    <tr><th>Indice</th><th>Poids</th><th>Chat</th><th>Points chat</th><th>Chien</th><th>Points chien</th></tr>
+    <tr><td>Des poils</td><td>+1</td><td>1</td><td>+1</td><td>1</td><td>+1</td></tr>
+    <tr><td>Des plumes</td><td>−2</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>Aboie</td><td>−2</td><td>0</td><td>0</td><td>1</td><td>−2</td></tr>
+    <tr><td>Miaule</td><td>+2</td><td>1</td><td>+2</td><td>0</td><td>0</td></tr>
+    <tr><td>Moustaches</td><td>+1</td><td>1</td><td>+1</td><td>1</td><td>+1</td></tr>
+    <tr><th>Total (seuil : 3)</th><th></th><th></th><th>4 → <span class="ok">« Chat »</span></th><th></th><th>0 → <span class="no">« Pas chat »</span></th></tr>
+  </table>
+  </div>
+  <div><img src="chat.webp" alt="Chat"><br><img src="chien.webp" alt="Chien" style="margin-top:2mm"></div>
+</div>
+<p><b>Entrées × poids, on additionne, on compare au seuil.</b> C’est tout ce que fait un neurone artificiel. Les vraies IA en ont des millions, mais le principe est le même.</p>
+</div>
+</section>
+
+<section class="page">
+<header>
+  <div><small>Construisons un cerveau artificiel</small><h1>Pour retenir</h1></div>
+</header>
+
+<div class="two">
+<div class="box" style="margin-top:0">
+<h2>Comment le robot apprend</h2>
+<ul>
+  <li>Le robot donne une réponse.</li>
+  <li>On lui dit la <b>bonne réponse</b> (c’est l’<b>apprentissage supervisé</b>).</li>
+  <li>Il a dit « Oui » à tort ? On <b>baisse</b> les poids des entrées allumées.</li>
+  <li>Il a dit « Non » à tort ? On les <b>monte</b>.</li>
+  <li>On recommence avec beaucoup d’exemples, jusqu’à ce qu’il ne se trompe plus.</li>
+</ul>
+<div class="zero"><div class="grid"><i></i><i class="k"></i><i class="k"></i><i class="k"></i><i></i><i></i><i class="k"></i><i></i><i class="k"></i><i></i><i></i><i class="k"></i><i></i><i class="k"></i><i></i><i></i><i class="k"></i><i></i><i class="k"></i><i></i><i></i><i class="k"></i><i class="k"></i><i class="k"></i><i></i></div><p>Pour lui, ce 0 dessiné n’est qu’une liste de 0 et de 1 :<br><b>01110 01010 01010 01010 01110</b></p></div>
+</div>
+
+<div class="box" style="margin-top:0">
+<h2>Les mots clés</h2>
+<dl>
+  <dt>Entrée</dt><dd>une information donnée au robot (0 ou 1).</dd>
+  <dt>Poids</dt><dd>combien de points vaut une entrée, en plus ou en moins.</dd>
+  <dt>Seuil</dt><dd>le total à atteindre pour répondre « Oui ».</dd>
+  <dt>Neurone</dt><dd>il additionne entrées × poids et décide.</dd>
+  <dt>Score</dt><dd>le total d’un neurone ; le plus haut gagne.</dd>
+  <dt>Entraînement</dt><dd>corriger les poids à partir d’exemples.</dd>
+  <dt>Réseau</dt><dd>plusieurs neurones qui travaillent ensemble.</dd>
+</dl>
+</div>
+</div>
+
+<div class="box">
+<h2>Ce qu’il faut garder en tête</h2>
+<div class="two">
+<ul>
+  <li><b>Une IA calcule, elle ne comprend pas.</b> Elle ne sait que ce que ses entrées lui disent.</li>
+  <li><b>Elle apprend avec des exemples.</b> Il en faut des bons et des mauvais, et beaucoup.</li>
+</ul>
+<ul>
+  <li><b>Elle peut se tromper</b>, surtout sur quelque chose qu’elle n’a jamais vu. Réussir les exemples d’entraînement ne suffit pas.</li>
+  <li><b>Ses erreurs viennent souvent de ses exemples.</b> Si on lui montre peu de cas différents, elle se trompe sur les autres.</li>
+</ul>
+</div>
+<p>On retrouve ces idées dans la lecture automatique des codes postaux, la recherche de photos sur un téléphone ou la reconnaissance de la voix.</p>
+</div>
+
+<div class="two" style="margin-top:3mm">
+<div class="box" style="margin-top:0">
+<h2>À essayer à la maison</h2>
+<div class="qr">
+  <img src="qr-solo.svg" alt="QR code vers cerveau.valuya.be/?solo">
+  <div>
+    <p>Refais l’atelier seul ou avec ta famille, toutes les étapes et les défis bonusles défis bonus :</p>nbsp;:</p>
+    <p style="white-space:nowrap"><b>cerveau.valuya.be/?solo</b></p>
+    <p style="font-size:9.4pt;color:#4b6b70">Aussi en néerlandais, anglais et roumain.</p>
+  </div>
+</div>
+</div>
+
+<div class="box check" style="margin-top:0">
+<h2>Je sais…</h2>
+<p><span></span>expliquer comment un robot transforme un animal en nombres ;</p>
+<p><span></span>calculer le total d’un neurone et le comparer au seuil ;</p>
+<p><span></span>dire comment on corrige un neurone qui se trompe ;</p>
+<p><span></span>expliquer pourquoi une IA peut se tromper.</p>
+</div>
+</div>
+
+<footer>Atelier « Construisons un cerveau artificiel » · cerveau.valuya.be</footer>
+</section>
+
+</body>
+</html>
