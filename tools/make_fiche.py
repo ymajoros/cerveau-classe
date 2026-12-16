@@ -178,9 +178,9 @@ STEPS = [
       'Ces nombres sont les <b>entrées</b>.'],
      ['Le reste (couleur, taille…), il l’ignore.']),
     ('Un neurone qui décide', step2(),
-     ['Chaque entrée a un <b>poids</b> : des points en plus (vert) ou en moins (rouge).',
-      'Le neurone additionne les points.',
-      'Total ≥ <b>seuil</b> ? Il dit « Oui ».'],
+     ['Chaque entrée est <b>multipliée par son poids</b> : vert pousse vers « Oui », rouge vers « Non ».',
+      'Entrée 0 : le poids s’annule. Entrée 1 : il compte.',
+      'On additionne. Total ≥ <b>seuil</b> ? « Oui ».'],
      ['Chat : 1 + 0 + 0 + 2 + 1 = <b>4</b> → « Chat »',
       'Chien : 1 + 0 − 2 + 0 + 1 = <b>0</b> → « Pas chat »']),
     ('Apprendre de ses erreurs', step3(),
@@ -221,23 +221,23 @@ header{{border-bottom:3px solid {GREEN};padding-bottom:.3em;margin-bottom:.5em}}
 header small{{color:#4b6b70}}
 .name{{border-bottom:1px dotted #4b6b70;display:inline-block}}
 .step{{display:grid;grid-template-columns:84mm 1fr;gap:4mm;align-items:center;border:1.5px solid #cfe3de;border-radius:3mm;padding:1.8mm 3mm;margin-bottom:2.2mm;background:#f8fcfb;break-inside:avoid}}
-.step svg{{width:100%;height:auto;display:block}}
+.step svg{{width:100%;height:auto;max-height:37mm;display:block}}
 .n{{display:inline-block;width:6.4mm;height:6.4mm;border-radius:50%;background:{DARK};color:white;text-align:center;line-height:6.4mm;font-size:10pt;margin-right:1.5mm}}
 .ex{{color:#35585e;font-size:9.8pt;border-left:3px solid {GREEN};padding-left:2mm;margin-top:.35em}}
 .box{{border:2px solid {GREEN};border-radius:3mm;padding:2.3mm 3.5mm;break-inside:avoid}}
 .two{{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:1mm}}
 .formula{{text-align:center;font-size:12.5pt;font-weight:bold;color:{DARK};background:#fff6e0;border-radius:2mm;padding:1.6mm;margin:.4em 0}}
-dl{{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.3mm 2mm;font-size:9.8pt}}
+dl{{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.3mm 2mm;font-size:9.5pt}}
 dt{{font-weight:bold}}dd{{margin:0}}
-ul{{margin:.2em 0;padding-left:1.1em}}li{{margin:.15em 0}}
+ul{{margin:.2em 0;padding-left:1.1em;font-size:10pt}}li{{margin:.1em 0}}
 .qr{{display:flex;gap:3mm;align-items:center}}.qr svg{{width:28mm;height:28mm;flex:none}}
 .ex-table{{border-collapse:collapse;width:100%;font-size:10.4pt;margin:.3em 0}}
 .ex-table th,.ex-table td{{border:1px solid #b9d3cd;padding:.7mm 1.5mm;text-align:center}}
 .ex-table th{{background:#e6f2ef}}.ex-table td:first-child,.ex-table th:first-child{{text-align:left}}
 .blank{{display:inline-block;min-width:11mm;border-bottom:1.3px solid #183f48;height:4.5mm}}
 .answers{{transform:rotate(180deg);font-size:8.6pt;color:#4b6b70;text-align:center;margin-top:1.2mm}}
-.bottom{{display:grid;grid-template-columns:1fr 1.25fr .6fr;gap:3mm}}
-.qrbox svg{{width:100%;height:auto;max-width:30mm;display:block;margin:1mm auto}}
+.bottom{{display:grid;grid-template-columns:1.1fr 1.5fr .5fr;gap:3mm}}
+.qrbox svg{{width:100%;height:auto;max-width:24mm;display:block;margin:1mm auto}}
 .qrbox p{{font-size:9.6pt;text-align:center}}
 .three{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm;font-size:10.2pt}}
 .pb{{page-break-before:always}}
@@ -293,15 +293,14 @@ def main():
 <li><b>Elle apprend avec des exemples</b>, bons et mauvais.</li>
 <li><b>Elle peut se tromper</b> sur ce qu’elle n’a jamais vu.</li></ul></div>
 <div class="box"><h2>Les mots clés</h2><dl>
-<dt>Entrée</dt><dd>une information en nombre (0 ou 1)</dd>
-<dt>Poids</dt><dd>des points en plus ou en moins</dd>
+<dt>Entrée</dt><dd>un nombre reçu par le neurone : une réponse, une case, ou le résultat d’un autre neurone</dd>
+<dt>Poids</dt><dd>le facteur qui multiplie une entrée : combien elle compte, et dans quel sens (+ ou −)</dd>
 <dt>Seuil</dt><dd>le total à atteindre pour dire « Oui »</dd>
-<dt>Neurone</dt><dd>entrées × poids, additionnés</dd>
+<dt>Neurone</dt><dd>multiplie chaque entrée par son poids et additionne</dd>
 <dt>Score</dt><dd>le total ; le plus grand gagne</dd>
-<dt>Entraînement</dt><dd>corriger les poids avec des exemples</dd></dl></div>
+<dt>Entraînement</dt><dd>ajuster les poids avec des exemples dont on connaît la réponse</dd></dl></div>
 <div class="box qrbox"><h2>À la maison</h2>{QR}<p>Refais l’atelier en mode solo :<br><b style="white-space:nowrap">cerveau.valuya.be/?solo</b></p></div>
 </div>
-<footer>Atelier « Construisons un cerveau artificiel » · cerveau.valuya.be</footer>
 </body></html>'''
     OUT.write_text(html)
 
